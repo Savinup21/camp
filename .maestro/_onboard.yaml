@@ -1,0 +1,34 @@
+# Shared sub-flow: fresh install → finish onboarding → dismiss the one-time paywall → Today.
+# Boxer, hard sparring Tue/Thu, 3 lifting days, no fight booked.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Your lifting knows what you did in the ring."
+- assertVisible: "General fitness guidance, not medical advice.*"
+- tapOn: "Get started"
+- tapOn: "Boxing"
+- tapOn: "Continue"
+# Training grid: one tap adds a session (Varies, PM), one tap sets intensity.
+- tapOn: "Tue: rest. Tap to add a session"
+- tapOn: "Hard"
+- tapOn: "Thu: rest. Tap to add a session"
+- tapOn: "Hard"
+- tapOn: "Continue"
+- tapOn: "Some experience"
+- tapOn: "18+"
+- tapOn: "Continue"
+- tapOn: "Continue"          # goal + split (recommended)
+- tapOn: "Full gym"
+- tapOn: "Continue"
+- tapOn: "3"
+- tapOn: "Continue"
+- tapOn: "No fight booked"
+- tapOn: "Build my week"
+- extendedWaitUntil:
+    visible: "Your week"
+    timeout: 5000
+- tapOn: "Start training"
+- assertVisible: "Your plan keeps going"   # one-time paywall
+- tapOn: "Not now"
+- assertVisible: "Today"

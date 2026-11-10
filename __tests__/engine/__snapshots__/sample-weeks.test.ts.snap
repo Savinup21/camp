@@ -1,0 +1,996 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`determinism Boxer · intermediate · 18+ · full gym · 2×60 min · no camp → identical output on repeat runs 1`] = `
+[
+  {
+    "adjustedBy": [
+      "schedule_conflict",
+    ],
+    "date": "2026-11-13",
+    "exercises": [
+      {
+        "exerciseId": "goblet_squat",
+        "reps": "8-12",
+        "restSec": 60,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "deficit_push_up",
+        "reps": "8-12",
+        "restSec": 60,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "inverted_row",
+        "reps": "8-12",
+        "restSec": 60,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "farmer_carry",
+        "reps": "30s",
+        "restSec": 45,
+        "sets": 3,
+        "targetRir": 3,
+      },
+    ],
+    "id": "2026-11-13-strength_endurance",
+    "kind": "strength_endurance",
+    "minutes": 60,
+    "notes": [],
+    "phase": "general",
+    "reasons": [
+      {
+        "code": "schedule_conflict",
+      },
+    ],
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "World’s greatest stretch",
+        "One light set of each movement",
+      ],
+      "minutes": 5,
+    },
+    "why": "No clean slot for heavy legs this week — swapped to lighter strength-endurance.",
+  },
+  {
+    "date": "2026-11-15",
+    "exercises": [
+      {
+        "exerciseId": "back_squat",
+        "reps": "4-6",
+        "restSec": 150,
+        "sets": 4,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "pull_up",
+        "reps": "3-6",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "landmine_press",
+        "reps": "6-8",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "landmine_rotation",
+        "reps": "6/side",
+        "restSec": 45,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "db_rdl",
+        "reps": "6-8",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "towel_hang",
+        "reps": "20s",
+        "restSec": 45,
+        "sets": 3,
+        "targetRir": 3,
+      },
+    ],
+    "id": "2026-11-15-full_body",
+    "kind": "full_body",
+    "minutes": 49,
+    "notes": [],
+    "phase": "general",
+    "reasons": [
+      {
+        "code": "heavy_before_hard",
+        "params": {
+          "day": "Sunday",
+          "hard": "sparring",
+          "hours": 48,
+          "next": "Tuesday",
+          "what": "Heavy legs",
+        },
+      },
+    ],
+    "variant": "B",
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "Hip 90/90 + world’s greatest stretch",
+        "Two ramp-up sets of your first lift",
+      ],
+      "minutes": 5,
+    },
+    "why": "Heavy legs on Sunday — 48h before Tuesday sparring.",
+  },
+]
+`;
+
+exports[`determinism MMA · intermediate · 18+ · home gym · 3×45 min · fight in 5 weeks (max strength) → identical output on repeat runs 1`] = `
+[
+  {
+    "date": "2026-11-11",
+    "exercises": [
+      {
+        "exerciseId": "box_jump",
+        "note": {
+          "code": "ex_power",
+        },
+        "notes": "Fast and crisp — full rest, stop before you slow down.",
+        "reps": "3",
+        "restSec": 90,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "mb_chest_pass",
+        "note": {
+          "code": "ex_power",
+        },
+        "notes": "Fast and crisp — full rest, stop before you slow down.",
+        "reps": "5",
+        "restSec": 90,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "kb_swing",
+        "note": {
+          "code": "ex_speed",
+        },
+        "notes": "Light weight — move it fast.",
+        "reps": "10",
+        "restSec": 90,
+        "sets": 3,
+        "targetRir": 4,
+      },
+      {
+        "exerciseId": "pallof_press",
+        "reps": "10/side",
+        "restSec": 45,
+        "sets": 2,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "band_neck_iso",
+        "reps": "10s",
+        "restSec": 45,
+        "sets": 2,
+        "targetRir": 3,
+      },
+    ],
+    "id": "2026-11-11-power",
+    "kind": "power",
+    "minutes": 26,
+    "notes": [
+      "Lifting heavier now so you carry it into fight week.",
+    ],
+    "phase": "max_strength",
+    "reasons": [
+      {
+        "code": "light_before_hard",
+        "params": {
+          "hard": "sparring",
+        },
+      },
+      {
+        "code": "phase_purpose",
+        "params": {
+          "text": "Lifting heavier now so you carry it into fight week.",
+        },
+      },
+    ],
+    "warmup": {
+      "items": [
+        "3 min skipping",
+        "Leg swings + ankle rocks",
+        "A few build-up jumps at half effort",
+      ],
+      "minutes": 5,
+    },
+    "why": "Sparring tomorrow — keeping legs light today.",
+  },
+  {
+    "date": "2026-11-13",
+    "exercises": [
+      {
+        "exerciseId": "db_bench",
+        "reps": "3-5",
+        "restSec": 180,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "pull_up",
+        "reps": "3-6",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "single_arm_db_row",
+        "reps": "4-6",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "half_kneeling_db_press",
+        "reps": "4-6",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+    ],
+    "id": "2026-11-13-upper",
+    "kind": "upper",
+    "minutes": 44,
+    "notes": [
+      "Lift after skill work, or at least 6 hours apart.",
+      "Lifting heavier now so you carry it into fight week.",
+    ],
+    "phase": "max_strength",
+    "reasons": [
+      {
+        "code": "upper_day",
+        "params": {
+          "day": "Friday",
+          "for": "sparring",
+          "label": "Upper day",
+        },
+      },
+      {
+        "code": "same_day",
+      },
+      {
+        "code": "phase_purpose",
+        "params": {
+          "text": "Lifting heavier now so you carry it into fight week.",
+        },
+      },
+    ],
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "Band pull-aparts + arm circles",
+        "Two ramp-up sets of your first lift",
+      ],
+      "minutes": 5,
+    },
+    "why": "Upper day on Friday — legs stay fresh for sparring.",
+  },
+  {
+    "date": "2026-11-15",
+    "exercises": [
+      {
+        "exerciseId": "db_rdl",
+        "reps": "3-5",
+        "restSec": 180,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "band_row",
+        "note": {
+          "code": "ex_tempo",
+        },
+        "notes": "Slow 3-second lowering.",
+        "reps": "8-12",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "db_bench",
+        "reps": "4-6",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "step_up",
+        "reps": "4-6",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+    ],
+    "id": "2026-11-15-full_body",
+    "kind": "full_body",
+    "minutes": 44,
+    "notes": [
+      "Lifting heavier now so you carry it into fight week.",
+    ],
+    "phase": "max_strength",
+    "reasons": [
+      {
+        "code": "heavy_before_hard",
+        "params": {
+          "day": "Sunday",
+          "hard": "sparring",
+          "hours": 48,
+          "next": "Tuesday",
+          "what": "Heavy legs",
+        },
+      },
+      {
+        "code": "phase_purpose",
+        "params": {
+          "text": "Lifting heavier now so you carry it into fight week.",
+        },
+      },
+    ],
+    "variant": "A",
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "Hip 90/90 + world’s greatest stretch",
+        "Two ramp-up sets of your first lift",
+      ],
+      "minutes": 5,
+    },
+    "why": "Heavy legs on Sunday — 48h before Tuesday sparring.",
+  },
+]
+`;
+
+exports[`determinism Muay Thai · size goal · upper/lower · 4×45 min · trains Mon/Tue/Thu/Sat (intensity decided daily) → identical output on repeat runs 1`] = `
+[
+  {
+    "date": "2026-11-09",
+    "exercises": [
+      {
+        "exerciseId": "db_bench",
+        "reps": "6-10",
+        "restSec": 120,
+        "sets": 4,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "chin_up",
+        "reps": "6-12",
+        "restSec": 90,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "cable_row",
+        "reps": "8-12",
+        "restSec": 90,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "half_kneeling_db_press",
+        "reps": "8-12",
+        "restSec": 90,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "pallof_press",
+        "reps": "10/side",
+        "restSec": 45,
+        "sets": 2,
+        "targetRir": 3,
+      },
+    ],
+    "id": "2026-11-09-upper",
+    "kind": "upper",
+    "minutes": 45,
+    "notes": [
+      "Fight training today too — if it turns out hard, your check-in will ease this off.",
+    ],
+    "phase": "general",
+    "reasons": [
+      {
+        "code": "upper_day",
+        "params": {
+          "day": "Monday",
+          "for": "training",
+          "label": "Upper day",
+        },
+      },
+      {
+        "code": "same_day_varies",
+      },
+    ],
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "Band pull-aparts + arm circles",
+        "Two ramp-up sets of your first lift",
+      ],
+      "minutes": 5,
+    },
+    "why": "Upper day on Monday — legs stay fresh for training.",
+  },
+  {
+    "date": "2026-11-11",
+    "exercises": [
+      {
+        "exerciseId": "trap_bar_deadlift",
+        "reps": "6-10",
+        "restSec": 120,
+        "sets": 4,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "step_up",
+        "reps": "8-12",
+        "restSec": 90,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "goblet_squat",
+        "reps": "8-12",
+        "restSec": 90,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "landmine_rotation",
+        "reps": "6/side",
+        "restSec": 45,
+        "sets": 2,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "farmer_carry",
+        "reps": "30s",
+        "restSec": 45,
+        "sets": 2,
+        "targetRir": 3,
+      },
+    ],
+    "id": "2026-11-11-lower",
+    "kind": "lower",
+    "minutes": 38,
+    "notes": [],
+    "phase": "general",
+    "reasons": [
+      {
+        "code": "heavy_rest_day",
+        "params": {
+          "day": "Wednesday",
+          "what": "Leg day",
+        },
+      },
+    ],
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "Hip 90/90 + world’s greatest stretch",
+        "Two ramp-up sets of your first lift",
+      ],
+      "minutes": 5,
+    },
+    "why": "Leg day on Wednesday — no fight training that day, so you’re fresh for it.",
+  },
+  {
+    "date": "2026-11-13",
+    "exercises": [
+      {
+        "exerciseId": "deficit_push_up",
+        "reps": "6-10",
+        "restSec": 120,
+        "sets": 4,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "band_pulldown",
+        "note": {
+          "code": "ex_tempo",
+        },
+        "notes": "Slow 3-second lowering.",
+        "reps": "8-12",
+        "restSec": 90,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "single_arm_db_row",
+        "reps": "8-12",
+        "restSec": 90,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "half_kneeling_db_press",
+        "reps": "8-12",
+        "restSec": 90,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "pallof_press",
+        "reps": "10/side",
+        "restSec": 45,
+        "sets": 2,
+        "targetRir": 3,
+      },
+    ],
+    "id": "2026-11-13-upper",
+    "kind": "upper",
+    "minutes": 45,
+    "notes": [],
+    "phase": "general",
+    "reasons": [
+      {
+        "code": "upper_day",
+        "params": {
+          "day": "Friday",
+          "for": "training",
+          "label": "Upper day",
+        },
+      },
+    ],
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "Band pull-aparts + arm circles",
+        "Two ramp-up sets of your first lift",
+      ],
+      "minutes": 5,
+    },
+    "why": "Upper day on Friday — legs stay fresh for training.",
+  },
+  {
+    "date": "2026-11-15",
+    "exercises": [
+      {
+        "exerciseId": "barbell_rdl",
+        "reps": "6-10",
+        "restSec": 120,
+        "sets": 4,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "step_up",
+        "reps": "8-12",
+        "restSec": 90,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "goblet_squat",
+        "reps": "8-12",
+        "restSec": 90,
+        "sets": 4,
+        "targetRir": 1,
+      },
+      {
+        "exerciseId": "landmine_rotation",
+        "reps": "6/side",
+        "restSec": 45,
+        "sets": 2,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "suitcase_carry",
+        "reps": "30s/side",
+        "restSec": 45,
+        "sets": 2,
+        "targetRir": 3,
+      },
+    ],
+    "id": "2026-11-15-lower",
+    "kind": "lower",
+    "minutes": 39,
+    "notes": [],
+    "phase": "general",
+    "reasons": [
+      {
+        "code": "heavy_rest_day",
+        "params": {
+          "day": "Sunday",
+          "what": "Leg day",
+        },
+      },
+    ],
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "Hip 90/90 + world’s greatest stretch",
+        "Two ramp-up sets of your first lift",
+      ],
+      "minutes": 5,
+    },
+    "why": "Leg day on Sunday — no fight training that day, so you’re fresh for it.",
+  },
+]
+`;
+
+exports[`determinism Wrestler · experienced · 16–17 · full gym · asked 3×45 min · 5 hard days → identical output on repeat runs 1`] = `
+[
+  {
+    "adjustedBy": [
+      "schedule_conflict",
+    ],
+    "date": "2026-11-09",
+    "exercises": [
+      {
+        "exerciseId": "goblet_squat",
+        "reps": "8-12",
+        "restSec": 60,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "deficit_push_up",
+        "reps": "8-12",
+        "restSec": 60,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "inverted_row",
+        "reps": "8-12",
+        "restSec": 60,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "farmer_carry",
+        "reps": "30s",
+        "restSec": 45,
+        "sets": 3,
+        "targetRir": 3,
+      },
+    ],
+    "id": "2026-11-09-strength_endurance",
+    "kind": "strength_endurance",
+    "minutes": 45,
+    "notes": [
+      "Hard session today — lift after it, never before.",
+    ],
+    "phase": "general",
+    "reasons": [
+      {
+        "code": "schedule_conflict",
+      },
+      {
+        "code": "same_day_hard",
+      },
+    ],
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "World’s greatest stretch",
+        "One light set of each movement",
+      ],
+      "minutes": 5,
+    },
+    "why": "No clean slot for heavy legs this week — swapped to lighter strength-endurance.",
+  },
+  {
+    "date": "2026-11-14",
+    "exercises": [
+      {
+        "exerciseId": "back_squat",
+        "reps": "4-6",
+        "restSec": 150,
+        "sets": 4,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "chin_up",
+        "reps": "3-6",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "landmine_press",
+        "reps": "6-8",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "landmine_rotation",
+        "reps": "6/side",
+        "restSec": 45,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "db_rdl",
+        "reps": "6-8",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+    ],
+    "id": "2026-11-14-full_body",
+    "kind": "full_body",
+    "minutes": 45,
+    "notes": [
+      "Lift after skill work, or at least 6 hours apart.",
+    ],
+    "phase": "general",
+    "reasons": [
+      {
+        "code": "heavy_before_hard",
+        "params": {
+          "day": "Saturday",
+          "hard": "live wrestling",
+          "hours": 48,
+          "next": "Monday",
+          "what": "Heavy legs",
+        },
+      },
+      {
+        "code": "same_day",
+      },
+    ],
+    "variant": "B",
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "Hip 90/90 + world’s greatest stretch",
+        "Two ramp-up sets of your first lift",
+      ],
+      "minutes": 5,
+    },
+    "why": "Heavy legs on Saturday — 48h before Monday live wrestling.",
+  },
+  {
+    "adjustedBy": [
+      "many_hard_days",
+    ],
+    "date": "2026-11-15",
+    "exercises": [
+      {
+        "exerciseId": "mb_rotational_throw",
+        "note": {
+          "code": "ex_power",
+        },
+        "notes": "Fast and crisp — full rest, stop before you slow down.",
+        "reps": "5/side",
+        "restSec": 90,
+        "sets": 3,
+        "targetRir": 3,
+      },
+      {
+        "exerciseId": "deficit_push_up",
+        "reps": "4-6",
+        "restSec": 150,
+        "sets": 4,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "pull_up",
+        "reps": "3-6",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+      {
+        "exerciseId": "inverted_row",
+        "reps": "6-8",
+        "restSec": 120,
+        "sets": 3,
+        "targetRir": 2,
+      },
+    ],
+    "id": "2026-11-15-upper",
+    "kind": "upper",
+    "minutes": 39,
+    "notes": [
+      "5 hard days this week — only 2 lifts go heavy, the rest stay light.",
+    ],
+    "phase": "general",
+    "reasons": [
+      {
+        "code": "light_before_hard",
+        "params": {
+          "hard": "live wrestling",
+        },
+      },
+      {
+        "code": "many_hard_days",
+        "params": {
+          "count": 5,
+        },
+      },
+    ],
+    "warmup": {
+      "items": [
+        "2 min skipping or easy shadowboxing",
+        "Band pull-aparts + arm circles",
+        "Two ramp-up sets of your first lift",
+      ],
+      "minutes": 5,
+    },
+    "why": "Live wrestling tomorrow — keeping legs light today.",
+  },
+]
+`;
+
+exports[`sample weeks for coach review prints three fixture athletes 1`] = `
+"Week of 2026-11-09
+=== Boxer · intermediate · 18+ · full gym · 2×60 min · no camp ===
+  Mon · no lifting · sport: technical pm
+    Sparring tomorrow — resting so you show up fresh.
+  Tue · no lifting · sport: HARD pm
+    Hard sparring today — that’s your training. No lifting.
+  Wed · no lifting · sport: technical pm
+    Sparring tomorrow — resting so you show up fresh.
+  Thu · no lifting · sport: HARD pm
+    Hard sparring today — that’s your training. No lifting.
+  Fri 2026-11-13 · STRENGTH-ENDURANCE · General · 60 min
+    Why: No clean slot for heavy legs this week — swapped to lighter strength-endurance.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; World’s greatest stretch; One light set of each movement
+    1. Goblet squat: 3 × 8-12, RIR 3, rest 60s
+    2. Deficit push-up: 3 × 8-12, RIR 3, rest 60s
+    3. Inverted row: 3 × 8-12, RIR 3, rest 60s
+    4. Farmer carry: 3 × 30s, RIR 3, rest 45s
+    (sport: —)
+  Sat · no lifting · sport: HARD pm
+    Hard sparring today — that’s your training. No lifting.
+  Sun 2026-11-15 · FULL BODY B · General · 49 min
+    Why: Heavy legs on Sunday — 48h before Tuesday sparring.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; Hip 90/90 + world’s greatest stretch; Two ramp-up sets of your first lift
+    1. Back squat: 4 × 4-6, RIR 2, rest 150s
+    2. Pull-up: 3 × 3-6, RIR 2, rest 120s
+    3. Landmine press: 3 × 6-8, RIR 2, rest 120s
+    4. Landmine rotation: 3 × 6/side, RIR 3, rest 45s
+    5. Dumbbell RDL: 3 × 6-8, RIR 2, rest 120s
+    6. Towel hang: 3 × 20s, RIR 3, rest 45s
+    (sport: —)
+
+Week of 2026-11-09
+=== Wrestler · experienced · 16–17 · full gym · asked 3×45 min · 5 hard days ===
+  Mon 2026-11-09 · STRENGTH-ENDURANCE · General · 45 min
+    Why: No clean slot for heavy legs this week — swapped to lighter strength-endurance.
+    Note: Hard session today — lift after it, never before.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; World’s greatest stretch; One light set of each movement
+    1. Goblet squat: 3 × 8-12, RIR 3, rest 60s
+    2. Deficit push-up: 3 × 8-12, RIR 3, rest 60s
+    3. Inverted row: 3 × 8-12, RIR 3, rest 60s
+    4. Farmer carry: 3 × 30s, RIR 3, rest 45s
+    (sport: HARD pm)
+  Tue · no lifting · sport: HARD pm
+    Hard live wrestling today — that’s your training. No lifting.
+  Wed · no lifting · sport: HARD pm
+    Hard live wrestling today — that’s your training. No lifting.
+  Thu · no lifting · sport: HARD pm
+    Hard live wrestling today — that’s your training. No lifting.
+  Fri · no lifting · sport: HARD pm
+    Hard live wrestling today — that’s your training. No lifting.
+  Sat 2026-11-14 · FULL BODY B · General · 45 min
+    Why: Heavy legs on Saturday — 48h before Monday live wrestling.
+    Note: Lift after skill work, or at least 6 hours apart.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; Hip 90/90 + world’s greatest stretch; Two ramp-up sets of your first lift
+    1. Back squat: 4 × 4-6, RIR 2, rest 150s
+    2. Chin-up: 3 × 3-6, RIR 2, rest 120s
+    3. Landmine press: 3 × 6-8, RIR 2, rest 120s
+    4. Landmine rotation: 3 × 6/side, RIR 3, rest 45s
+    5. Dumbbell RDL: 3 × 6-8, RIR 2, rest 120s
+    (sport: technical pm)
+  Sun 2026-11-15 · UPPER · General · 39 min
+    Why: Live wrestling tomorrow — keeping legs light today.
+    Note: 5 hard days this week — only 2 lifts go heavy, the rest stay light.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; Band pull-aparts + arm circles; Two ramp-up sets of your first lift
+    1. Med-ball rotational throw: 3 × 5/side, rest 90s  — Fast and crisp — full rest, stop before you slow down.
+    2. Deficit push-up: 4 × 4-6, RIR 2, rest 150s
+    3. Pull-up: 3 × 3-6, RIR 2, rest 120s
+    4. Inverted row: 3 × 6-8, RIR 2, rest 120s
+    (sport: —)
+
+Week of 2026-11-09
+=== MMA · intermediate · 18+ · home gym · 3×45 min · fight in 5 weeks (max strength) ===
+  Mon · no lifting · sport: moderate pm
+    Sparring tomorrow — resting so you show up fresh.
+  Tue · no lifting · sport: HARD pm
+    Hard sparring today — that’s your training. No lifting.
+  Wed 2026-11-11 · POWER · Max strength · 26 min
+    Why: Sparring tomorrow — keeping legs light today.
+    Note: Lifting heavier now so you carry it into fight week.
+    Warm-up (5 min): 3 min skipping; Leg swings + ankle rocks; A few build-up jumps at half effort
+    1. Box jump: 3 × 3, rest 90s  — Fast and crisp — full rest, stop before you slow down.
+    2. Med-ball chest pass: 3 × 5, rest 90s  — Fast and crisp — full rest, stop before you slow down.
+    3. Kettlebell swing: 3 × 10, rest 90s  — Light weight — move it fast.
+    4. Pallof press: 2 × 10/side, RIR 3, rest 45s
+    5. Band neck isometrics: 2 × 10s, RIR 3, rest 45s
+    (sport: —)
+  Thu · no lifting · sport: HARD pm
+    Hard sparring today — that’s your training. No lifting.
+  Fri 2026-11-13 · UPPER · Max strength · 44 min
+    Why: Upper day on Friday — legs stay fresh for sparring.
+    Note: Lift after skill work, or at least 6 hours apart.
+    Note: Lifting heavier now so you carry it into fight week.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; Band pull-aparts + arm circles; Two ramp-up sets of your first lift
+    1. Dumbbell bench press: 4 × 3-5, RIR 1, rest 180s
+    2. Pull-up: 3 × 3-6, RIR 2, rest 120s
+    3. Single-arm DB row: 3 × 4-6, RIR 2, rest 120s
+    4. Half-kneeling DB press: 3 × 4-6, RIR 2, rest 120s
+    (sport: technical pm)
+  Sat · no lifting · sport: moderate am
+    Skill work today — no lifting needed on top.
+  Sun 2026-11-15 · FULL BODY A · Max strength · 44 min
+    Why: Heavy legs on Sunday — 48h before Tuesday sparring.
+    Note: Lifting heavier now so you carry it into fight week.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; Hip 90/90 + world’s greatest stretch; Two ramp-up sets of your first lift
+    1. Dumbbell RDL: 4 × 3-5, RIR 1, rest 180s
+    2. Band row: 3 × 8-12, RIR 2, rest 120s  — Slow 3-second lowering.
+    3. Dumbbell bench press: 3 × 4-6, RIR 2, rest 120s
+    4. Dumbbell step-up: 3 × 4-6, RIR 2, rest 120s
+    (sport: —)
+
+Week of 2026-11-09
+=== Muay Thai · size goal · upper/lower · 4×45 min · trains Mon/Tue/Thu/Sat (intensity decided daily) ===
+  Mon 2026-11-09 · UPPER · General · 45 min
+    Why: Upper day on Monday — legs stay fresh for training.
+    Note: Fight training today too — if it turns out hard, your check-in will ease this off.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; Band pull-aparts + arm circles; Two ramp-up sets of your first lift
+    1. Dumbbell bench press: 4 × 6-10, RIR 2, rest 120s
+    2. Chin-up: 4 × 6-12, RIR 1, rest 90s
+    3. Seated cable row: 4 × 8-12, RIR 1, rest 90s
+    4. Half-kneeling DB press: 4 × 8-12, RIR 1, rest 90s
+    5. Pallof press: 2 × 10/side, RIR 3, rest 45s
+    (sport: varies pm)
+  Tue · no lifting · sport: varies pm
+    Fight training today — that’s enough for one day.
+  Wed 2026-11-11 · LOWER · General · 38 min
+    Why: Leg day on Wednesday — no fight training that day, so you’re fresh for it.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; Hip 90/90 + world’s greatest stretch; Two ramp-up sets of your first lift
+    1. Trap-bar deadlift: 4 × 6-10, RIR 2, rest 120s
+    2. Dumbbell step-up: 4 × 8-12, RIR 1, rest 90s
+    3. Goblet squat: 4 × 8-12, RIR 1, rest 90s
+    4. Landmine rotation: 2 × 6/side, RIR 3, rest 45s
+    5. Farmer carry: 2 × 30s, RIR 3, rest 45s
+    (sport: —)
+  Thu · no lifting · sport: varies pm
+    Fight training today — that’s enough for one day.
+  Fri 2026-11-13 · UPPER · General · 45 min
+    Why: Upper day on Friday — legs stay fresh for training.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; Band pull-aparts + arm circles; Two ramp-up sets of your first lift
+    1. Deficit push-up: 4 × 6-10, RIR 2, rest 120s
+    2. Band lat pulldown: 4 × 8-12, RIR 1, rest 90s  — Slow 3-second lowering.
+    3. Single-arm DB row: 4 × 8-12, RIR 1, rest 90s
+    4. Half-kneeling DB press: 4 × 8-12, RIR 1, rest 90s
+    5. Pallof press: 2 × 10/side, RIR 3, rest 45s
+    (sport: —)
+  Sat · no lifting · sport: varies pm
+    Fight training today — that’s enough for one day.
+  Sun 2026-11-15 · LOWER · General · 39 min
+    Why: Leg day on Sunday — no fight training that day, so you’re fresh for it.
+    Warm-up (5 min): 2 min skipping or easy shadowboxing; Hip 90/90 + world’s greatest stretch; Two ramp-up sets of your first lift
+    1. Romanian deadlift: 4 × 6-10, RIR 2, rest 120s
+    2. Dumbbell step-up: 4 × 8-12, RIR 1, rest 90s
+    3. Goblet squat: 4 × 8-12, RIR 1, rest 90s
+    4. Landmine rotation: 2 × 6/side, RIR 3, rest 45s
+    5. Suitcase carry: 2 × 30s/side, RIR 3, rest 45s
+    (sport: —)"
+`;

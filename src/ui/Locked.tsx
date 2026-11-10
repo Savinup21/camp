@@ -1,0 +1,46 @@
+// Pro gate: shows what's behind it (blurred) + a clear, dismissible path to the paywall. No dark patterns.
+import { BlurView } from 'expo-blur';
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Button } from './Button';
+import { Card } from './controls';
+import { Icon } from './Icon';
+import { T } from './Text';
+import { color, radius, space } from './theme';
+
+export type PaywallSource = 'onboarding' | 'week' | 'today' | 'camp' | 'history' | 'settings' | 'nutrition' | 'food_photo';
+
+export const openPaywall = (source: PaywallSource) => router.push({ pathname: '/paywall', params: { source } });
+
+export function LockedCard({ title, body, source }: { title: string; body: string; source: PaywallSource }) {
+  return (
+    <Card style={{ gap: space.md }}>
+      <View style={styles.row}>
+        <Icon name="lock.fill" size={16} color={color.accent} />
+        <T variant="eyebrow" color={color.accent}>Pro</T>
+      </View>
+      <T variant="title3">{title}</T>
+      <T variant="callout" color={color.textMuted}>{body}</T>
+      <Button label="See Pro" onPress={() => openPaywall(source)} />
+    </Card>
+  );
+}
+
+/** Real content rendered behind a blur, with a LockedCard on top. */
+export function BlurLock({ children, title, body, source }: { children: ReactNode; title: string; body: string; source: PaywallSource }) {
+  return (
+    <View style={styles.wrap}>
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{children}</View>
+      <BlurView intensity={28} tint="dark" style={[StyleSheet.absoluteFill, styles.blur]} />
+      <View style={styles.over}><LockedCard title={title} body={body} source={source} /></View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  wrap: { borderRadius: radius.lg, overflow: 'hidden' },
+  blur: { borderRadius: radius.lg },
+  over: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', padding: space.md },
+});

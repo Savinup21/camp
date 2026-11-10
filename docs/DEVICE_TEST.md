@@ -1,0 +1,63 @@
+# Core loop — device test (feature freeze until this passes)
+
+Run it on a real iPhone with a **development build**. Do the whole list twice:
+1. a Pro-unlocked build: `.env` has `EXPO_PUBLIC_PRO_UNLOCKED=true`;
+2. a free build: `EXPO_PUBLIC_PRO_UNLOCKED=false`.
+
+Restart with `npx expo start -c` after changing `.env`. The image picker and camera are native modules, so rebuild the dev client first: `eas build --profile development`.
+
+Mark each step ✅ / ❌, and add a screenshot for anything that's ❌.
+
+## 1. Onboarding → Today
+- [ ] Fresh install: Welcome shows the promise and the disclaimer.
+- [ ] Go through all 9 screens. Kill the app on screen 5, reopen, and check it resumes on screen 5.
+- [ ] Under 13 is blocked.
+- [ ] Days screen: with hard sparring 5 days a week and 4 lifting days, it says "…2 of your 4 lifting days will be light."
+- [ ] "Build my week" shows your real week, then the paywall once. "Not now" lands on Today, and the paywall never comes back.
+
+## 2. Check-in → session
+- [ ] Today's check-in has both hard-training questions, prefilled from your schedule.
+- [ ] Red day (soreness 5, energy 1): recovery session, then "Do the original anyway" opens the sheet, and confirming switches the session.
+- [ ] Sharp pain: stop message and a mobility-only session, with no override offered.
+- [ ] Start the session. Log a set, undo it, swap an exercise, add an exercise.
+- [ ] The rest timer runs while the app is in the background, and chimes and buzzes at zero.
+- [ ] Force-quit mid-session, reopen, Resume: it lands on the right exercise with the timer intact.
+- [ ] "Finish early" marks the untouched exercises skipped. The summary shows PRs and the next session's reason.
+
+## 3. Week
+- [ ] Move a sparring session to another day. You get a "Moved … — legs moved to …" message, and Reset undoes it.
+- [ ] Past days show what you actually did. A finished session stays exactly as it was after you change your profile.
+- [ ] Tap a scheduled session from today or earlier → "Log this session". The log saves and a ✓ appears.
+
+## 4. Camp (middle tab)
+- [ ] Create a camp: countdown, phase, timeline with week markers.
+- [ ] Edit it. End it early: the recovery week starts. "How did it go?" note shows "Only on this phone".
+
+## 5. Fuel
+- [ ] Free: search, barcode and custom logging all work, totals show, and the budget, goal and photo show "Pro".
+- [ ] Pro: add body weight, see the ranges. Ranges are higher on a hard sparring day than on a rest day.
+- [ ] Set a goal (try ft/in height). Log cardio (Boxing — sparring, 6 × 3 min): it adds to the budget.
+- [ ] Photo estimate: edit an item and log it. This needs `food-photo` deployed.
+
+## 6. Log
+- [ ] Log a workout for yesterday, then add sets in the editor.
+- [ ] Log a workout today on a lift day and try both "planned lift" and "extra".
+- [ ] Edit a finished session: change weight, remove a set and undo, move it a day.
+- [ ] Edit a training log. Check that History filters, the month dots and Bests look right.
+
+## 6b. Today as the hub
+- [ ] Today shows Check-in → Training today → your lift → Your plan. "How Camp works" shows once.
+- [ ] Each prefilled check-in answer shows why ("From your schedule: hard sparring tomorrow").
+- [ ] Sparring card → Done: Logged ✓. It appears in Log, adds to Fuel burn, and tomorrow's check-in says "You logged hard sparring yesterday".
+- [ ] Easier logs one step down. Skipped strikes it through on Today and Week; the week re-plans; Undo restores it.
+- [ ] "Varies" session → Done asks how hard first.
+- [ ] More or less time? → 20 min shrinks today's session, 90 min adds sets to the main lifts; "Back to 45 min" restores. Swap session then asks how long you have. Swap session → Upper: the rest of the week moves around it; no Legs offered the day before hard sparring.
+- [ ] Your plan (from Today, Week icon and Settings): change split / days / minutes and watch the 7-day preview; Save rebuilds from today.
+
+## 7. Account
+- [ ] Sign in with Apple, then "Back up now".
+- [ ] Delete account (type DELETE): you land on Welcome with the subscriptions note.
+
+## Timing (iPhone 12 or similar)
+- [ ] Cold start to Today: under 1.5 s.
+- [ ] Changing a week setting: the plan updates with no visible lag.

@@ -1,0 +1,20 @@
+# Create camp → edit → end early (recovery week) → private note "Only on this phone".
+# Needs Pro: run on a build with EXPO_PUBLIC_PRO_UNLOCKED=true (development / testflight profiles).
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Camp"
+- tapOn: "Start a camp"
+- tapOn: "Start camp"
+- assertVisible: "Countdown"
+- tapOn: "Edit camp"
+- tapOn: "Tournament"
+- tapOn: "Save"
+- tapOn: "End camp early"
+- tapOn: "End camp"
+- assertVisible: "Recovery week"
+- tapOn: "How did it go?"
+- inputText: "Felt strong. Gas tank held."
+- tapOn: "Save"
+- assertVisible: "Only on this phone"
+- assertVisible: "Saved"

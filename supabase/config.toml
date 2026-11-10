@@ -1,0 +1,3 @@
+# Supabase project config (functions section). Webhooks authenticate with their own shared secret, not a user JWT.
+[functions.revenuecat-webhook]
+verify_jwt = false

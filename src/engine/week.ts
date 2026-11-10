@@ -1,0 +1,184 @@
+// generatePlan: per week — overrides → placement (around history) → sessions → progression → deload → safety.
+// Logged history is immutable: only dates ≥ fromDate with no started session are (re)generated.
+import { campStatus, type CampOptions, type CampStatus } from './camp';
+import { PHASE_PURPOSE } from './copy';
+import { addDays, daysBetween, startOfWeek, weekdayOf, weekIndexFor } from './dates';
+import { applyDeload, deloadFor } from './deload';
+import { applyProgression } from './progression';
+import { reason } from './reasons';
+import { applyWeeklySafety, hasHeavyLegs, type SafetyContext } from './safety';
+import { dayIntensity, placeSessions, type FixedDay, type Placement } from './schedule';
+import { buildSession, type BuildArgs } from './sessions';
+import { getExercise } from './select';
+import type { TemplateKey } from './templates';
+import type {
+  AdjustmentReason, Camp, CheckIn, DayChoice, LoggedSet, PastSession, PlannedSession, Profile, Reason, SessionKind, SportSession, Weekday, WeekOverride, Pattern,
+} from './types';
+
+export interface PlanInput {
+  profile: Profile;
+  recurringSchedule: readonly SportSession[];
+  weekOverrides: readonly WeekOverride[];
+  camp?: Camp;
+  logs: readonly LoggedSet[];
+  sessions: readonly PastSession[];
+  checkIns: readonly CheckIn[];
+  /** Per-day choices (shorter / different session). The rest of the week re-plans around a chosen kind. */
+  dayChoices?: readonly DayChoice[];
+  /** First date to plan (usually today). */
+  fromDate: string;
+  horizonDays: number;
+  /** Plan start (onboarding). Nothing planned before it. Drives technique weeks and rotation. */
+  planStartDate?: string;
+  /** Pro features (§6.1). Default on. */
+  features?: { deloads?: boolean; progression?: boolean };
+}
+
+interface DayPlan { kind: SessionKind; template?: TemplateKey; why: Reason; notes: Reason[]; adjustedBy: AdjustmentReason[] }
+
+export function campOptions(profile: Profile): CampOptions {
+  return { experience: profile.experience, ageBand: profile.ageBand };
+}
+
+/** Camp / recovery overrides on top of the weekly placement. */
+export function dayPlan(p: Placement, status: CampStatus): DayPlan {
+  const adjustedBy: AdjustmentReason[] = [...(p.conflict ? ['schedule_conflict' as const] : []), ...(p.lightened ? ['many_hard_days' as const] : [])];
+  if (status.phase === 'recovery') return { kind: 'recovery', why: reason('post_event'), notes: [], adjustedBy: [...adjustedBy, 'post_event'] };
+  if (status.phase === 'fight_week') {
+    const rest = status.daysOut <= 1;
+    return {
+      kind: 'recovery', template: rest ? 'mobility_short' : 'primer',
+      why: reason(rest ? 'fight_week_rest' : 'fight_week_primer'), notes: [], adjustedBy: [...adjustedBy, 'camp_phase'],
+    };
+  }
+  const notes = status.inCamp ? [...p.notes, reason('phase_purpose', { text: PHASE_PURPOSE[status.phase] })] : p.notes;
+  return { kind: p.kind, why: p.why, notes, adjustedBy };
+}
+
+export function safetyContext(input: Pick<PlanInput, 'camp' | 'profile'>, date: string, weekIndex: number): SafetyContext {
+  const status = campStatus(input.camp, date, campOptions(input.profile));
+  return { profile: input.profile, weekIndex, ...(Number.isFinite(status.daysOut) ? { daysToEvent: status.daysOut } : {}) };
+}
+
+/** The sport schedule for one week: recurring + that week's one-week changes, in order. */
+export function applyOverrides(recurring: readonly SportSession[], overrides: readonly WeekOverride[], weekStart: string): SportSession[] {
+  let out = [...recurring];
+  for (const o of overrides.filter((x) => x.weekStart === weekStart)) {
+    if (o.op === 'replace_week') out = [...(o.sessions ?? [])];
+    else if (o.op === 'drop') out = out.filter((s) => s.id !== o.sportSessionId);
+    else if (o.op === 'move') {
+      out = out.map((s) => (s.id === o.sportSessionId
+        ? { ...s, weekday: o.weekday ?? s.weekday, intensity: o.intensity ?? s.intensity, timeOfDay: o.timeOfDay ?? s.timeOfDay } : s));
+    } else out = [...out, { id: o.id, weekday: o.weekday ?? 0, intensity: o.intensity ?? 'varies', timeOfDay: o.timeOfDay ?? 'pm' }];
+  }
+  return out;
+}
+
+/** Sessions already started this week: they occupy their day and count for spacing + the weekly mix. */
+export function fixedDays(sessions: readonly PastSession[], weekStart: string): FixedDay[] {
+  return sessions
+    .filter((s) => startOfWeek(s.date) === weekStart)
+    .map((s) => ({ weekday: weekdayOf(s.date), slot: { kind: s.plan.kind, ...(s.plan.variant ? { variant: s.plan.variant } : {}) } }));
+}
+
+const CHOICE_WORD: Record<SessionKind, string> = {
+  full_body: 'full body', upper: 'upper body', lower: 'legs', lower_light: 'light legs', power: 'power',
+  strength_endurance: 'conditioning', recovery: 'recovery',
+};
+
+function buildWeek(input: PlanInput, weekStart: string, blockedHeavy: Weekday[]): PlannedSession[] {
+  const { profile } = input;
+  const opts = campOptions(profile);
+  const start = input.planStartDate ?? input.fromDate;
+  const weekIndex = weekIndexFor(start, weekStart);
+  const fixed = fixedDays(input.sessions, weekStart);
+  const openDays = [0, 1, 2, 3, 4, 5, 6].filter((d) => { const date = addDays(weekStart, d); return date >= input.fromDate && date >= start; });
+  const schedule = applyOverrides(input.recurringSchedule, input.weekOverrides, weekStart);
+  // Real neighbours across the week boundary (Sunday → next Monday), including their one-week changes.
+  const nextMonday = dayIntensity(applyOverrides(input.recurringSchedule, input.weekOverrides, addDays(weekStart, 7)), 0);
+  const prevSunday = dayIntensity(applyOverrides(input.recurringSchedule, input.weekOverrides, addDays(weekStart, -7)), 6);
+  const phase = campStatus(input.camp, weekStart, opts).phase;
+  const seen: Partial<Record<string, number>> = {};
+  // The athlete's per-day calls (D17): a chosen kind is a fixed slot, so the rest of the mix is placed around it.
+  const choices = (input.dayChoices ?? []).filter((c) => startOfWeek(c.date) === weekStart && openDays.includes(weekdayOf(c.date)));
+  const chosen = choices.filter((c) => c.kind && !fixed.some((f) => f.weekday === weekdayOf(c.date)));
+  const placed = placeSessions(schedule, profile, phase, {
+    fixed: [...fixed, ...chosen.map((c) => ({ weekday: weekdayOf(c.date), slot: { kind: c.kind! } }))], openDays, blockedHeavy, nextMonday, prevSunday,
+  });
+  const extra: Placement[] = chosen.map((c) => ({
+    weekday: weekdayOf(c.date), kind: c.kind!, why: reason('chosen_today', { what: CHOICE_WORD[c.kind!] }), notes: [], conflict: false, lightened: false,
+  }));
+  const all = extra.length ? [...placed, ...extra].sort((x, y) => x.weekday - y.weekday) : placed;
+  const minutesOn = (date: string) => choices.find((c) => c.date === date && c.minutes)?.minutes;
+  // Week-level pattern coverage: sessions already done this week count, then each built session adds its own.
+  const weekPatterns: Partial<Record<Pattern, number>> = {};
+  const countIn = (s: PlannedSession) => s.exercises.forEach((e) => {
+    const ex = getExercise(e.exerciseId);
+    if (ex.type === 'strength') weekPatterns[ex.pattern] = (weekPatterns[ex.pattern] ?? 0) + 1;
+  });
+  input.sessions.filter((s) => startOfWeek(s.date) === weekStart).forEach((s) => countIn(s.plan));
+  const built = all.map((p, index) => {
+    const date = addDays(weekStart, p.weekday);
+    const mins = minutesOn(date);
+    const dayProfile = mins !== undefined && mins !== profile.sessionMinutes ? { ...profile, sessionMinutes: Math.min(90, Math.max(20, mins)) } : profile;
+    const status = campStatus(input.camp, date, opts);
+    const plan = dayPlan(p, status);
+    const key = `${plan.kind}-${p.variant ?? ''}`;
+    const occurrence = seen[key] ?? 0;
+    seen[key] = occurrence + 1;
+    const args: BuildArgs = {
+      date, kind: plan.kind, phase: status.phase, profile: dayProfile, template: plan.template,
+      ...(plan.kind === p.kind && p.variant ? { variant: p.variant } : {}),
+      // accessories vary across the week and week to week; the main lift holds for a 4-week block
+      rotation: weekIndex * 3 + index * 2, mainRotation: Math.floor(weekIndex / 4) + occurrence,
+      why: plan.why, notes: plan.notes, adjustedBy: plan.adjustedBy, weekPatterns: { ...weekPatterns },
+    };
+    let s = buildSession(args);
+    countIn(s);
+    if (input.features?.progression !== false) s = applyProgression(s, input.logs, profile);
+    const dl = input.features?.deloads === false ? null : deloadFor(s, status.phase, weekIndex, input.checkIns);
+    return dl ? applyDeload(s, dl) : s;
+  });
+  const alreadyHeavy = input.sessions.filter((s) => startOfWeek(s.date) === weekStart && hasHeavyLegs(s.plan)).length;
+  return applyWeeklySafety(built, (s) => safetyContext(input, s.date, weekIndex), alreadyHeavy);
+}
+
+/** §4.1: plan from `fromDate` for `horizonDays`. Returns only future, unstarted sessions. */
+export function generatePlan(input: PlanInput): PlannedSession[] {
+  const last = addDays(input.fromDate, input.horizonDays);
+  const out: PlannedSession[] = [];
+  let prevSundayHeavy = input.sessions.some((s) => daysBetween(s.date, startOfWeek(input.fromDate)) === 1 && hasHeavyLegs(s.plan));
+  for (let ws = startOfWeek(input.fromDate); ws <= last; ws = addDays(ws, 7)) {
+    const week = buildWeek(input, ws, prevSundayHeavy ? [0] : []);
+    out.push(...week.filter((s) => s.date >= input.fromDate && s.date <= last));
+    const sunday = addDays(ws, 6);
+    prevSundayHeavy = [...week, ...input.sessions.map((s) => s.plan)].some((s) => s.date === sunday && hasHeavyLegs(s));
+  }
+  return out;
+}
+
+// ---------- MVP API (kept for the app until it moves to generatePlan) ----------
+
+export interface WeekInput {
+  profile: Profile;
+  sportSessions: readonly SportSession[];
+  camp?: Camp;
+  logs: readonly LoggedSet[];
+  /** Monday of the week. */
+  weekStart: string;
+  planStartDate?: string;
+  checkIns?: readonly CheckIn[];
+  sessions?: readonly PastSession[];
+  features?: PlanInput['features'];
+}
+
+/** One week, Monday–Sunday. */
+export function generateWeek(input: WeekInput): PlannedSession[] {
+  return generatePlan({
+    profile: input.profile, recurringSchedule: input.sportSessions, weekOverrides: [], logs: input.logs,
+    sessions: input.sessions ?? [], checkIns: input.checkIns ?? [], fromDate: input.weekStart, horizonDays: 6,
+    ...(input.camp ? { camp: input.camp } : {}),
+    planStartDate: input.planStartDate ?? input.weekStart,
+    ...(input.features ? { features: input.features } : {}),
+  });
+}

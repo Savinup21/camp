@@ -1,0 +1,9 @@
+# Full onboarding → paywall dismiss → Today (free tier). The paywall never shows again.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- assertVisible: "Daily check-in"
+- stopApp
+- launchApp
+- assertNotVisible: "Your plan keeps going"
+- assertVisible: "Today"

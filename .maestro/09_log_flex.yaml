@@ -1,0 +1,24 @@
+# Log tab: backfill a workout for yesterday, edit it, log sparring, filter history.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Log"
+- tapOn: "Add past workout"
+- tapOn: "Earlier day"
+- tapOn: "Add exercise"
+- tapOn: "Search exercises"
+- inputText: "bench"
+- tapOn: "Add .*Bench.*"
+- tapOn: "Save and add sets"
+- assertVisible: "Edit session"
+- tapOn: "Add set"
+- tapOn: "Done editing"
+- tapOn: "Done"
+- tapOn: "Add past training"
+- tapOn: "Boxing — sparring"
+- tapOn: "Rounds"
+- tapOn: "Log it"
+- tapOn: "Fight training"
+- assertVisible: "Boxing — sparring"
+- tapOn: "Lifting"
+- assertVisible: "Upper"

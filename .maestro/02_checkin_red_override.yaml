@@ -1,0 +1,18 @@
+# Red check-in → recovery → "Do the original anyway" → confirmation sheet → original session.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Start check-in"
+- tapOn: "Yes"                 # hard training in the last 24 hours
+- tapOn:
+    text: "5"
+    index: 0                   # soreness 5
+- tapOn:
+    text: "1"
+    index: 1                   # energy 1
+- tapOn: "Done"                # check-in screen closes → Today
+- assertVisible: "Running on empty"
+- tapOn: "Do the original anyway"
+- assertVisible: "You checked in very low today.*"
+- tapOn: "Do the .* session"
+- assertVisible: "Switch back to recovery"

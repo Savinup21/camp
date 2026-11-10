@@ -1,0 +1,258 @@
+// Core domain types for the plan engine. Pure data — no React, no I/O.
+
+export type Sport = 'boxing' | 'mma' | 'bjj' | 'muay_thai' | 'wrestling' | 'kickboxing' | 'other';
+/**
+ * hard = live sparring / rolling / competition pace.
+ * varies = "I train this day; how hard is decided on the day" (the check-in asks).
+ */
+export type Intensity = 'technical' | 'moderate' | 'hard' | 'varies';
+export type LiftingDays = 2 | 3 | 4 | 5 | 6;
+/** What the lifting is for. Changes rep ranges and emphasis, not the split shape. Camp phases override it. */
+export type Goal = 'strength' | 'power' | 'size' | 'all_round';
+/** How lifting days are split. Recommended from lifting days (§4.3); push/pull/legs is an override only. */
+export type Split = 'full_body' | 'upper_lower' | 'ppl';
+/** Lifting experience. */
+export type Experience = 'new' | 'intermediate' | 'experienced';
+export type AgeBand = '13_15' | '16_17' | '18_plus';
+export type Equipment =
+  | 'barbell' | 'trap_bar' | 'dumbbells' | 'kettlebells' | 'landmine' | 'pullup_bar'
+  | 'bench' | 'box' | 'med_ball' | 'cable' | 'bands' | 'bodyweight';
+export type Units = 'kg' | 'lb';
+/** 0 = Monday … 6 = Sunday */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface Profile {
+  id: string;
+  sport: Sport;
+  experience: Experience;
+  ageBand: AgeBand;
+  /** Optional, used only for bodyweight exercise display. */
+  bodyweightKg?: number;
+  units: Units;
+  equipment: Equipment[];
+  liftingDaysPerWeek: LiftingDays;
+  /** Default 'all_round'. */
+  goal?: Goal;
+  /** Override of the recommended split. Absent = use recommendSplit(). */
+  split?: Split;
+  /** 20–90 min. 30 / 45 / 60 are the classic buckets; anything else maps to the nearest (templates.ts → bucketFor). */
+  sessionMinutes: number;
+}
+
+/** Recurring weekly sport training. Multiple per day allowed. */
+export interface SportSession {
+  id: string;
+  weekday: Weekday;
+  intensity: Intensity;
+  timeOfDay: 'am' | 'pm';
+}
+
+/** A one-week change to the recurring schedule. */
+export interface WeekOverride {
+  id: string;
+  /** Monday of the week it applies to. */
+  weekStart: string;
+  /**
+   * move/drop: act on a recurring session (sportSessionId). add: a new session for that week.
+   * replace_week: legacy MVP override — `sessions` is the whole week's schedule.
+   */
+  op: 'move' | 'add' | 'drop' | 'replace_week';
+  sportSessionId?: string;
+  weekday?: Weekday;
+  intensity?: Intensity;
+  timeOfDay?: 'am' | 'pm';
+  sessions?: SportSession[];
+}
+
+/** Fight-camp mode. */
+export interface Camp {
+  id: string;
+  /** ISO date (YYYY-MM-DD) */
+  eventDate: string;
+  eventType: 'fight' | 'tournament' | 'match';
+  createdAt: string;
+  active: boolean;
+  /** Set when the athlete ends camp early: recovery week starts that day. */
+  endedAt?: string;
+}
+
+export type BodyRegion =
+  | 'neck' | 'shoulder' | 'elbow' | 'wrist_hand' | 'lower_back' | 'hip' | 'knee' | 'ankle' | 'other';
+
+export interface CheckIn {
+  id: string;
+  date: string;
+  /** Hard training in the last 24h (prefilled from the schedule, user can correct). */
+  hardSportLast24h: boolean;
+  /** Hard training later today or tomorrow (prefilled from the schedule, user can correct). */
+  hardSoon?: boolean;
+  /** 5 = very sore */
+  soreness: 1 | 2 | 3 | 4 | 5;
+  /** 5 = great */
+  energy: 1 | 2 | 3 | 4 | 5;
+  pain: null | { region: BodyRegion; severity: 'mild' | 'sharp' };
+  /** Legacy (pre-v1 check-ins): fight training relative to the lift. Still honoured. */
+  training?: 'none' | 'before' | 'after';
+  /** Legacy: how hard today's training was when lifting after it. */
+  trainingIntensity?: Intensity | 'unknown' | null;
+}
+
+export type SessionKind =
+  | 'full_body' | 'upper' | 'lower' | 'power' | 'lower_light' | 'strength_endurance' | 'recovery';
+/** Full-body A/B/C (C is power-biased); push/pull for push/pull/legs upper days. */
+export type Variant = 'A' | 'B' | 'C' | 'push' | 'pull';
+export type Phase = 'general' | 'base' | 'max_strength' | 'power' | 'taper' | 'fight_week' | 'recovery';
+
+/** Machine-readable adjustments applied to a session (analytics + UI badges). */
+export type AdjustmentReason =
+  | 'schedule_conflict'
+  | 'many_hard_days'
+  | 'low_readiness'
+  | 'very_low_readiness'
+  | 'pain'
+  | 'sharp_pain'
+  | 'hard_training_soon'
+  | 'lift_before_training'
+  | 'hard_sport_today'
+  | 'camp_phase'
+  | 'post_event'
+  | 'deload_scheduled'
+  | 'deload_early'
+  | 'safety_age'
+  | 'safety_new_lifter'
+  | 'safety_weekly_cap'
+  | 'safety_event_proximity'
+  | 'safety_jump_cap'
+  | 'safety_neck'
+  | 'safety_recovery';
+
+/** Every explanation the engine gives. Copy lives in reasons.ts — the UI never invents its own. */
+export type ReasonCode =
+  // placement (the "why" of a lifting day)
+  | 'heavy_before_hard' | 'heavy_rest_day' | 'heavy_training_day' | 'light_before_hard'
+  | 'upper_day' | 'lower_light_day' | 'power_rest_day' | 'power_training_day' | 'power_skill_day'
+  | 'full_body_c_day' | 'se_day' | 'recovery_day' | 'schedule_conflict' | 'schedule_conflict_light' | 'many_hard_days'
+  // same-day timing notes
+  | 'same_day' | 'same_day_hard' | 'same_day_varies'
+  // camp
+  | 'phase_purpose' | 'post_event' | 'fight_week_primer' | 'fight_week_rest' | 'power_phase_volume' | 'taper_volume'
+  // check-in
+  | 'low_readiness' | 'very_low_readiness' | 'sharp_pain' | 'pain_region' | 'hard_training_soon'
+  | 'lift_before_training' | 'hard_sport_today'
+  // deloads
+  | 'deload_scheduled' | 'deload_early'
+  // safety
+  | 'safety_youth' | 'safety_teen' | 'safety_new_lifter' | 'safety_min_age' | 'safety_neck' | 'safety_heavy_legs'
+  | 'safety_no_loading' | 'safety_jumps' | 'safety_recovery' | 'safety_weekly_cap' | 'safety_phase'
+  // rest days
+  | 'rest_hard_today' | 'rest_hard_tomorrow' | 'rest_varies_today' | 'rest_skill_today' | 'rest_plain' | 'rest_before_start'
+  // split recommendation
+  | 'split_2' | 'split_3' | 'split_4' | 'split_5' | 'split_6'
+  // exercise notes
+  | 'ex_power' | 'ex_speed' | 'ex_tempo' | 'ex_goal_power' | 'ex_swapped'
+  // nutrition (fuel ranges)
+  | 'fuel_rest' | 'fuel_light' | 'fuel_moderate' | 'fuel_hard'
+  // the athlete's own call for the day
+  | 'chosen_today'
+  // pre-v1 snapshots: the original sentence, kept verbatim
+  | 'legacy_text';
+
+export type ReasonParams = Record<string, string | number>;
+export interface Reason { code: ReasonCode; params?: ReasonParams }
+
+export interface PlannedExercise {
+  exerciseId: string;
+  sets: number;
+  /** e.g. "5", "3-5", "20s", "8/side", "20s/side" */
+  reps: string;
+  /** Reps in reserve. */
+  targetRir: number;
+  /** In profile units, from progression. */
+  suggestedLoad?: number;
+  restSec: number;
+  /** Rendered from `note` via reasons.ts. */
+  notes?: string;
+  note?: Reason;
+  /** Session finished early before any set of this exercise was logged. Progression ignores it. */
+  skipped?: boolean;
+}
+
+export interface Warmup {
+  minutes: number;
+  items: string[];
+}
+
+export interface PlannedSession {
+  /** 'custom' = logged off-plan by the athlete (the engine never generates these). */
+  origin?: 'custom';
+  /** Deterministic: `${date}-${kind}` */
+  id: string;
+  date: string;
+  kind: SessionKind;
+  variant?: Variant;
+  phase: Phase;
+  exercises: PlannedExercise[];
+  adjustedBy?: AdjustmentReason[];
+  /** One plain sentence: why this session is on this day (rendered from reasons[0]). */
+  why: string;
+  /** Extra plain sentences (rendered from reasons[1..]). */
+  notes: string[];
+  /** Machine-readable reasons: [why, ...notes]. */
+  reasons: Reason[];
+  warmup: Warmup;
+  /** Estimated minutes (warm-up + sets × (work + rest)). */
+  minutes: number;
+  deload?: 'scheduled' | 'early';
+}
+
+/** A session the athlete started (history). Immutable to the engine. */
+/** The athlete's call for one day (D17): a shorter session and/or a different session type. */
+export interface DayChoice { date: string; minutes?: number; kind?: SessionKind }
+
+export interface PastSession {
+  id: string;
+  date: string;
+  status: 'started' | 'finished' | 'skipped';
+  plan: PlannedSession;
+}
+
+export interface LoggedSet {
+  id: string;
+  sessionId: string;
+  exerciseId: string;
+  setIndex: number;
+  reps: number;
+  load?: number;
+  rir?: number;
+  completedAt: string;
+}
+
+// ---------- Exercise library ----------
+
+export type Pattern =
+  | 'hinge' | 'squat' | 'lunge' | 'push_h' | 'push_v' | 'pull_h' | 'pull_v' | 'carry'
+  | 'core_anti_rotation' | 'core_anti_extension' | 'core_flexion'
+  | 'jump' | 'throw' | 'neck' | 'grip' | 'mobility';
+
+export type ExerciseType = 'strength' | 'power' | 'accessory' | 'recovery';
+
+export interface Exercise {
+  id: string;
+  name: string;
+  pattern: Pattern;
+  /** Body regions this exercise loads. */
+  regions: BodyRegion[];
+  /** All listed equipment is required. 'bodyweight' is always available. */
+  equipment: Equipment[];
+  type: ExerciseType;
+  lowerBodyHeavy: boolean;
+  impact: 'low' | 'high';
+  minAgeBand: AgeBand;
+  /** Typical working time of one set (excl. rest), for session time estimates. */
+  timePerSetSec: number;
+  cues: string[];
+  /** Fixed prescription that overrides phase rep schemes (carries, core, jumps, mobility…). */
+  dose?: string;
+  /** Neck work: isometric holds only. */
+  isometric?: boolean;
+}

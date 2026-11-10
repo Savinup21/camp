@@ -1,0 +1,132 @@
+# Camp (working name)
+
+Lifting for combat-sport athletes, scheduled around fight training. iPhone only, iOS 17+.
+Name lives in `src/app-identity.json`.
+
+## Run
+
+```bash
+npm install
+npm test                 # engine + db + sync + plan tests
+npm run sample           # prints 3 sample weeks → __tests__/engine/__output__/sample-weeks.txt
+npx expo start           # Expo Go: works offline; sign-in and purchases need a dev build
+```
+
+**Dev build** (needed for Sign in with Apple + real purchases):
+```bash
+npm i -g eas-cli && eas login
+eas build --profile development --platform ios
+```
+
+## Configuration
+
+Copy `.env.example` → `.env`. Every key is optional; without them the app is fully offline,
+sign-in/backup is hidden and the paywall says prices can't load (prices only ever come from RevenueCat).
+`EXPO_PUBLIC_PRO_UNLOCKED=true` unlocks Pro (development / TestFlight only — shows a "TestFlight — Pro unlocked" badge in Settings).
+
+## Supabase
+
+1. Create **two** projects: staging (TestFlight) and production. On each, run every file in `supabase/migrations/`
+   in filename order (`supabase db push`).
+2. Auth → Providers → **Apple**: enable; add the bundle id to *Client IDs*.
+3. Edge Functions + secrets (per project):
+   ```bash
+   supabase functions deploy apple-link
+   supabase functions deploy delete-account
+   supabase functions deploy sync-fight-pass
+   supabase functions deploy revenuecat-webhook   # verify_jwt = false (supabase/config.toml)
+   supabase functions deploy food-search          # USDA FoodData Central proxy (Nutrition)
+   supabase functions deploy food-photo           # OpenAI photo estimate (D8)
+   supabase secrets set APPLE_TEAM_ID=... APPLE_CLIENT_ID=<bundle id> APPLE_KEY_ID=... APPLE_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"
+   supabase secrets set REVENUECAT_SECRET_KEY=sk_... REVENUECAT_WEBHOOK_AUTH=<long random string>
+   supabase secrets set FDC_API_KEY=<api.data.gov key>   # local runs read supabase/functions/.env (git-ignored)
+   supabase secrets set OPENAI_API_KEY=sk-...  # optional: OPENAI_MODEL (default gpt-5.6-terra), OPENAI_FALLBACK_MODEL (gpt-5.6-luna)
+   supabase secrets set PHOTO_PRO_BYPASS=true  # STAGING project only — TestFlight has Pro unlocked without a purchase
+   ```
+4. Metrics (SQL editor): `retention_week3`, `trial_to_paid`, `sessions_per_active_user` — see docs/ANALYTICS.md.
+
+Synced (upsert by id, newest `updated_at` wins, exact tie keeps the server's copy; soft deletes): `profile`,
+`sport_sessions`, `week_overrides` (one-week move/add/drop), `camps`, `check_ins`, `planned_sessions`,
+`planned_exercises`, `session_runs`, `logged_sets`. **Never synced:** `camp_notes` ("How did it go?"), `kv`,
+`events_queue`, `sync_state`.
+
+## Local data (SQLite)
+
+Migrations: `src/db/schema.ts` (v1–v3 SQL) + `src/db/migrations/v4.ts` (MVP → v1.0). v4 copies every row into the
+new tables, checks counts, and only then drops `sport_overrides`, `workout_sessions` and `camps.reflection`; any
+mismatch rolls the whole thing back. Proven by `__tests__/db/migration.test.ts` against an MVP-shaped database.
+
+## RevenueCat + App Store Connect
+
+- App Store Connect products: `camp_monthly` ($9.99/mo auto-renew), `camp_yearly` ($59.99/yr, 7-day free trial
+  intro offer), `camp_fight_pass_12w` ($24.99 **non-renewing subscription**).
+- RevenueCat: entitlement `pro` attached to all three; a *current* offering containing the three packages.
+- App user id = Supabase user id (`Purchases.logIn` on sign-in). The Fight Pass needs sign-in first so it can be
+  restored; its expiry is computed server-side (`sync-fight-pass`, 12 weeks, stacking) because RevenueCat
+  doesn't manage expiry for non-renewing products.
+
+## Free vs Pro
+
+Free: onboarding, the plan's first week, check-ins, logger — **and every safety adjustment** (sharp pain → stop,
+pain-area swaps, red-day recovery, protecting fight training when lifting first or after a hard session).
+Pro: weeks 2+, camp mode, amber (fine-tuning) adjustments, lift charts.
+
+## Training model
+
+- Weekly schedule = **which days** you do fight training. How hard it was is asked in the daily check-in
+  (no / lifting first / lifting after → how hard), because many gyms decide that on the day.
+- **2–6 lifting days.** 4+ is an override: extra days are strength-endurance/recovery; heavy legs stay ≤ 2/week.
+- **Goal** (fight performance / strength / size / power) sets reps, sets and the session mix.
+  **Split** (full body / upper-lower / push-pull-legs / auto) sets each day's focus. Leg days are placed like heavy days.
+- A **fight camp overrides goal and split** until the post-fight recovery week ends.
+
+## Account deletion
+
+Settings → *Delete account and data*: revokes Sign in with Apple, deletes the Supabase user (all rows cascade)
+and wipes the device. The Apple refresh token is captured at sign-in by `apple-link` and stored server-side only.
+Needs these function secrets (Apple Developer → Keys → a key with *Sign in with Apple* enabled):
+
+```bash
+supabase functions deploy apple-link
+supabase secrets set APPLE_TEAM_ID=XXXXXXXXXX APPLE_KEY_ID=XXXXXXXXXX APPLE_CLIENT_ID=com.savinu.camp \
+  APPLE_PRIVATE_KEY="$(cat AuthKey_XXXXXXXXXX.p8)"
+```
+
+## Builds
+
+| EAS profile | Pro | Backend | Use |
+|---|---|---|---|
+| `development` | unlocked | EAS env "development" | dev client on your phone |
+| `testflight` | unlocked | staging Supabase + RevenueCat sandbox (EAS env "preview") | TestFlight testers |
+| `production` | real paywall | production Supabase + RevenueCat (EAS env "production") | **the only build you submit** |
+
+**Release guard:** `scripts/releaseGuard.js` runs in `app.config.ts` and as the `eas-build-pre-install` hook. A
+`production` build fails if `EXPO_PUBLIC_PRO_UNLOCKED` is true, `EXPO_PUBLIC_APP_ENV` isn't `production`, a URL/key
+looks like staging/sandbox (set `STAGING_SUPABASE_REF` in the production EAS env to catch the staging project by ref),
+or the RevenueCat key isn't an `appl_…` key. Test it: `EAS_BUILD_PROFILE=production node scripts/check-release-env.js`.
+
+## Tests
+
+- `npm test` — 291 Jest tests (engine, migrations, sync, state, purchases, analytics, release guard).
+  `npm run coverage` enforces 100% on safety / readiness / camp.
+- `npm run e2e` — Maestro suite in `.maestro/` (7 flows from §7) against a simulator build:
+  `maestro test .maestro -e APP_ID=<bundle id>`. Camp flow needs a Pro-unlocked build.
+- Performance: `__tests__/engine/perf.test.ts` (two-week regeneration, worst case, < 100 ms).
+
+Docs: `docs/AUDIT.md`, `docs/ANALYTICS.md`, `docs/PRIVACY_LABEL.md`, `docs/STORE.md`.
+
+Placeholder icon: `node scripts/make-icon.js` regenerates `assets/icon.png` + `assets/splash-icon.png`.
+
+## Layout
+
+```
+app/            Expo Router screens
+src/engine/     pure plan engine (no React, no I/O) — fully unit-tested
+src/db/         SQLite schema, migrations, repositories
+src/sync/       sync engine (pure) + Supabase adapter + background runner
+src/purchases/  RevenueCat wrapper + Pro provider
+src/analytics/  track() → local queue → Supabase `events`
+src/auth/       Sign in with Apple
+src/ui/         components + the one theme file
+supabase/       migration + edge functions
+```

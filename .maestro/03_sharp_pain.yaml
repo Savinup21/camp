@@ -1,0 +1,17 @@
+# Sharp pain → stop message + mobility-only session, and no override offered.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Start check-in"
+- tapOn:
+    text: "2"
+    index: 0
+- tapOn:
+    text: "4"
+    index: 1
+- tapOn: "Something hurting? Add pain"
+- tapOn: "Knee"
+- tapOn: "Sharp"
+- tapOn: "Done"
+- assertVisible: "Sharp pain is a reason to stop and get it checked. Today is mobility only."
+- assertNotVisible: "Do the original anyway"

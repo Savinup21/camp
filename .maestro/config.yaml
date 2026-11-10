@@ -1,0 +1,5 @@
+# Maestro E2E suite (§7). Run against a development or TestFlight build on an iOS simulator:
+#   maestro test .maestro -e APP_ID=<bundle id>
+# Files starting with "_" are shared sub-flows, not run on their own.
+flows:
+  - "[!_]*.yaml"

@@ -1,0 +1,37 @@
+# Log a full session with a swap and an undo; force-quit mid-session; resume on the right exercise.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Week"
+- tapOn: ".*session.*"         # first lifting day this week
+- tapOn: "Start session"
+- tapOn: "Log set 1"
+- tapOn: "Undo last set"
+- assertVisible: "Log set 1"
+- tapOn: "Log set 1"
+- tapOn: "Swap"
+- tapOn: "Swap to .*"
+- tapOn: "Log set 2"
+- stopApp                      # force-quit mid-session
+- launchApp
+- tapOn: "Resume session"
+- assertVisible: "Log set 3|Next exercise"
+- repeat:
+    while:
+      notVisible: "Finish session"
+    commands:
+      - runFlow:
+          when:
+            visible: "Log set .*"
+          commands:
+            - tapOn: "Log set .*"
+            - tapOn:
+                text: "Skip"
+                optional: true
+      - runFlow:
+          when:
+            visible: "Next exercise"
+          commands:
+            - tapOn: "Next exercise"
+- tapOn: "Finish session"
+- assertVisible: "Session done"

@@ -1,0 +1,474 @@
+{
+ "generic": [
+  {
+   "fdcId": 2779250,
+   "description": "Rice, white, puffed",
+   "dataType": "Foundation",
+   "foodNutrients": [
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0.97,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 6.94,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 83.6,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 2047,
+     "nutrientNumber": "957",
+     "value": 371,
+     "unitName": "KCAL"
+    }
+   ]
+  },
+  {
+   "fdcId": 790214,
+   "description": "Flour, rice, white, unenriched",
+   "dataType": "Foundation",
+   "foodNutrients": [
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 1.3,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 79.8,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 359,
+     "unitName": "KCAL"
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 6.94,
+     "unitName": "G"
+    }
+   ]
+  },
+  {
+   "fdcId": 169714,
+   "description": "Rice flour, white, unenriched",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 1.42,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 80.1,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 366,
+     "unitName": "KCAL"
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 5.95,
+     "unitName": "G"
+    }
+   ]
+  },
+  {
+   "fdcId": 169711,
+   "description": "Rice, white, glutinous, unenriched, cooked",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0.19,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 21.1,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 97,
+     "unitName": "KCAL"
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 2.02,
+     "unitName": "G"
+    }
+   ]
+  },
+  {
+   "fdcId": 168883,
+   "description": "Rice, white, glutinous, unenriched, uncooked",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 6.81,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0.55,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 81.7,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 370,
+     "unitName": "KCAL"
+    }
+   ]
+  },
+  {
+   "fdcId": 169712,
+   "description": "Rice, white, steamed, Chinese restaurant",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 3.2,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0.27,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 33.9,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 151,
+     "unitName": "KCAL"
+    }
+   ]
+  }
+ ],
+ "branded": [
+  {
+   "fdcId": 2059175,
+   "description": "WHITE RICE",
+   "dataType": "Branded",
+   "brandOwner": "Food Town Stores Inc.",
+   "brandName": "FOOD LION",
+   "servingSize": 45,
+   "servingSizeUnit": "g",
+   "householdServingFullText": "0.25 cup",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 6.67,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 77.8,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 333,
+     "unitName": "KCAL"
+    }
+   ]
+  },
+  {
+   "fdcId": 2397108,
+   "description": "WHITE RICE",
+   "dataType": "Branded",
+   "brandOwner": "Riviana Foods Inc.",
+   "brandName": "MINUTE",
+   "servingSize": 46,
+   "servingSizeUnit": "g",
+   "householdServingFullText": "1/2 cup",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 8.7,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 82.6,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 370,
+     "unitName": "KCAL"
+    }
+   ]
+  },
+  {
+   "fdcId": 2488703,
+   "description": "WHITE RICE",
+   "dataType": "Branded",
+   "brandOwner": "Food Town Stores Inc.",
+   "brandName": "FOOD LION",
+   "servingSize": 45,
+   "servingSizeUnit": "g",
+   "householdServingFullText": "1/4 cup",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 6.67,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 80,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 356,
+     "unitName": "KCAL"
+    }
+   ]
+  },
+  {
+   "fdcId": 2066314,
+   "description": "WHITE RICE",
+   "dataType": "Branded",
+   "brandOwner": "The Moran Group Incorporated",
+   "brandName": "RICE ON THE SIDE",
+   "servingSize": 59,
+   "servingSizeUnit": "g",
+   "householdServingFullText": "0.5 cup",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 6.78,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 83,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 356,
+     "unitName": "KCAL"
+    }
+   ]
+  },
+  {
+   "fdcId": 2440097,
+   "description": "WHITE RICE",
+   "dataType": "Branded",
+   "brandOwner": "ZB Importing Inc.",
+   "brandName": "EGYPT'S BEST RICE",
+   "servingSize": 45,
+   "servingSizeUnit": "g",
+   "householdServingFullText": "0.25 cup",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 6.67,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 77.8,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 344,
+     "unitName": "KCAL"
+    }
+   ]
+  },
+  {
+   "fdcId": 1630407,
+   "description": "WHITE RICE",
+   "dataType": "Branded",
+   "brandOwner": "General Mills, Inc.",
+   "brandName": "PROGRESSO",
+   "servingSize": 138,
+   "servingSizeUnit": "g",
+   "householdServingFullText": "1 cup",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 0.72,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 9.42,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 43,
+     "unitName": "KCAL"
+    }
+   ]
+  },
+  {
+   "fdcId": 1702430,
+   "description": "WHITE RICE",
+   "dataType": "Branded",
+   "brandOwner": "Stater Bros. Markets Inc.",
+   "brandName": "STATER BROS.",
+   "servingSize": 142,
+   "servingSizeUnit": "g",
+   "householdServingFullText": "0.5 POUCH",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 2.82,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 33.1,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 148,
+     "unitName": "KCAL"
+    }
+   ]
+  },
+  {
+   "fdcId": 2393386,
+   "description": "WHITE RICE",
+   "dataType": "Branded",
+   "brandOwner": "Publix Super Markets, Inc.",
+   "brandName": "PUBLIX",
+   "servingSize": 250,
+   "servingSizeUnit": "g",
+   "householdServingFullText": "1 pouch",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "value": 2,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "value": 0.8,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "value": 19.2,
+     "unitName": "G"
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "value": 92,
+     "unitName": "KCAL"
+    }
+   ]
+  }
+ ]
+}

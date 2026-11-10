@@ -1,0 +1,25 @@
+# Sign in → delete account (typed DELETE) → back on Welcome with the subscriptions note.
+# Sign in with Apple needs a simulator signed into a sandbox Apple ID; the signed-out path runs anywhere.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Settings"
+- runFlow:
+    when:
+      visible: "Sign in with Apple"
+    commands:
+      - tapOn: "Sign in with Apple"
+      - tapOn:
+          text: "Continue"
+          optional: true
+- scrollUntilVisible:
+    element: "Delete account and data"
+- tapOn: "Delete account and data"
+- tapOn: "Type DELETE to confirm"
+- inputText: "DELETE"
+- tapOn: "Delete everything"
+- extendedWaitUntil:
+    visible: "Your account and data are deleted"
+    timeout: 15000
+- assertVisible: "Manage subscriptions"
+- assertVisible: "Get started"

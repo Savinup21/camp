@@ -1,0 +1,72 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { HARD_WORD } from '../../src/engine/copy';
+import { newId } from '../../src/lib/ids';
+import { useDraft } from '../../src/state/onboarding';
+import { Icon } from '../../src/ui/Icon';
+import { OnboardingFrame } from '../../src/ui/OnboardingFrame';
+import { Pressy } from '../../src/ui/Pressy';
+import { ScheduleEditor } from '../../src/ui/ScheduleEditor';
+import { T } from '../../src/ui/Text';
+import { color, motion, radius, space } from '../../src/ui/theme';
+
+export default function ScheduleStep() {
+  const { draft, update } = useDraft();
+  return (
+    <OnboardingFrame
+      step="schedule"
+      title="Your training week"
+      subtitle="Tap a day to add a session, then say how hard it usually is. Not sure? Leave it on Varies — your daily check-in covers it."
+      cta={draft.sportSessions.length === 0 ? 'Skip for now' : 'Continue'}
+      onNext={() => router.push('/experience')}
+    >
+      <VariesHelp hard={HARD_WORD[draft.sport ?? 'other']} />
+      <ScheduleEditor sessions={draft.sportSessions} onChange={(s) => update({ sportSessions: s })} newId={newId} sport={draft.sport} />
+    </OnboardingFrame>
+  );
+}
+
+/** For gyms where every class is different: what to enter now, and what to do each day. Matches how the planner works. */
+function VariesHelp({ hard }: { hard: string }) {
+  const [open, setOpen] = useState(false);
+  const steps: { title: string; body: string }[] = [
+    { title: 'Add the days you train', body: 'Tap each day you usually train. Leave it on Varies — that’s the default.' },
+    { title: 'Mark Hard only if it’s hard most weeks', body: `E.g. ${hard} every Thursday. The plan keeps heavy legs away from Hard days. Varies days are planned like a medium day.` },
+    { title: 'Each morning, check in', body: 'Today asks “Hard training later today or tomorrow?”. Say Yes on a hard day and that day’s lifting eases off.' },
+    { title: 'After training, tap Done', body: 'On Today, tap Done on the session — for a Varies day it asks how hard it was. Tomorrow’s plan uses that.' },
+    { title: 'A different week?', body: 'Change just that week on the Week tab. Your usual week stays the same.' },
+  ];
+  return (
+    <View style={styles.box}>
+      <Pressy onPress={() => setOpen((o) => !o)} style={styles.head} accessibilityRole="button"
+        accessibilityState={{ expanded: open }} accessibilityLabel="Martial arts training varies each day? Show how to set it up">
+        <Icon name="questionmark.circle" size={18} color={color.accent} />
+        <T variant="subhead" style={{ flex: 1, fontWeight: '600' }}>Martial arts training varies each day?</T>
+        <Icon name={open ? 'chevron.up' : 'chevron.down'} size={14} color={color.textMuted} />
+      </Pressy>
+      {open ? (
+        <Animated.View entering={FadeIn.duration(motion.small)} style={styles.steps}>
+          {steps.map((s, i) => (
+            <View key={s.title} style={styles.step}>
+              <View style={styles.num}><T variant="caption" color={color.onAccent} style={{ fontWeight: '700' }}>{i + 1}</T></View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T variant="subhead" style={{ fontWeight: '600' }}>{s.title}</T>
+                <T variant="footnote" color={color.textMuted}>{s.body}</T>
+              </View>
+            </View>
+          ))}
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md },
+  steps: { paddingHorizontal: space.md, paddingBottom: space.md, gap: space.md },
+  step: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  num: { width: 22, height: 22, borderRadius: 11, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+});

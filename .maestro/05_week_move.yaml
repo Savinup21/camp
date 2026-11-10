@@ -1,0 +1,12 @@
+# One-week move → the plan rebuilds and says what changed; Reset restores the usual week.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Week"
+- tapOn: "Next week"
+- tapOn: "Hard sport session, PM. Tap to change for this week"
+- tapOn: "F"                   # move to Friday
+- tapOn: "Move and update plan"
+- assertVisible: "Moved .* to Friday — .*"
+- tapOn: "Reset"
+- assertNotVisible: "Moved .* to Friday — .*"

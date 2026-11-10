@@ -1,0 +1,27 @@
+# Fuel tab: set body weight → ranges appear → log a custom food → remove → undo.
+# Needs Pro (PRO_UNLOCKED build). Search needs the food-search function deployed; this flow uses a custom food so it runs offline.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Body weight in kg"
+- tapOn: "Body weight in kg"
+- inputText: "72"
+- tapOn: "Body weight"
+- tapOn: "Back"
+- tapOn: "Fuel"
+- assertVisible: "Range today .*"
+- tapOn: "Add food"
+- tapOn: "Add a custom food"
+- tapOn: "Food name"
+- inputText: "Rice and chicken"
+- tapOn: "Calories in kcal"
+- inputText: "650"
+- tapOn: "Protein in g"
+- inputText: "45"
+- tapOn: "Log it"
+- assertVisible: "Rice and chicken"
+- tapOn: "Remove Rice and chicken"
+- tapOn: "Undo"
+- assertVisible: "Rice and chicken"
