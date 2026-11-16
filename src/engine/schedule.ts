@@ -1,10 +1,11 @@
 // Weekly placement of lifting sessions around fight training (§4.2) and split recommendation (§4.3).
 import { SESSION_HOUR, UNKNOWN_HOUR } from './clock';
 import { HARD_WORD } from './copy';
+import { MAIN_GROUPS } from './groups';
 import { WEEKDAY_NAMES } from './dates';
 import { reason } from './reasons';
 import type {
-  Goal, Intensity, LiftingDays, Phase, Profile, Reason, SessionKind, Split, SportSession, Variant, Weekday,
+  FatigueGroup, Goal, Intensity, LiftingDays, Phase, Profile, Reason, SessionKind, Split, SportSession, Variant, Weekday,
 } from './types';
 
 export interface Slotted { kind: SessionKind; variant?: Variant }
@@ -105,6 +106,34 @@ export interface PlaceContext {
   prevSunday?: Intensity | 'none';
   /** Next week's schedule (with its one-week changes), for hard mornings early next week. Default: this week's (recurring). */
   nextWeek?: readonly SportSession[];
+  /** Groups the athlete's sport needs fresh (SPORT_NEEDS). */
+  needs?: readonly FatigueGroup[];
+  /** Groups loaded heavily on last week's last days, per weekday they still touch (spacing across the boundary). */
+  blockedFromLastWeek?: Partial<Record<Weekday, FatigueGroup[]>>;
+}
+
+/** Sport sessions on day x of this week (0–6) or next week (7+). */
+function sessionsOn(ctx: Pick<PlaceContext, 'sessions' | 'nextWeek'>, x: number): readonly SportSession[] {
+  const list = x >= 7 ? ctx.nextWeek ?? ctx.sessions : ctx.sessions;
+  return list.filter((s) => s.weekday === x % 7);
+}
+
+/**
+ * Groups a lift on day d (0–6) may not load heavily (spec 2026-11-16 §3.3), all-or-nothing per sport:
+ * hard on d or d+1, or hard in the MORNING of d+2 → every need; moderate / varies on d or d+1 → every need;
+ * technical → nothing. Days past Sunday read next week's schedule (recurring when not given).
+ */
+export function blockedGroups(ctx: Pick<PlaceContext, 'sessions' | 'nextWeek'>, d: number, needs: readonly FatigueGroup[]): FatigueGroup[] {
+  const near = [...sessionsOn(ctx, d), ...sessionsOn(ctx, d + 1)];
+  const blocked = near.some((s) => s.intensity !== 'technical')
+    || sessionsOn(ctx, d + 2).some((s) => s.intensity === 'hard' && s.timeOfDay === 'am');
+  return blocked ? [...needs].sort() : [];
+}
+
+/** Main groups the sport needs for which no weekday of the recurring week is free (never grip or neck). */
+export function groupsWithoutCleanDay(sessions: readonly SportSession[], needs: readonly FatigueGroup[]): FatigueGroup[] {
+  const blockedEveryDay = [0, 1, 2, 3, 4, 5, 6].every((d) => blockedGroups({ sessions }, d, needs).length > 0);
+  return blockedEveryDay ? MAIN_GROUPS.filter((g) => needs.includes(g)).sort() : [];
 }
 
 /** Load on day d of this week; -1 = last Sunday, 7 = next Monday. */
