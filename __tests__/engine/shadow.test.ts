@@ -1,6 +1,6 @@
 // Shadow timeline (shadow brief §3, §8): maths, week boundaries, determinism, sport tokens,
 // and the engine/shadow agreement (decision 1b: Camp's own plan never shadows a hard session it could avoid).
-import { generatePlan, REASONS, type Intensity, type LiftingDays, type PlanInput, type Sport, type SportSession, type Weekday } from '../../src/engine';
+import { generatePlan, REASONS, say, type Intensity, type LiftingDays, type PlanInput, type Sport, type SportSession, type Weekday } from '../../src/engine';
 import { SESSION_WORD } from '../../src/engine/copy';
 import {
   computeShadows, liftingFromPlan, liftingFromPrior, MODERATE_AT, severityOf, SEVERE_AT, shadowAt, SHADOW_REASON_CODES,
@@ -10,7 +10,7 @@ import { BOXER_SPORT, MMA_SPORT, profile, sport, WEEK_START, WRESTLER_SPORT } fr
 
 const MIN = 1 / 60;
 const lift = (date: string, heavyLegs = true, timeOfDay?: 'am' | 'pm'): ShadowSource =>
-  ({ id: `L-${date}`, date, heavyLegs, ...(timeOfDay ? { timeOfDay } : {}) });
+  ({ id: `L-${date}`, date, heavy: heavyLegs ? ['legs'] : [], ...(timeOfDay ? { timeOfDay } : {}) });
 const one = (intensity: Intensity, weekday: Weekday, timeOfDay: 'am' | 'pm'): SportSession[] => [{ id: 's0', weekday, intensity, timeOfDay }];
 const run = (liftingSessions: ShadowSource[], sportSessions: SportSession[], fromDate = WEEK_START, days = 7) =>
   computeShadows({ liftingSessions, sportSessions, sport: 'boxing', fromDate, days });
@@ -77,7 +77,7 @@ describe('what the shadow lands on (§3.3)', () => {
     const a = run([lift('2026-11-11', true, 'pm')], one('hard', 3, 'am'));
     expect(a.conflicts).toHaveLength(1);
     expect(a.conflicts[0]).toMatchObject({ impact: 1, severity: 'severe', hoursAfter: 13 });
-    expect(a.conflicts[0].reason).toEqual({ code: 'shadow_severe', params: { hours: 13, session: 'sparring' } });
+    expect(a.conflicts[0].reason).toEqual({ code: 'shadow_severe', params: { hours: 13, session: 'sparring', what: 'heavy legs' } });
   });
 
   it('am lift Wednesday → pm hard Thursday: 35 hours, impact 0.54, moderate', () => {
@@ -85,7 +85,7 @@ describe('what the shadow lands on (§3.3)', () => {
     expect(a.conflicts[0].hoursAfter).toBe(35);
     expect(a.conflicts[0].impact).toBeCloseTo(13 / 24, 10);
     expect(a.conflicts[0].severity).toBe('moderate');
-    expect(a.conflicts[0].reason).toEqual({ code: 'shadow_moderate', params: { session: 'sparring' } });
+    expect(a.conflicts[0].reason).toEqual({ code: 'shadow_moderate', params: { session: 'sparring', what: 'heavy legs' } });
   });
 
   it('a lift with no time is measured from 18:00', () => {
@@ -123,13 +123,14 @@ describe('what the shadow lands on (§3.3)', () => {
 
 describe('headline count (§3.4)', () => {
   it('counts hard sessions only — varies is warned about but never counted', () => {
-    // Sunday heavy legs → hard Monday am (severe), varies Tuesday am (moderate warning).
-    const a = run([lift('2026-11-08')], sport([[0, 'hard', 'am'], [1, 'varies', 'am'], [3, 'hard']]));
+    // Sunday heavy legs → hard Monday am (severe), varies Monday pm (24h: moderate warning; medium sessions are
+    // only warned within 24h — spec 2026-11-16 §3.3).
+    const a = run([lift('2026-11-08')], sport([[0, 'hard', 'am'], [0, 'varies', 'pm'], [3, 'hard']]));
     expect(a.hardSessionsTotal).toBe(2);
     expect(a.hardSessionsShadowed).toBe(1);
     expect(a.conflicts.map((c) => [c.date, c.intensity, c.severity])).toEqual([
       ['2026-11-09', 'hard', 'severe'],
-      ['2026-11-10', 'varies', 'moderate'],
+      ['2026-11-09', 'varies', 'moderate'],
     ]);
   });
 
@@ -155,7 +156,7 @@ describe('same-day order unknown (decision 1a)', () => {
     expect(a.hardSessionsTotal).toBe(2);
     expect(a.hardSessionsShadowed).toBe(0);
     expect(a.conflicts).toHaveLength(1);
-    expect(a.conflicts[0]).toMatchObject({ date: '2026-11-11', orderUnknown: true, reason: { code: 'shadow_same_day', params: { session: 'sparring' } } });
+    expect(a.conflicts[0]).toMatchObject({ date: '2026-11-11', orderUnknown: true, reason: { code: 'shadow_same_day', params: { session: 'sparring', what: 'heavy legs' } } });
   });
 
   it('a timed morning lift before evening training the same day still counts', () => {
@@ -192,8 +193,8 @@ describe('adapters', () => {
   it('liftingFromPrior makes one dated source per marked weekday, keeping the heavy flag', () => {
     const out = liftingFromPrior([{ day: 0, heavyLegs: false }, { day: 2, heavyLegs: true }], WEEK_START, 7);
     expect(out).toEqual([
-      { id: 'prior-2026-11-09', date: '2026-11-09', heavyLegs: false },
-      { id: 'prior-2026-11-11', date: '2026-11-11', heavyLegs: true },
+      { id: 'prior-2026-11-09', date: '2026-11-09', heavy: [] },
+      { id: 'prior-2026-11-11', date: '2026-11-11', heavy: ['legs'] },
     ]);
   });
 
@@ -201,7 +202,7 @@ describe('adapters', () => {
     const plan = generatePlan(planInput(BOXER_SPORT, 3));
     const out = liftingFromPlan(plan);
     expect(out.map((o) => o.id)).toEqual(plan.map((p) => p.id));
-    expect(out.some((o) => o.heavyLegs)).toBe(true);
+    expect(out.some((o) => o.heavy.includes('legs'))).toBe(true);
   });
 });
 
@@ -224,7 +225,7 @@ describe('sport tokens (rule 6)', () => {
   it('every shadow reason renders for every sport with no missing token', () => {
     for (const sp of SPORTS) {
       for (const code of SHADOW_REASON_CODES) {
-        const text = REASONS[code]({ hours: 13, session: SESSION_WORD[sp], day: 'Thursday' });
+        const text = REASONS[code]({ hours: 13, session: SESSION_WORD[sp], day: 'Thursday', what: 'heavy pressing' });
         expect(text).toContain(SESSION_WORD[sp]);
         expect(REASONS[code]({}).length).toBeLessThan(text.length); // every template actually uses its token
         expect(text).not.toMatch(/ {2}|undefined|\s[.,]|^\s|\s$/);
@@ -234,7 +235,7 @@ describe('sport tokens (rule 6)', () => {
   });
 
   it('no shadow copy hard-codes a sport word', () => {
-    for (const code of SHADOW_REASON_CODES) expect(REASONS[code]({ hours: 13, session: '<S>', day: 'Thursday' })).not.toMatch(SPORT_WORDS);
+    for (const code of SHADOW_REASON_CODES) expect(REASONS[code]({ hours: 13, session: '<S>', day: 'Thursday', what: '<W>' })).not.toMatch(SPORT_WORDS);
   });
 
   it('conflicts carry the athlete’s own session word', () => {
@@ -267,7 +268,7 @@ function rng(seed: number): () => number {
 describe('Camp never shadows a hard session (engine rule matches the shadow)', () => {
   it('no heavy legs the evening two days before a hard morning session', () => {
     const plan = generatePlan(planInput(one('hard', 2, 'am'), 2));
-    const mondayHeavy = liftingFromPlan(plan).find((l) => l.date === WEEK_START)?.heavyLegs ?? false;
+    const mondayHeavy = liftingFromPlan(plan).find((l) => l.date === WEEK_START)?.heavy.includes('legs') ?? false;
     expect(mondayHeavy).toBe(false);
     expect(campShadowed(one('hard', 2, 'am'), 2)).toBe(0);
   });
@@ -287,5 +288,33 @@ describe('Camp never shadows a hard session (engine rule matches the shadow)', (
       const days = (2 + Math.floor(r() * 3)) as LiftingDays;
       expect({ spec, days, shadowed: campShadowed(sport(spec), days) }).toEqual({ spec, days, shadowed: 0 });
     }
+  });
+});
+
+describe('shadows by fatigue group (spec 2026-11-16 §3.6)', () => {
+  const press = (date: string): ShadowSource => ({ id: `P-${date}`, date, heavy: ['press'] });
+  const at = (sp: Sport, src: ShadowSource[], sched: SportSession[]) =>
+    computeShadows({ liftingSessions: src, sportSessions: sched, sport: sp, fromDate: WEEK_START, days: 7 });
+
+  it('heavy pressing shadows a boxer’s sparring but not a grappler’s rolling', () => {
+    expect(at('boxing', [press('2026-11-11')], one('hard', 3, 'am')).hardSessionsShadowed).toBe(1);
+    expect(at('bjj', [press('2026-11-11')], one('hard', 3, 'am')).conflicts).toEqual([]);
+  });
+
+  it('a conflict names the groups the sport needs, and the copy says them', () => {
+    const c = at('mma', [{ id: 'x', date: '2026-11-11', heavy: ['grip', 'legs', 'press'] }], one('hard', 3, 'am')).conflicts[0];
+    expect(c.groups).toEqual(['grip', 'legs', 'press']);
+    expect(say(c.reason)).toBe('Heavy legs, pressing and grip work 13 hours before sparring — you’ll arrive flat.');
+  });
+
+  it('medium sessions warn only within 24 hours (they block the same day and the day before)', () => {
+    expect(at('boxing', [press('2026-11-09')], one('moderate', 1, 'am')).conflicts).toHaveLength(1); // 13h
+    expect(at('boxing', [press('2026-11-09')], one('moderate', 1, 'pm')).conflicts).toHaveLength(1); // 24h
+    expect(at('boxing', [press('2026-11-09')], one('moderate', 2, 'am')).conflicts).toEqual([]); // 37h
+    expect(at('boxing', [press('2026-11-09')], one('varies', 2, 'am')).conflicts).toEqual([]);
+  });
+
+  it('hard sessions keep the 48h model', () => {
+    expect(at('boxing', [press('2026-11-09')], one('hard', 2, 'am')).conflicts[0].severity).toBe('moderate'); // 37h
   });
 });

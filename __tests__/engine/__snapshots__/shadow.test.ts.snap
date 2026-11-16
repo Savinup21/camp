@@ -5,6 +5,9 @@ exports[`determinism same inputs → identical analysis 1`] = `
   "conflicts": [
     {
       "date": "2026-11-09",
+      "groups": [
+        "legs",
+      ],
       "hoursAfter": 24,
       "impact": 0.5,
       "intensity": "moderate",
@@ -13,6 +16,7 @@ exports[`determinism same inputs → identical analysis 1`] = `
         "code": "shadow_moderate",
         "params": {
           "session": "sparring",
+          "what": "heavy legs",
         },
       },
       "severity": "moderate",
@@ -21,6 +25,9 @@ exports[`determinism same inputs → identical analysis 1`] = `
     },
     {
       "date": "2026-11-10",
+      "groups": [
+        "legs",
+      ],
       "hoursAfter": 11,
       "impact": 1,
       "intensity": "hard",
@@ -30,6 +37,7 @@ exports[`determinism same inputs → identical analysis 1`] = `
         "params": {
           "hours": 11,
           "session": "sparring",
+          "what": "heavy legs",
         },
       },
       "severity": "severe",

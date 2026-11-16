@@ -1,6 +1,7 @@
 // Onboarding reveal (shadow brief §5): their week → Camp's week → paywall. Pure: decides the case and every line.
 // Rules: the prior schedule is diagnostic only; never invent a conflict; never claim a fix that wasn't made.
 import { addDays, WEEKDAY_NAMES, weekdayOf } from '../engine/dates';
+import { groupPhrase, SPORT_NEEDS } from '../engine/groups';
 import { reason } from '../engine/reasons';
 import { cleanHeavyDays } from '../engine/schedule';
 import {
@@ -79,10 +80,12 @@ export function buildReveal(input: RevealInput): Reveal {
   if (cleanHeavyDays(sportSessions).length === 0 || after.hardSessionsShadowed > 0) {
     return { ...base, case: 'no_slot', before, beforeLifts, reason: reason('shadow_none_possible', { session }) };
   }
-  const campHeavy = afterLifts.filter((l) => l.heavyLegs && l.date >= weekStart);
+  const needs = SPORT_NEEDS[sport];
+  const campHeavy = afterLifts.filter((l) => l.date >= weekStart && l.heavy.some((g) => needs.includes(g)));
   if (campHeavy.length === 0) return { ...base, case: 'removed', before, beforeLifts, reason: reason('shadow_removed', { session }) };
   const day = WEEKDAY_NAMES[weekdayOf(campHeavy[0].date)];
-  return { ...base, case: 'moved', before, beforeLifts, reason: reason('shadow_moved', { day, session }) };
+  const what = groupPhrase(campHeavy[0].heavy.filter((g) => needs.includes(g)));
+  return { ...base, case: 'moved', before, beforeLifts, reason: reason('shadow_moved', { what, day, session }) };
 }
 
 /**

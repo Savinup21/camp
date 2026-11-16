@@ -55,9 +55,9 @@ describe('case: Camp moves the leg day', () => {
   it('after: none, and the reason names the day Camp actually used', () => {
     expect(r.case).toBe('moved');
     expect(r.after.hardSessionsShadowed).toBe(0);
-    const campHeavy = r.afterLifts.filter((l) => l.heavyLegs && l.date >= WEEK_START);
+    const campHeavy = r.afterLifts.filter((l) => l.heavy.includes('legs') && l.date >= WEEK_START);
     expect(campHeavy.length).toBeGreaterThan(0);
-    expect(r.reason).toEqual({ code: 'shadow_moved', params: { day: 'Sunday', session: 'sparring' } });
+    expect(r.reason).toEqual({ code: 'shadow_moved', params: { what: 'heavy legs and pressing', day: 'Sunday', session: 'sparring' } });
     expect(campHeavy.map((l) => l.date)).toContain('2026-11-15');
   });
 });
@@ -91,7 +91,7 @@ describe('recurring week: wraps both sides the same way', () => {
 
   it('Camp’s Sunday heavy session is carried into the Monday lookback too', () => {
     const r = reveal([{ day: 0, heavyLegs: true }]);
-    expect(r.afterLifts.some((l) => l.date === '2026-11-08' && l.heavyLegs)).toBe(true);
+    expect(r.afterLifts.some((l) => l.date === '2026-11-08' && l.heavy.includes('legs'))).toBe(true);
   });
 });
 
@@ -134,7 +134,7 @@ describe('Maestro fixture (.maestro/11_shadow_reveal.yaml)', () => {
     expect(r.case).toBe('moved');
     expect([r.before?.hardSessionsShadowed, r.before?.hardSessionsTotal, r.after.hardSessionsShadowed]).toEqual([2, 2, 0]);
     expect(revealHeadline(2, 2, 'boxing')).toBe('In 2 of your 2 hard sparring sessions, you arrive under a shadow.');
-    expect(say(r.reason!)).toMatch(/^Moved leg day to \w+day so it clears sparring\.$/);
+    expect(say(r.reason!)).toMatch(/^Moved heavy .+ to \w+day so it clears sparring\.$/);
   });
 });
 

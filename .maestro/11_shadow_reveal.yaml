@@ -24,7 +24,7 @@ appId: ${APP_ID}
       - tapOn: "See Camp.s week"
 # Beat two: Camp's week, count down to 0, the honest reason line.
 - extendedWaitUntil:
-    visible: "Moved leg day to .*day so it clears sparring."
+    visible: "Moved heavy .* to .*day so it clears sparring."
     timeout: 4000
 - assertVisible: "In 0 of your 2 hard sparring sessions, you arrive under a shadow."
 - assertNotVisible: "You train hard most days.*"

@@ -23,7 +23,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "In 0 of your 2 hard sparring sessions, you arrive under a shadow."
     timeout: 1500
-- assertVisible: "Moved leg day to .*day so it clears sparring."
+- assertVisible: "Moved heavy .* to .*day so it clears sparring."
 - tapOn: "Start training"
 - tapOn: "Continue with the free week"
 - assertVisible: "Today"

@@ -6,8 +6,8 @@ import { SESSION_HOUR, UNKNOWN_HOUR } from './clock';
 import { SESSION_WORD } from './copy';
 import { addDays, daysBetween, weekdayOf } from './dates';
 import { reason } from './reasons';
-import { hasHeavyLegs } from './safety';
-import type { Intensity, PlannedSession, PriorLiftingDay, Reason, ReasonCode, Sport, SportSession } from './types';
+import { groupPhrase, heavyGroups, SPORT_NEEDS } from './groups';
+import type { FatigueGroup, Intensity, PlannedSession, PriorLiftingDay, Reason, ReasonCode, Sport, SportSession } from './types';
 
 /** Clock assumptions live in clock.ts (also used by placement copy). */
 export { SESSION_HOUR, UNKNOWN_HOUR };
@@ -42,12 +42,12 @@ export function severityOf(impact: number): ShadowSeverity {
 
 // ---------- API ----------
 
-/** Anything that lifts on a date. Heavy legs = at least one lowerBodyHeavy exercise (or the athlete said so). */
+/** Anything that lifts on a date, with the groups it loads heavily (as prescribed, or as the athlete told us). */
 export interface ShadowSource {
   id: string;
   /** YYYY-MM-DD */
   date: string;
-  heavyLegs: boolean;
+  heavy: FatigueGroup[];
   timeOfDay?: 'am' | 'pm';
 }
 
@@ -75,6 +75,8 @@ export interface ShadowConflict {
    * or before it. Shown as a warning, never counted in hardSessionsShadowed — the headline must not overstate.
    */
   orderUnknown: boolean;
+  /** The groups through which this session is shadowed: the source's heavy groups that the sport needs. */
+  groups: FatigueGroup[];
   reason: Reason;
 }
 
@@ -108,9 +110,11 @@ const stamp = (date: string, hour: number): string => `${date}T${String(hour).pa
 
 export function computeShadows(input: ShadowInput): ShadowAnalysis {
   const session = SESSION_WORD[input.sport];
+  const needs = SPORT_NEEDS[input.sport];
+  // A lift casts on a session only through groups that sport needs fresh (spec 2026-11-16 §3.6).
   const heavy = input.liftingSessions
-    .filter((l) => l.heavyLegs)
-    .map((l) => ({ ...l, hour: hourOf(l.timeOfDay) }))
+    .map((l) => ({ ...l, hour: hourOf(l.timeOfDay), hits: l.heavy.filter((g) => needs.includes(g)).sort() }))
+    .filter((l) => l.hits.length > 0)
     .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour || a.id.localeCompare(b.id));
 
   const spans: ShadowSpan[] = heavy.map((l) => ({
@@ -133,13 +137,15 @@ export function computeShadows(input: ShadowInput): ShadowAnalysis {
       if (weight === 0) continue;
       const sportHour = SESSION_HOUR[s.timeOfDay];
       // Strongest shadow wins; on a tie a known-order lift beats an unknown-order one, then the earliest lift.
-      let best: { id: string; hours: number; impact: number; unknown: boolean } | undefined;
+      let best: { id: string; hours: number; impact: number; unknown: boolean; groups: FatigueGroup[] } | undefined;
       for (const l of heavy) {
         const hours = daysBetween(l.date, date) * 24 + sportHour - l.hour;
+        // Medium sessions are protected the same day and the day before only (§3.3): no warning past 24h.
+        if (s.intensity !== 'hard' && hours > SHADOW_FULL_HOURS) continue;
         const impact = shadowAt(hours) * weight;
         const unknown = l.timeOfDay === undefined && l.date === date;
         if (impact > 0 && (!best || impact > best.impact || (impact === best.impact && best.unknown && !unknown))) {
-          best = { id: l.id, hours, impact, unknown };
+          best = { id: l.id, hours, impact, unknown, groups: l.hits };
         }
       }
       if (!best) continue;
@@ -148,9 +154,10 @@ export function computeShadows(input: ShadowInput): ShadowAnalysis {
       if (s.intensity === 'hard' && !best.unknown) hardSessionsShadowed++;
       conflicts.push({
         sportSessionId: s.id, date, intensity: s.intensity, sourceSessionId: best.id, hoursAfter: best.hours,
-        impact: best.impact, severity, orderUnknown: best.unknown,
-        reason: best.unknown ? reason('shadow_same_day', { session })
-          : severity === 'severe' ? reason('shadow_severe', { hours: best.hours, session }) : reason('shadow_moderate', { session }),
+        impact: best.impact, severity, orderUnknown: best.unknown, groups: best.groups,
+        reason: best.unknown ? reason('shadow_same_day', { session, what: groupPhrase(best.groups) })
+          : severity === 'severe' ? reason('shadow_severe', { hours: best.hours, session, what: groupPhrase(best.groups) })
+            : reason('shadow_moderate', { session, what: groupPhrase(best.groups) }),
       });
     }
   }
@@ -161,7 +168,7 @@ export function computeShadows(input: ShadowInput): ShadowAnalysis {
 
 /** Camp's own plan → shadow sources. Heavy legs comes from the exercises actually prescribed. */
 export function liftingFromPlan(sessions: readonly PlannedSession[]): ShadowSource[] {
-  return sessions.map((s) => ({ id: s.id, date: s.date, heavyLegs: hasHeavyLegs(s) }));
+  return sessions.map((s) => ({ id: s.id, date: s.date, heavy: heavyGroups(s) }));
 }
 
 /**
@@ -174,7 +181,7 @@ export function liftingFromPrior(prior: readonly PriorLiftingDay[], fromDate: st
   for (let i = -lookBack; i < days; i++) {
     const date = addDays(fromDate, i);
     const p = prior.find((x) => x.day === weekdayOf(date));
-    if (p) out.push({ id: `prior-${date}`, date, heavyLegs: p.heavyLegs });
+    if (p) out.push({ id: `prior-${date}`, date, heavy: p.heavyLegs ? ['legs'] : [] }); // replaced by day types (Task 8)
   }
   return out;
 }

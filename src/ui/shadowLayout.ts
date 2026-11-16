@@ -2,14 +2,14 @@
 import { SESSION_HOUR, UNKNOWN_HOUR } from '../engine/clock';
 import { daysBetween } from '../engine/dates';
 import type { ShadowAnalysis, ShadowSource } from '../engine/shadow';
-import type { Intensity, SportSession, Weekday } from '../engine/types';
+import type { FatigueGroup, Intensity, SportSession, Weekday } from '../engine/types';
 
 export const WEEK_HOURS = 168;
 
 /** One side of the timeline: the dated lifts (incl. lookback) and their analysis. */
 export interface ShadowSide { lifts: ShadowSource[]; analysis: ShadowAnalysis }
 
-export interface LiftMark { key: string; x: number; heavy: boolean }
+export interface LiftMark { key: string; x: number; heavy: boolean; groups: FatigueGroup[] }
 export interface SportMark { key: string; x: number; intensity: Intensity; weekday: Weekday }
 /** One lifting block across the slide. null = not there on that side (fades). */
 export interface Track { key: string; from: number | null; to: number | null; heavy: boolean }
@@ -20,7 +20,7 @@ export function liftMarks(lifts: readonly ShadowSource[], weekStart: string): Li
   return lifts
     .map((l) => ({ l, d: daysBetween(weekStart, l.date) }))
     .filter(({ d }) => d >= 0 && d < 7)
-    .map(({ l, d }) => ({ key: l.id, x: d * 24 + (l.timeOfDay ? SESSION_HOUR[l.timeOfDay] : UNKNOWN_HOUR), heavy: l.heavyLegs }))
+    .map(({ l, d }) => ({ key: l.id, x: d * 24 + (l.timeOfDay ? SESSION_HOUR[l.timeOfDay] : UNKNOWN_HOUR), heavy: l.heavy.length > 0, groups: l.heavy }))
     .sort((a, b) => a.x - b.x);
 }
 
