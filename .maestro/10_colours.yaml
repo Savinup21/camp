@@ -1,14 +1,28 @@
-# Colour palettes (D30): Settings → Colours switches the whole app at once and keeps the choice after a relaunch.
+# Colour palettes (D30): Settings → Colours. Tapping a palette only changes the preview; "Use these colours"
+# re-colours the app once, returns to Settings, and the choice survives a relaunch.
 appId: ${APP_ID}
 ---
 - runFlow: _onboard.yaml
 - tapOn: "Settings"
-- assertVisible: "Colours"
+- assertVisible: "Corner orange"          # current palette on the Settings row
+- tapOn: "Change app colours"
+- assertVisible: "Preview of Corner orange"
 - tapOn: "Blue corner"
-- assertVisible: "Blue corner"          # current palette name under the swatches
-- assertVisible: "Settings"             # stays on Settings after the switch
+- assertVisible: "Preview of Blue corner" # preview follows the tap; the app hasn't re-coloured yet
+- assertVisible: "Use these colours"
+- tapOn: "Use these colours"
+- extendedWaitUntil:
+    visible: "Settings"                   # back on Settings after the redraw
+    timeout: 4000
+- assertVisible: "Blue corner"
 - stopApp
 - launchApp
 - tapOn: "Settings"
 - assertVisible: "Blue corner"
+# Put it back.
+- tapOn: "Change app colours"
 - tapOn: "Corner orange"
+- tapOn: "Use these colours"
+- extendedWaitUntil:
+    visible: "Corner orange"
+    timeout: 4000

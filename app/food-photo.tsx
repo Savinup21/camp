@@ -100,7 +100,7 @@ export default function FoodPhoto() {
           {!auth.userId ? (
             <Card style={{ gap: space.sm }}>
               <T variant="callout">{PHOTO_ERROR_COPY.sign_in_required}</T>
-              <SignInButtons verb="continue" height={48} />
+              <SignInButtons verb="continue" />
             </Card>
           ) : (
             <>

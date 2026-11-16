@@ -35,7 +35,7 @@ export default function AccountStep() {
     <ActivityIndicator color={color.textMuted} style={{ paddingVertical: space.lg }} />
   ) : auth.available ? (
     <>
-      <SignInButtons verb="continue" height={52} onSignedIn={next} />
+      <SignInButtons verb="continue" onSignedIn={next} />
       <Button label="Skip for now" kind="ghost" size="md" onPress={next} />
     </>
   ) : (

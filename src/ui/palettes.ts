@@ -113,6 +113,12 @@ export const PALETTES: Record<PaletteId, { name: string; colors: Palette }> = {
 
 export const PALETTE_IDS = Object.keys(PALETTES) as PaletteId[];
 
+/** The colours a picker row shows for a palette: ground, raised surface, accent, ready (green), hard (red). */
+export function paletteSwatches(id: PaletteId): string[] {
+  const c = PALETTES[id].colors;
+  return [c.bg, c.surfaceRaised, c.accent, c.success, c.danger];
+}
+
 export function isPaletteId(v: unknown): v is PaletteId {
   return typeof v === 'string' && v in PALETTES;
 }

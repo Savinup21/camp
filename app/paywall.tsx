@@ -20,7 +20,7 @@ import { usePro } from '../src/purchases/ProProvider';
 import { useApp } from '../src/state/AppData';
 import { planWeek } from '../src/state/plan';
 import { Button } from '../src/ui/Button';
-import { Card } from '../src/ui/controls';
+import { Card, Radio } from '../src/ui/controls';
 import { haptic } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
 import { DAY_LETTER, shortDate } from '../src/ui/labels';
@@ -114,10 +114,6 @@ function FreeVsPro({ sport }: { sport: Sport | null | undefined }) {
       </View>
     </Card>
   );
-}
-
-function Radio({ on }: { on: boolean }) {
-  return <View style={[styles.radio, on ? styles.radioOn : null]}>{on ? <View style={styles.radioDot} /> : null}</View>;
 }
 
 function PlanCard({ o, on, tag, onPress }: { o: PaywallOption; on: boolean; tag: string | null; onPress: () => void }) {
@@ -360,9 +356,6 @@ const styles = themed(() => ({
     backgroundColor: color.bg, borderWidth: LINE, borderColor: color.borderStrong,
   },
   optionTagOn: { backgroundColor: color.accent, borderColor: color.accent },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.textFaint, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: color.accent },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent },
   stepDot: { width: 24, height: 24, borderRadius: radius.sm, borderWidth: LINE, borderColor: color.borderStrong, alignItems: 'center', justifyContent: 'center' },
   rail: { width: 2, flex: 1, minHeight: 16, backgroundColor: color.border, marginTop: 4 },
   included: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

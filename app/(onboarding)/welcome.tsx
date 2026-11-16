@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { APP_NAME, APP_PROMISE, DISCLAIMER, LINKS } from '../../src/config';
@@ -9,7 +10,7 @@ import { Icon } from '../../src/ui/Icon';
 import { OnboardingFrame } from '../../src/ui/OnboardingFrame';
 import { SignInButtons } from '../../src/ui/SignInButtons';
 import { T } from '../../src/ui/Text';
-import { color, space, themed } from '../../src/ui/theme';
+import { color, LINE, radius, space, themed } from '../../src/ui/theme';
 import type { SFSymbol } from 'expo-symbols';
 
 const POINTS: { icon: SFSymbol; text: string }[] = [
@@ -21,6 +22,8 @@ const POINTS: { icon: SFSymbol; text: string }[] = [
 export default function Welcome() {
   const auth = useAuth();
   const deleted = useFlash('welcome') === 'deleted';
+  // Returning athletes: one quiet link under "Get started"; the sign-in pair only appears when asked for.
+  const [signingIn, setSigningIn] = useState(false);
   // Reinstall / new phone: sign in → sync pulls the profile → the route guard skips onboarding.
   const restored = () => setTimeout(() => Alert.alert('Signed in', 'If you had a plan, it’s loading now. If not, set one up — it’ll be backed up.'), 600);
   return (
@@ -33,10 +36,18 @@ export default function Welcome() {
       below={(
         <>
           {auth.available && !auth.userId ? (
-            <View style={{ gap: space.xs }}>
-              <T variant="footnote" color={color.textMuted} center>Already have an account?</T>
-              <SignInButtons appleStyle="outline" height={44} onSignedIn={restored} />
-            </View>
+            signingIn ? (
+              <View style={{ gap: space.sm }}>
+                <View style={styles.or}>
+                  <View style={styles.rule} />
+                  <T variant="eyebrow" color={color.textMuted}>Welcome back</T>
+                  <View style={styles.rule} />
+                </View>
+                <SignInButtons onSignedIn={restored} />
+              </View>
+            ) : (
+              <Button label="I already have an account" kind="ghost" size="md" onPress={() => setSigningIn(true)} />
+            )
           ) : null}
           <T variant="caption" color={color.textFaint} center>{DISCLAIMER}</T>
         </>
@@ -70,5 +81,7 @@ export default function Welcome() {
 const styles = themed(() => ({
   points: { gap: space.lg, paddingTop: space.md },
   point: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  iconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
+  iconWrap: { width: 40, height: 40, borderRadius: radius.md, borderWidth: LINE, borderColor: color.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  or: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.xs },
+  rule: { flex: 1, height: 1, backgroundColor: color.border },
 }));

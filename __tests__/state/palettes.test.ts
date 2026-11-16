@@ -50,3 +50,12 @@ describe('text on tints', () => {
     }
   });
 });
+
+describe('swatch strip (picker rows)', () => {
+  it('shows each palette by its ground, raised surface, accent, ready and hard colours, in that order', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { paletteSwatches, PALETTES: P } = require('../../src/ui/palettes') as typeof import('../../src/ui/palettes');
+    const c = P.corner_orange.colors;
+    expect(paletteSwatches('corner_orange')).toEqual([c.bg, c.surfaceRaised, c.accent, c.success, c.danger]);
+  });
+});

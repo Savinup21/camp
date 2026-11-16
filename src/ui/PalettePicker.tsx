@@ -1,78 +1,102 @@
 // Colour picker (D30): onboarding ("Pick your colours") and Settings → Colours.
-// Each tile is drawn in its OWN palette, so the athlete sees the real colours before choosing.
-// Tapping switches the whole app at once (theme.setPalette); the choice is saved on the phone.
-// Motion: none — the app re-draws in the new colours, which is the feedback.
-import { usePathname } from 'expo-router';
-import { useSyncExternalStore } from 'react';
+// Controlled: tapping a row only changes `value` and the live preview, which is drawn in THAT palette's colours.
+// The app re-colours once, when the screen applies the choice (Continue / "Use these colours") — re-colouring
+// re-mounts the screen tree, so doing it on every tap made the picker jump, flash and lose its place.
+// Rows reuse the paywall's plan-card pattern: outlined, radio on the left, accent border when chosen.
 import { View } from 'react-native';
-import { track } from '../analytics/track';
+import { Radio } from './controls';
 import { haptic } from './haptics';
-import { Icon } from './Icon';
-import { PALETTE_IDS, PALETTES, type PaletteId } from './palettes';
+import { paletteSwatches, PALETTE_IDS, PALETTES, type Palette, type PaletteId } from './palettes';
 import { Pressy } from './Pressy';
 import { T } from './Text';
-import { color, LINE, paletteId, radius, setPalette, space, subscribePalette, themed } from './theme';
+import { color, LINE, radius, space, themed } from './theme';
 
-export function PalettePicker({ where, compact = false }: { where: 'onboarding' | 'settings'; compact?: boolean }) {
-  const current = useSyncExternalStore(subscribePalette, paletteId);
-  const path = usePathname();
-  const pick = (id: PaletteId) => {
-    if (id === current) return;
-    haptic.select();
-    track('palette_chosen', { palette: id, where });
-    // Onboarding resumes on its own saved step; elsewhere come back to this screen after the redraw.
-    setPalette(id, where === 'settings' ? path : null);
-  };
+/** A slice of Today, in `c`'s colours, with real type and parts — what the app will actually look like. */
+export function PalettePreview({ id }: { id: PaletteId }) {
+  const c: Palette = PALETTES[id].colors;
   return (
-    <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel="App colours">
-      {PALETTE_IDS.map((id) => {
-        const p = PALETTES[id];
-        const c = p.colors;
-        const on = id === current;
-        return (
-          <Pressy
-            key={id}
-            onPress={() => pick(id)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={p.name}
-            style={[styles.tile, compact ? styles.tileCompact : null, { backgroundColor: c.bg, borderColor: on ? c.accent : c.borderStrong, borderWidth: on ? 2.5 : LINE }]}
-          >
-            {/* Mini Today screen in this palette: a reason line, an outlined card, the main button. */}
-            <View style={{ gap: compact ? 3 : 5 }}>
-              <View style={[styles.bar, { width: '45%', backgroundColor: c.accent, height: compact ? 3 : 4 }]} />
-              <View style={[styles.bar, { width: '80%', backgroundColor: c.text }]} />
-              {compact ? null : <View style={[styles.bar, { width: '60%', backgroundColor: c.textMuted }]} />}
-              <View style={[styles.miniCard, { borderColor: c.borderStrong, height: compact ? 12 : 20 }]}>
-                <View style={[styles.dot, { backgroundColor: c.danger }]} />
-                <View style={[styles.dot, { backgroundColor: c.success }]} />
-              </View>
-              <View style={[styles.button, { backgroundColor: c.accent, height: compact ? 8 : 12 }]} />
-            </View>
-            {compact ? null : (
-              <View style={styles.label}>
-                <T variant="footnote" color={c.text} style={{ fontWeight: '600', flex: 1 }} numberOfLines={1}>{p.name}</T>
-                {on ? <Icon name="checkmark" size={13} color={c.accent} weight="bold" /> : null}
-              </View>
-            )}
-          </Pressy>
-        );
-      })}
-      {compact ? (
-        <T variant="footnote" color={color.textMuted} style={styles.current}>{PALETTES[current].name}</T>
-      ) : null}
+    <View style={[styles.preview, { backgroundColor: c.bg, borderColor: c.borderStrong }]}
+      accessible accessibilityLabel={`Preview of ${PALETTES[id].name}`}>
+      <View style={styles.previewHead}>
+        <T variant="eyebrow" color={c.textMuted}>Today · Tue</T>
+        <View style={[styles.tag, { borderColor: c.success }]}>
+          <T variant="caption" color={c.success} style={styles.tagText}>Ready</T>
+        </View>
+      </View>
+      <View style={[styles.session, { borderColor: c.borderStrong }]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T variant="headline" color={c.text}>Lower body</T>
+          <T variant="footnote" color={c.textMuted}>Heavy legs — 48h before Thursday’s hard training.</T>
+        </View>
+        <View style={[styles.tag, { backgroundColor: c.danger, borderColor: c.danger }]}>
+          <T variant="caption" color={c.bg} style={styles.tagText}>Hard Thu</T>
+        </View>
+      </View>
+      <View style={[styles.track, { backgroundColor: c.surfaceRaised }]}>
+        <View style={[styles.fill, { backgroundColor: c.accent }]} />
+      </View>
+      <View style={[styles.cta, { backgroundColor: c.accent }]}>
+        <T variant="headline" color={c.onAccent} style={styles.ctaText}>Start session</T>
+      </View>
+    </View>
+  );
+}
+
+function Swatches({ id }: { id: PaletteId }) {
+  const s = paletteSwatches(id);
+  return (
+    <View style={styles.swatches} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      {s.map((hex, i) => <View key={`${hex}-${i}`} style={[styles.swatch, { backgroundColor: hex }, i === 0 ? styles.swatchGround : null]} />)}
+    </View>
+  );
+}
+
+export function PalettePicker({ value, onChange }: { value: PaletteId; onChange: (id: PaletteId) => void }) {
+  return (
+    <View style={{ gap: space.lg }}>
+      <PalettePreview id={value} />
+      <View style={{ gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel="App colours">
+        {PALETTE_IDS.map((id) => {
+          const on = id === value;
+          return (
+            <Pressy key={id} onPress={() => { if (!on) { haptic.select(); onChange(id); } }}
+              accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={PALETTES[id].name}
+              style={[styles.row, on ? styles.rowOn : null]} scaleTo={0.98}>
+              <Radio on={on} />
+              <T variant="headline" style={{ flex: 1 }} numberOfLines={1}>{PALETTES[id].name}</T>
+              <Swatches id={id} />
+            </Pressy>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** Settings row: the current palette at a glance; opens the picker screen. */
+export function PaletteSummary({ id }: { id: PaletteId }) {
+  return (
+    <View style={styles.summary}>
+      <T variant="callout" style={{ flex: 1 }} numberOfLines={1}>{PALETTES[id].name}</T>
+      <Swatches id={id} />
     </View>
   );
 }
 
 const styles = themed(() => ({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  tile: { width: '48.5%', borderRadius: radius.md, padding: space.md, gap: space.sm },
-  tileCompact: { width: '23.3%', padding: space.sm, minHeight: 64 },
-  bar: { height: 5, borderRadius: 2 },
-  miniCard: { borderWidth: 1, borderRadius: 3, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 4 },
-  dot: { width: 5, height: 5, borderRadius: 1 },
-  button: { borderRadius: 2 },
-  label: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  current: { width: '100%' },
+  preview: { borderRadius: radius.md, borderWidth: LINE, padding: space.lg, gap: space.md },
+  previewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  session: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, borderWidth: LINE },
+  tag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill, borderWidth: LINE },
+  tagText: { fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
+  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  fill: { width: '62%', height: '100%', borderRadius: 2 },
+  cta: { minHeight: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { fontWeight: '800', fontSize: 14, letterSpacing: 1, textTransform: 'uppercase' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 56, borderRadius: radius.md, borderWidth: LINE, borderColor: color.borderStrong },
+  rowOn: { borderColor: color.accent, borderWidth: 2.5, backgroundColor: color.surface },
+  swatches: { flexDirection: 'row', gap: 4 },
+  swatch: { width: 16, height: 16, borderRadius: 3 },
+  swatchGround: { borderWidth: 1, borderColor: color.borderStrong },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 }));

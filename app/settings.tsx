@@ -28,11 +28,11 @@ import { AGE_BANDS, EQUIPMENT, EXPERIENCE, FULL_GYM, GOALS, shortDate, SPLITS, S
 import { openPaywall } from '../src/ui/Locked';
 import { Pressy } from '../src/ui/Pressy';
 import { safely } from '../src/ui/safely';
-import { PalettePicker } from '../src/ui/PalettePicker';
+import { PaletteSummary } from '../src/ui/PalettePicker';
 import { Screen } from '../src/ui/Screen';
 import { SignInButtons } from '../src/ui/SignInButtons';
 import { T } from '../src/ui/Text';
-import { color, radius, space, themed } from '../src/ui/theme';
+import { color, paletteId, radius, space, themed } from '../src/ui/theme';
 import { REBUILD_NOTE } from '../src/ui/labels';
 
 function Reminders() {
@@ -168,7 +168,11 @@ export default function Settings() {
       ) : null}
 
       <Section title="Colours">
-        <PalettePicker where="settings" compact />
+        <Pressy onPress={() => router.push('/colours')} accessibilityRole="button" accessibilityLabel="Change app colours" accessibilityHint="Opens the colour picker"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
+          <View style={{ flex: 1 }}><PaletteSummary id={paletteId()} /></View>
+          <Icon name="chevron.right" size={14} color={color.textMuted} />
+        </Pressy>
       </Section>
 
       <Section title="Account and backup">

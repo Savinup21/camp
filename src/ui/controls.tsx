@@ -1,4 +1,4 @@
-// Small selection controls: Chip, Segmented, Stepper, ProgressBar, Card, Pill.
+// Small selection controls: Chip, Segmented, Stepper, ProgressBar, Card, Pill, Radio.
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cubicBezier } from 'react-native-reanimated';
@@ -98,6 +98,11 @@ export function ProgressBar({ progress, tint = color.accent }: { progress: numbe
   );
 }
 
+/** Single-choice marker for option rows (paywall plans, colour palettes). The row carries the a11y role. */
+export function Radio({ on }: { on: boolean }) {
+  return <View style={[styles.radio, on ? styles.radioOn : null]}>{on ? <View style={styles.radioDot} /> : null}</View>;
+}
+
 export function Pill({ label, tint, filled = false }: { label: string; tint: string; filled?: boolean }) {
   return (
     <View style={[styles.pill, { borderColor: tint, backgroundColor: filled ? tint : 'transparent' }]}>
@@ -118,4 +123,7 @@ const styles = themed(() => ({
   track: { height: 4, borderRadius: 2, backgroundColor: color.surfaceRaised, overflow: 'hidden' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2 },
   pill: { paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.pill, borderWidth: LINE, alignSelf: 'flex-start' },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.textFaint, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: color.accent },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent },
 }));

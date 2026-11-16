@@ -12,6 +12,8 @@ interface Ctx {
   savedStep: Step;
   update: (p: Partial<Draft>) => void;
   setStep: (s: Step) => void;
+  /** Save the step and WAIT until it's on disk — for a hand-off that re-mounts onboarding (re-colouring). */
+  saveStepNow: (s: Step) => Promise<void>;
 }
 
 const DraftCtx = createContext<Ctx | null>(null);
@@ -53,7 +55,12 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     persist();
   }, [persist]);
 
-  const value = useMemo(() => ({ draft, savedStep, update, setStep }), [draft, savedStep, update, setStep]);
+  const saveStepNow = useCallback(async (s: Step) => {
+    state.current = { ...state.current, step: s };
+    try { await kvSet(await getDb(), DRAFT_KEY, serializeDraft(state.current)); } catch { /* resume falls back to the last saved step */ }
+  }, []);
+
+  const value = useMemo(() => ({ draft, savedStep, update, setStep, saveStepNow }), [draft, savedStep, update, setStep, saveStepNow]);
   if (!loaded) return null;
   return <DraftCtx.Provider value={value}>{children}</DraftCtx.Provider>;
 }

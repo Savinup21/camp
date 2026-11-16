@@ -1,5 +1,9 @@
 // Sign-in buttons (D20): Sign in with Apple (Apple's own button, guideline 4.8) and, when configured,
-// "Continue with Google" (Google's branding: white, standard "G" mark, dark label). Same height, stacked.
+// "Continue with Google". One look everywhere: a matched pair of dark OUTLINED buttons, one height, which is the
+// app's own outlined style (Style B) — and both brands' official dark treatments:
+//  - Apple: the system button in WHITE_OUTLINE style (Apple HIG: for dark backgrounds).
+//  - Google: the dark theme from Google's branding guidelines (fill #131314, stroke #8E918F, text #E3E3E3,
+//    full-colour "G"). Apple is listed first and always shown when Google is (4.8).
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -9,7 +13,12 @@ import { haptic } from './haptics';
 import { T } from './Text';
 import { radius, space } from './theme';
 
-function GoogleG({ size = 18 }: { size?: number }) {
+/** One height for every sign-in button in the app. */
+export const SIGN_IN_HEIGHT = 52;
+
+const GOOGLE_DARK = { fill: '#131314', stroke: '#8E918F', text: '#E3E3E3' } as const;
+
+function GoogleG({ size = 20 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48" accessibilityElementsHidden>
       <Path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -21,15 +30,12 @@ function GoogleG({ size = 18 }: { size?: number }) {
 }
 
 interface Props {
-  /** Apple's wording: "Sign in" (restore) or "Continue" (purchase flows). */
+  /** Apple's wording: "Sign in" (restore an account) or "Continue" (inside a flow). Google matches it. */
   verb?: 'sign_in' | 'continue';
-  /** Apple button style on dark backgrounds. */
-  appleStyle?: 'white' | 'outline';
-  height?: number;
   onSignedIn?: () => void;
 }
 
-export function SignInButtons({ verb = 'sign_in', appleStyle = 'white', height = 50, onSignedIn }: Props) {
+export function SignInButtons({ verb = 'sign_in', onSignedIn }: Props) {
   const auth = useAuth();
   const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
   if (!auth.available) return null;
@@ -41,23 +47,28 @@ export function SignInButtons({ verb = 'sign_in', appleStyle = 'white', height =
     setBusy(null);
     if (r.ok) { haptic.success(); onSignedIn?.(); } else if (r.error) Alert.alert('Sign-in didn’t work', r.error);
   };
+  const googleLabel = verb === 'continue' ? 'Continue with Google' : 'Sign in with Google';
 
   return (
     <View style={{ gap: space.sm }}>
       {auth.appleAvailable ? (
-        <AppleAuthentication.AppleAuthenticationButton
-          buttonType={verb === 'continue' ? AppleAuthentication.AppleAuthenticationButtonType.CONTINUE : AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-          buttonStyle={appleStyle === 'outline' ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE_OUTLINE : AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-          cornerRadius={radius.md}
-          style={[{ height, width: '100%' }, busy ? { opacity: 0.5 } : null]}
-          onPress={() => { void run('apple'); }}
-        />
+        <View style={busy ? { opacity: busy === 'apple' ? 0.6 : 0.4 } : null} pointerEvents={busy ? 'none' : 'auto'}>
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={verb === 'continue' ? AppleAuthentication.AppleAuthenticationButtonType.CONTINUE : AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE_OUTLINE}
+            cornerRadius={radius.md}
+            style={styles.apple}
+            onPress={() => { void run('apple'); }}
+          />
+          {busy === 'apple' ? <ActivityIndicator color="#FFFFFF" style={StyleSheet.absoluteFill} /> : null}
+        </View>
       ) : null}
       {auth.googleAvailable ? (
-        <Pressable onPress={() => { void run('google'); }} disabled={!!busy} accessibilityRole="button" accessibilityLabel="Continue with Google"
-          style={({ pressed }) => [styles.google, { height }, pressed || busy ? { opacity: 0.75 } : null]}>
-          {busy === 'google' ? <ActivityIndicator color="#1F1F1F" /> : <GoogleG />}
-          <T variant="headline" style={styles.googleLabel}>Continue with Google</T>
+        <Pressable onPress={() => { void run('google'); }} disabled={!!busy} accessibilityRole="button" accessibilityLabel={googleLabel}
+          accessibilityState={{ busy: busy === 'google', disabled: !!busy }}
+          style={({ pressed }) => [styles.google, pressed ? styles.googlePressed : null, busy && busy !== 'google' ? { opacity: 0.4 } : null]}>
+          {busy === 'google' ? <ActivityIndicator color={GOOGLE_DARK.text} /> : <GoogleG />}
+          <T variant="headline" style={styles.googleLabel} maxFontSizeMultiplier={1.3} numberOfLines={1}>{googleLabel}</T>
         </Pressable>
       ) : null}
     </View>
@@ -65,9 +76,12 @@ export function SignInButtons({ verb = 'sign_in', appleStyle = 'white', height =
 }
 
 const styles = StyleSheet.create({
+  apple: { height: SIGN_IN_HEIGHT, width: '100%' },
   google: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%',
-    borderRadius: radius.md, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#747775',
+    height: SIGN_IN_HEIGHT, width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+    borderRadius: radius.md, backgroundColor: GOOGLE_DARK.fill, borderWidth: 1, borderColor: GOOGLE_DARK.stroke,
   },
-  googleLabel: { color: '#1F1F1F', fontWeight: '600' },
+  googlePressed: { backgroundColor: '#1E1F20' },
+  // Sized to sit level with Apple's system label at the same button height.
+  googleLabel: { color: GOOGLE_DARK.text, fontSize: 19, fontWeight: '500', letterSpacing: -0.2 },
 });
