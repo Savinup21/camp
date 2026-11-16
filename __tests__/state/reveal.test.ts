@@ -2,7 +2,8 @@
 // a conflict or claims a fix that wasn't made.
 import { generateWeek, say, type PriorLiftingDay, type Profile, type Sport, type SportSession } from '../../src/engine';
 import { SESSION_WORD } from '../../src/engine/copy';
-import { cleanHeavyDays } from '../../src/engine/schedule';
+import { SPORT_NEEDS } from '../../src/engine/groups';
+import { groupsWithoutCleanDay } from '../../src/engine/schedule';
 import { buildReveal, CAMP_ADDS, revealHeadline, revealShownProps, shadowA11y } from '../../src/state/reveal';
 import { BOXER_SPORT, profile, sport, WEEK_START } from '../engine/fixtures';
 
@@ -22,14 +23,14 @@ describe('case: skipped / does not lift', () => {
   });
 
   it('no hard sessions at all → nothing honest to compare, so skipped', () => {
-    const r = reveal([{ day: 0, heavyLegs: true }], sport([[1, 'technical'], [3, 'moderate']]));
+    const r = reveal([{ day: 0, type: 'legs', heavy: true }], sport([[1, 'technical'], [3, 'moderate']]));
     expect(r.case).toBe('skipped');
   });
 });
 
 describe('case: their week is already clean', () => {
   // Sunday heavy legs → Tuesday 18:00 is exactly 48h. Nothing shadowed.
-  const r = reveal([{ day: 6, heavyLegs: true }, { day: 2, heavyLegs: false }]);
+  const r = reveal([{ day: 6, type: 'legs', heavy: true }, { day: 2, type: 'full', heavy: false }]);
 
   it('shows zero, honestly, with shadow_clear', () => {
     expect(r.case).toBe('clean');
@@ -46,7 +47,7 @@ describe('case: their week is already clean', () => {
 
 describe('case: Camp moves the leg day', () => {
   // Heavy Monday → Tuesday sparring (24h); heavy Wednesday → Thursday sparring (24h).
-  const r = reveal([{ day: 0, heavyLegs: true }, { day: 2, heavyLegs: true }, { day: 4, heavyLegs: false }]);
+  const r = reveal([{ day: 0, type: 'legs', heavy: true }, { day: 2, type: 'legs', heavy: true }, { day: 4, type: 'full', heavy: false }]);
 
   it('before: 2 of 3 hard sessions shadowed', () => {
     expect([r.before?.hardSessionsShadowed, r.before?.hardSessionsTotal]).toEqual([2, 3]);
@@ -63,10 +64,10 @@ describe('case: Camp moves the leg day', () => {
 });
 
 describe('case: no clean slot exists', () => {
-  const r = reveal([{ day: 0, heavyLegs: true }, { day: 3, heavyLegs: true }], SIX_HARD, profile({ liftingDaysPerWeek: 3 }));
+  const r = reveal([{ day: 0, type: 'legs', heavy: true }, { day: 3, type: 'legs', heavy: true }], SIX_HARD, profile({ liftingDaysPerWeek: 3 }));
 
   it('a 6-hard-day schedule has no clean slot', () => {
-    expect(cleanHeavyDays(SIX_HARD)).toEqual([]);
+    expect(groupsWithoutCleanDay(SIX_HARD, SPORT_NEEDS.boxing)).toEqual(['legs', 'press']);
   });
 
   it('says so with shadow_none_possible — never shadow_moved', () => {
@@ -77,7 +78,7 @@ describe('case: no clean slot exists', () => {
 
 describe('case: Camp has no heavy legs at all (safety / equipment)', () => {
   it('bodyweight-only: the conflict is gone because heavy legs are gone — shadow_removed, not "moved"', () => {
-    const r = reveal([{ day: 0, heavyLegs: true }], BOXER_SPORT, profile({ equipment: ['bodyweight'] }));
+    const r = reveal([{ day: 0, type: 'legs', heavy: true }], BOXER_SPORT, profile({ equipment: ['bodyweight'] }));
     expect(r.case).toBe('removed');
     expect(r.reason).toEqual({ code: 'shadow_removed', params: { session: 'sparring' } });
   });
@@ -85,12 +86,12 @@ describe('case: Camp has no heavy legs at all (safety / equipment)', () => {
 
 describe('recurring week: wraps both sides the same way', () => {
   it('their Sunday leg day shadows their own Monday', () => {
-    const r = reveal([{ day: 6, heavyLegs: true }], sport([[0, 'hard', 'am'], [3, 'hard']]));
+    const r = reveal([{ day: 6, type: 'legs', heavy: true }], sport([[0, 'hard', 'am'], [3, 'hard']]));
     expect(r.before?.hardSessionsShadowed).toBe(1);
   });
 
   it('Camp’s Sunday heavy session is carried into the Monday lookback too', () => {
-    const r = reveal([{ day: 0, heavyLegs: true }]);
+    const r = reveal([{ day: 0, type: 'legs', heavy: true }]);
     expect(r.afterLifts.some((l) => l.date === '2026-11-08' && l.heavy.includes('legs'))).toBe(true);
   });
 });
@@ -106,20 +107,20 @@ describe('copy', () => {
   });
 
   it('VoiceOver: day, intensity, session, and where the shadow comes from', () => {
-    const r = reveal([{ day: 0, heavyLegs: true }, { day: 2, heavyLegs: true }]);
+    const r = reveal([{ day: 0, type: 'legs', heavy: true }, { day: 2, type: 'legs', heavy: true }]);
     const c = r.before!.conflicts.find((x) => x.date === '2026-11-12')!;
     expect(shadowA11y(c, r.beforeLifts, 'boxing')).toBe('Thursday hard sparring, arriving under a shadow from Wednesday’s heavy legs');
   });
 
   it('VoiceOver for a same-day, order-unknown warning says so', () => {
-    const r = reveal([{ day: 1, heavyLegs: true }]);
+    const r = reveal([{ day: 1, type: 'legs', heavy: true }]);
     const c = r.before!.conflicts.find((x) => x.date === '2026-11-10')!;
     expect(c.orderUnknown).toBe(true);
     expect(shadowA11y(c, r.beforeLifts, 'boxing')).toBe('Tuesday hard sparring, same day as heavy legs — fine if you lift after it');
   });
 
   it('every reason line renders', () => {
-    for (const prior of [[{ day: 6 as const, heavyLegs: true }], [{ day: 0 as const, heavyLegs: true }]]) {
+    for (const prior of [[{ day: 6 as const, type: 'legs' as const, heavy: true }], [{ day: 0 as const, type: 'legs' as const, heavy: true }]]) {
       const r = reveal(prior);
       expect(say(r.reason!).length).toBeGreaterThan(10);
     }
@@ -130,7 +131,7 @@ describe('Maestro fixture (.maestro/11_shadow_reveal.yaml)', () => {
   // Boxer, hard Tue + Thu evenings, intermediate, full gym, 3 days × 45 min; lifts Mon + Wed with heavy legs.
   it('is the "moved" case: 2 of 2 → 0 of 2', () => {
     const tueThu = sport([[1, 'hard'], [3, 'hard']]);
-    const r = reveal([{ day: 0, heavyLegs: true }, { day: 2, heavyLegs: true }], tueThu, profile({ liftingDaysPerWeek: 3, sessionMinutes: 45 }));
+    const r = reveal([{ day: 0, type: 'legs', heavy: true }, { day: 2, type: 'legs', heavy: true }], tueThu, profile({ liftingDaysPerWeek: 3, sessionMinutes: 45 }));
     expect(r.case).toBe('moved');
     expect([r.before?.hardSessionsShadowed, r.before?.hardSessionsTotal, r.after.hardSessionsShadowed]).toEqual([2, 2, 0]);
     expect(revealHeadline(2, 2, 'boxing')).toBe('In 2 of your 2 hard sparring sessions, you arrive under a shadow.');
@@ -140,7 +141,7 @@ describe('Maestro fixture (.maestro/11_shadow_reveal.yaml)', () => {
 
 describe('analytics: reveal_shown', () => {
   it('with a prior schedule: before/after counts and the case', () => {
-    expect(revealShownProps(reveal([{ day: 0, heavyLegs: true }, { day: 2, heavyLegs: true }])))
+    expect(revealShownProps(reveal([{ day: 0, type: 'legs', heavy: true }, { day: 2, type: 'legs', heavy: true }])))
       .toEqual({ hadPrior: true, shadowedBefore: 2, shadowedAfter: 0, totalHard: 3, case: 'moved' });
   });
   it('without one: shadowedBefore is null, never a fake 0 (keeps the premise view honest)', () => {
@@ -150,7 +151,25 @@ describe('analytics: reveal_shown', () => {
 
 describe('determinism', () => {
   it('same inputs → identical reveal', () => {
-    const prior: PriorLiftingDay[] = [{ day: 0, heavyLegs: true }, { day: 2, heavyLegs: true }];
+    const prior: PriorLiftingDay[] = [{ day: 0, type: 'legs', heavy: true }, { day: 2, type: 'legs', heavy: true }];
     expect(reveal(prior)).toEqual(reveal(prior));
+  });
+});
+
+describe('day types (fatigue groups §3.7)', () => {
+  const thu = sport([[3, 'hard']]);
+
+  it('a heavy push day before sparring is shadowed through pressing, and Camp moves it', () => {
+    const r = reveal([{ day: 2, type: 'push', heavy: true }], thu);
+    expect(r.before?.conflicts[0].groups).toEqual(['press']);
+    expect(r.case).toBe('moved');
+  });
+
+  it('the same push day NOT marked heavy is clean — never invent a conflict', () => {
+    expect(reveal([{ day: 2, type: 'push', heavy: false }], thu).case).toBe('clean');
+  });
+
+  it('a grappler’s heavy push day doesn’t shadow rolling (jiu-jitsu doesn’t need pressing fresh)', () => {
+    expect(reveal([{ day: 2, type: 'push', heavy: true }], thu, profile({ sport: 'bjj' })).case).toBe('clean');
   });
 });

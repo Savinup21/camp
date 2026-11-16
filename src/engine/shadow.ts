@@ -6,7 +6,7 @@ import { SESSION_HOUR, UNKNOWN_HOUR } from './clock';
 import { SESSION_WORD } from './copy';
 import { addDays, daysBetween, weekdayOf } from './dates';
 import { reason } from './reasons';
-import { groupPhrase, heavyGroups, SPORT_NEEDS } from './groups';
+import { groupPhrase, heavyGroups, PRIOR_GROUPS, SPORT_NEEDS } from './groups';
 import type { FatigueGroup, Intensity, PlannedSession, PriorLiftingDay, Reason, ReasonCode, Sport, SportSession } from './types';
 
 /** Clock assumptions live in clock.ts (also used by placement copy). */
@@ -181,7 +181,7 @@ export function liftingFromPrior(prior: readonly PriorLiftingDay[], fromDate: st
   for (let i = -lookBack; i < days; i++) {
     const date = addDays(fromDate, i);
     const p = prior.find((x) => x.day === weekdayOf(date));
-    if (p) out.push({ id: `prior-${date}`, date, heavy: p.heavyLegs ? ['legs'] : [] }); // replaced by day types (Task 8)
+    if (p) out.push({ id: `prior-${date}`, date, heavy: p.heavy ? PRIOR_GROUPS[p.type] : [] });
   }
   return out;
 }

@@ -101,8 +101,6 @@ export function lightenForHardWeek(mix: Slotted[], hardDays: number): { mix: Slo
 export interface PlaceContext {
   sessions: readonly SportSession[];
   fixed: readonly FixedDay[];
-  /** Weekdays where heavy legs are blocked from outside the week (e.g. heavy legs last Sunday → not Monday). */
-  blockedHeavy: readonly Weekday[];
   /** Training load of the neighbouring days outside this week. Default: this week's own Monday/Sunday (recurring). */
   nextMonday?: Intensity | 'none';
   prevSunday?: Intensity | 'none';
@@ -143,26 +141,6 @@ export function loadAt(ctx: Pick<PlaceContext, 'sessions' | 'nextMonday' | 'prev
   if (d === 7) return ctx.nextMonday ?? dayIntensity(ctx.sessions, 0);
   if (d === -1) return ctx.prevSunday ?? dayIntensity(ctx.sessions, 6);
   return dayIntensity(ctx.sessions, d);
-}
-
-/** Hard session in the morning of day d (0–6 this week, 7+ next week). */
-function hardAmAt(ctx: Pick<PlaceContext, 'sessions' | 'nextWeek'>, d: number): boolean {
-  const list = d >= 7 ? ctx.nextWeek ?? ctx.sessions : ctx.sessions;
-  return list.some((s) => s.weekday === d % 7 && s.intensity === 'hard' && s.timeOfDay === 'am');
-}
-
-/**
- * Heavy legs on `day` (assumed 18:00, see shadow.ts) must not shadow hard training: not that day, not the next,
- * and not a hard MORNING two days later (18:00 → 07:00 is 37h, inside the 48h shadow). Hard evening two days later is 48h: clear.
- */
-function heavyViolations(day: number, ctx: PlaceContext): number {
-  return (loadAt(ctx, day) === 'hard' ? 1 : 0) + (loadAt(ctx, day + 1) === 'hard' ? 1 : 0) + (hardAmAt(ctx, day + 2) ? 1 : 0);
-}
-
-/** Weekdays where heavy legs would clear every hard session of a recurring week (the same check placement uses). */
-export function cleanHeavyDays(sessions: readonly SportSession[]): Weekday[] {
-  const ctx: PlaceContext = { sessions, fixed: [], blockedHeavy: [] };
-  return ([0, 1, 2, 3, 4, 5, 6] as Weekday[]).filter((d) => heavyViolations(d, ctx) === 0);
 }
 
 const SLOT_GROUPS = new Map<string, FatigueGroup[]>();
@@ -309,7 +287,7 @@ export function placeSessions(
   } = {},
 ): Placement[] {
   const ctx: PlaceContext = {
-    sessions, fixed: opts.fixed ?? [], blockedHeavy: [], needs: SPORT_NEEDS[profile.sport],
+    sessions, fixed: opts.fixed ?? [], needs: SPORT_NEEDS[profile.sport],
     blockedFromLastWeek: opts.blockedFromLastWeek ?? {},
     ...(opts.nextMonday ? { nextMonday: opts.nextMonday } : {}), ...(opts.prevSunday ? { prevSunday: opts.prevSunday } : {}),
     ...(opts.nextWeek ? { nextWeek: opts.nextWeek } : {}),

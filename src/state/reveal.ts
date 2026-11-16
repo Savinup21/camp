@@ -3,7 +3,7 @@
 import { addDays, WEEKDAY_NAMES, weekdayOf } from '../engine/dates';
 import { groupPhrase, SPORT_NEEDS } from '../engine/groups';
 import { reason } from '../engine/reasons';
-import { cleanHeavyDays } from '../engine/schedule';
+import { groupsWithoutCleanDay } from '../engine/schedule';
 import {
   computeShadows, liftingFromPlan, liftingFromPrior, SHADOW_HOURS, type ShadowAnalysis, type ShadowConflict, type ShadowSource,
 } from '../engine/shadow';
@@ -77,7 +77,10 @@ export function buildReveal(input: RevealInput): Reveal {
   if (before.hardSessionsShadowed === 0) {
     return { ...base, case: 'clean', before, beforeLifts, reason: reason('shadow_clear', { session }), adds: CAMP_ADDS };
   }
-  if (cleanHeavyDays(sportSessions).length === 0 || after.hardSessionsShadowed > 0) {
+  // No slot: a main group that shadowed their week has no clean day in it at all (spec §3.6).
+  const shadowedBy = new Set(before.conflicts.flatMap((c) => c.groups));
+  const stuck = groupsWithoutCleanDay(sportSessions, SPORT_NEEDS[sport]).filter((g) => shadowedBy.has(g));
+  if (stuck.length > 0 || after.hardSessionsShadowed > 0) {
     return { ...base, case: 'no_slot', before, beforeLifts, reason: reason('shadow_none_possible', { session }) };
   }
   const needs = SPORT_NEEDS[sport];

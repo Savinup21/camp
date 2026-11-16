@@ -1,29 +1,35 @@
 // "Do you lift already?" (shadow brief §4) — pure grid edits + copy for the onboarding step.
 // The result is DIAGNOSTIC ONLY: it feeds the shadow reveal and is never planned from (plannerIsolation.test.ts).
-import type { PriorLiftingDay, Sport, Weekday } from '../engine/types';
+import type { PriorDayType, PriorLiftingDay, Sport, Weekday } from '../engine/types';
 import { sessionWord } from '../ui/sportCopy';
 
 type Prior = readonly PriorLiftingDay[] | null;
 
 const sorted = (p: PriorLiftingDay[]): PriorLiftingDay[] => [...p].sort((a, b) => a.day - b.day);
 
-/** Tap a day: mark it (not heavy) or clear it. */
+/** Tap a day: mark it (a light full-body day) or clear it. */
 export function togglePriorDay(p: Prior, day: Weekday): PriorLiftingDay[] {
   const list = p ?? [];
-  return list.some((x) => x.day === day) ? list.filter((x) => x.day !== day) : sorted([...list, { day, heavyLegs: false }]);
+  return list.some((x) => x.day === day) ? list.filter((x) => x.day !== day) : sorted([...list, { day, type: 'full', heavy: false }]);
 }
 
-/** Tap "Heavy legs": flip it; on an unmarked day it marks the day as heavy. */
+/** Pick what a marked day was. Unmarked days are left alone. */
+export function setPriorType(p: Prior, day: Weekday, type: PriorDayType): PriorLiftingDay[] {
+  return (p ?? []).map((x) => (x.day === day ? { ...x, type } : x));
+}
+
+/** Tap "Heavy": flip it; on an unmarked day it marks a heavy full-body day. Off by default. */
 export function togglePriorHeavy(p: Prior, day: Weekday): PriorLiftingDay[] {
   const list = p ?? [];
-  if (!list.some((x) => x.day === day)) return sorted([...list, { day, heavyLegs: true }]);
-  return list.map((x) => (x.day === day ? { ...x, heavyLegs: !x.heavyLegs } : x));
+  if (!list.some((x) => x.day === day)) return sorted([...list, { day, type: 'full', heavy: true }]);
+  return list.map((x) => (x.day === day ? { ...x, heavy: !x.heavy } : x));
 }
 
 /** `onboarding_prior_lifting` props. */
-export function priorLiftingProps(p: Prior): { entered: boolean; days: number; heavyLegDays: number } {
+export function priorLiftingProps(p: Prior): { entered: boolean; days: number; heavyDays: number; legs: number; push: number; pull: number; full: number } {
   const list = finalizePrior(p) ?? [];
-  return { entered: list.length > 0, days: list.length, heavyLegDays: list.filter((x) => x.heavyLegs).length };
+  const n = (t: PriorDayType) => list.filter((x) => x.type === t).length;
+  return { entered: list.length > 0, days: list.length, heavyDays: list.filter((x) => x.heavy).length, legs: n('legs'), push: n('push'), pull: n('pull'), full: n('full') };
 }
 
 /** What gets saved: nothing marked means the same as skipping. */
@@ -38,14 +44,16 @@ export function priorSubtitle(sport: Sport | null | undefined): string {
 /** What counts as heavy legs — shown once under the grid. No sport words. */
 export const HEAVY_LEGS_HINT = 'Heavy legs = loaded squats, deadlifts or lunges. Leave it off for upper body or light work.';
 
+export const PRIOR_TYPE_LABEL: Record<PriorDayType, string> = { legs: 'legs', push: 'push', pull: 'pull', full: 'full body' };
+
 export function priorSummary(p: Prior): string {
   if (!p || p.length === 0) return '';
-  const heavy = p.filter((x) => x.heavyLegs).length;
+  const heavy = p.filter((x) => x.heavy).length;
   const days = `${p.length} lifting day${p.length === 1 ? '' : 's'}`;
-  return heavy > 0 ? `${days} · ${heavy} with heavy legs` : days;
+  return heavy > 0 ? `${days} · ${heavy} heavy` : days;
 }
 
 export function priorRowLabel(dayLabel: string, entry: PriorLiftingDay | undefined): string {
   if (!entry) return `${dayLabel}: no lifting. Tap to add`;
-  return `${dayLabel}: lifting${entry.heavyLegs ? ', heavy legs' : ''}. Tap to remove`;
+  return `${dayLabel}: ${PRIOR_TYPE_LABEL[entry.type]}${entry.heavy ? ', heavy' : ''}. Tap to remove`;
 }

@@ -152,7 +152,7 @@ describe('same-day order unknown (decision 1a)', () => {
   // The prior-schedule grid and Camp's plan carry no lift time: on a day with evening training we can't tell
   // whether they lift before (shadowed) or after (fine). Warn, but never count it in the headline.
   it('untimed lift + hard evening training the same day: warned, not counted', () => {
-    const a = run(liftingFromPrior([{ day: 2, heavyLegs: true }], WEEK_START, 7), sport([[2, 'hard', 'pm'], [4, 'hard', 'pm']]));
+    const a = run(liftingFromPrior([{ day: 2, type: 'legs', heavy: true }], WEEK_START, 7), sport([[2, 'hard', 'pm'], [4, 'hard', 'pm']]));
     expect(a.hardSessionsTotal).toBe(2);
     expect(a.hardSessionsShadowed).toBe(0);
     expect(a.conflicts).toHaveLength(1);
@@ -183,7 +183,7 @@ describe('week boundaries', () => {
   });
 
   it('the prior schedule wraps: their Sunday leg day shadows their Monday', () => {
-    const prior = liftingFromPrior([{ day: 6, heavyLegs: true }], '2026-11-16', 7);
+    const prior = liftingFromPrior([{ day: 6, type: 'legs', heavy: true }], '2026-11-16', 7);
     expect(prior.map((p) => p.date)).toEqual(['2026-11-15', '2026-11-22']);
     expect(run(prior, one('hard', 0, 'am'), '2026-11-16', 7).hardSessionsShadowed).toBe(1);
   });
@@ -191,7 +191,7 @@ describe('week boundaries', () => {
 
 describe('adapters', () => {
   it('liftingFromPrior makes one dated source per marked weekday, keeping the heavy flag', () => {
-    const out = liftingFromPrior([{ day: 0, heavyLegs: false }, { day: 2, heavyLegs: true }], WEEK_START, 7);
+    const out = liftingFromPrior([{ day: 0, type: 'full', heavy: false }, { day: 2, type: 'legs', heavy: true }], WEEK_START, 7);
     expect(out).toEqual([
       { id: 'prior-2026-11-09', date: '2026-11-09', heavy: [] },
       { id: 'prior-2026-11-11', date: '2026-11-11', heavy: ['legs'] },

@@ -3,9 +3,17 @@
 import { GROUP_NOUN, SPORT_NEEDS } from './copy';
 import { getExercise, isLoaded } from './select';
 import { goalOf, prescribe } from './sessions';
-import type { Exercise, FatigueGroup, PlannedExercise, PlannedSession, Profile } from './types';
+import type { Exercise, FatigueGroup, PlannedExercise, PlannedSession, PriorDayType, Profile } from './types';
 
 export { GROUP_NOUN, SPORT_NEEDS };
+
+/** A prior-lifting day type → the groups it loads when heavy (spec §3.7). "Legs" isn't assumed to add grip. */
+export const PRIOR_GROUPS: Record<PriorDayType, FatigueGroup[]> = {
+  legs: ['legs'],
+  push: ['press'],
+  pull: ['grip', 'pull'],
+  full: ['legs', 'press', 'pull'],
+};
 
 /** The movements every athlete keeps heavy at least once a week (spec §3.5). */
 export const MAIN_GROUPS: readonly FatigueGroup[] = ['legs', 'press', 'pull'];

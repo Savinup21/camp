@@ -3,7 +3,8 @@
 // Free tier: the overlay is how the product explains itself, so it is never behind the paywall.
 import { addDays } from '../engine/dates';
 import { reason } from '../engine/reasons';
-import { cleanHeavyDays } from '../engine/schedule';
+import { SPORT_NEEDS } from '../engine/groups';
+import { groupsWithoutCleanDay } from '../engine/schedule';
 import { computeShadows, liftingFromPlan, SHADOW_HOURS } from '../engine/shadow';
 import type { PlannedSession, Reason, Sport, SportSession } from '../engine/types';
 import type { ShadowSide } from '../ui/shadowLayout';
@@ -32,7 +33,7 @@ export function weekShadow(i: WeekShadowInput): WeekShadow {
   const session = sessionWord(i.sport);
   let line: Reason | null = null;
   if (analysis.hardSessionsTotal > 0) {
-    if (cleanHeavyDays(i.sportSessions).length === 0) line = reason(i.overridden ? 'shadow_none_possible_week' : 'shadow_none_possible', { session });
+    if (groupsWithoutCleanDay(i.sportSessions, SPORT_NEEDS[i.sport]).length > 0) line = reason(i.overridden ? 'shadow_none_possible_week' : 'shadow_none_possible', { session });
     // A shadow the planner didn't choose (logged extra session, the athlete's own call) — the per-session lines speak.
     else if (analysis.hardSessionsShadowed === 0) line = reason('shadow_clear', { session });
   }

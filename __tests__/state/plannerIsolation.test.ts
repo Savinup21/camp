@@ -21,7 +21,7 @@ const noPriorOnPlanInput: HasKey<PlanInput, 'priorLiftingDays'> = false;
 const noPriorOnPlanData: HasKey<PlanData, 'priorLiftingDays'> = false;
 
 const PRIOR: PriorLiftingDay[] = [
-  { day: 0, heavyLegs: true }, { day: 1, heavyLegs: true }, { day: 2, heavyLegs: false }, { day: 3, heavyLegs: true }, { day: 5, heavyLegs: true },
+  { day: 0, type: 'legs', heavy: true }, { day: 1, type: 'legs', heavy: true }, { day: 2, type: 'full', heavy: false }, { day: 3, type: 'legs', heavy: true }, { day: 5, type: 'legs', heavy: true },
 ];
 
 const bytes = (x: unknown) => JSON.stringify(x);

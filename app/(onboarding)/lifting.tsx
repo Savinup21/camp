@@ -67,11 +67,11 @@ export default function LiftingStep() {
                     <Pressy
                       onPress={() => { haptic.select(); update({ priorLifting: togglePriorHeavy(prior, day) }); }}
                       accessibilityRole="switch"
-                      accessibilityState={{ checked: entry.heavyLegs }}
+                      accessibilityState={{ checked: entry.heavy }}
                       accessibilityLabel={`Heavy legs on ${label}`}
-                      style={[styles.heavy, entry.heavyLegs ? styles.heavyOn : null]}
+                      style={[styles.heavy, entry.heavy ? styles.heavyOn : null]}
                     >
-                      <T variant="footnote" color={entry.heavyLegs ? onTint(color.accent) : color.textMuted} style={{ fontWeight: '600' }}>
+                      <T variant="footnote" color={entry.heavy ? onTint(color.accent) : color.textMuted} style={{ fontWeight: '600' }}>
                         Heavy legs
                       </T>
                     </Pressy>

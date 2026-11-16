@@ -68,12 +68,12 @@ describe('storage', () => {
 
   it('round-trips, sorted by day', async () => {
     expect(await repo.getPriorLifting(db)).toBeNull();
-    await repo.savePriorLifting(db, BOXER.id, [{ day: 3, heavyLegs: false }, { day: 0, heavyLegs: true }]);
-    expect(await repo.getPriorLifting(db)).toEqual([{ day: 0, heavyLegs: true }, { day: 3, heavyLegs: false }]);
+    await repo.savePriorLifting(db, BOXER.id, [{ day: 3, type: 'full', heavy: false }, { day: 0, type: 'legs', heavy: true }]);
+    expect(await repo.getPriorLifting(db)).toEqual([{ day: 0, type: 'legs', heavy: true }, { day: 3, type: 'full', heavy: false }]);
   });
 
   it('empty or null clears it to NULL', async () => {
-    await repo.savePriorLifting(db, BOXER.id, [{ day: 1, heavyLegs: true }]);
+    await repo.savePriorLifting(db, BOXER.id, [{ day: 1, type: 'legs', heavy: true }]);
     await repo.savePriorLifting(db, BOXER.id, []);
     expect(await repo.getPriorLifting(db)).toBeNull();
     const raw = await db.getFirstAsync<{ v: string | null }>('SELECT prior_lifting_days AS v FROM profile', []);
@@ -83,22 +83,22 @@ describe('storage', () => {
   it('marks the profile changed so it syncs', async () => {
     const before = (await db.getFirstAsync<{ u: string }>('SELECT updated_at AS u FROM profile', []))?.u ?? '';
     await new Promise((r) => setTimeout(r, 5));
-    await repo.savePriorLifting(db, BOXER.id, [{ day: 1, heavyLegs: true }]);
+    await repo.savePriorLifting(db, BOXER.id, [{ day: 1, type: 'legs', heavy: true }]);
     const after = (await db.getFirstAsync<{ u: string }>('SELECT updated_at AS u FROM profile', []))?.u ?? '';
     expect(after > before).toBe(true);
   });
 
   it('saving the profile again never clobbers it', async () => {
-    await repo.savePriorLifting(db, BOXER.id, [{ day: 1, heavyLegs: true }]);
+    await repo.savePriorLifting(db, BOXER.id, [{ day: 1, type: 'legs', heavy: true }]);
     await repo.saveProfile(db, { ...BOXER, sessionMinutes: 30, planStartDate: WEEK_START });
-    expect(await repo.getPriorLifting(db)).toEqual([{ day: 1, heavyLegs: true }]);
+    expect(await repo.getPriorLifting(db)).toEqual([{ day: 1, type: 'legs', heavy: true }]);
   });
 
   it('completeOnboarding saves it with the profile', async () => {
     const fresh = await memoryDb();
     await migrate(fresh);
-    await repo.completeOnboarding(fresh, { profile: { ...BOXER, planStartDate: WEEK_START }, sport: BOXER_SPORT, priorLifting: [{ day: 2, heavyLegs: true }] });
-    expect(await repo.getPriorLifting(fresh)).toEqual([{ day: 2, heavyLegs: true }]);
+    await repo.completeOnboarding(fresh, { profile: { ...BOXER, planStartDate: WEEK_START }, sport: BOXER_SPORT, priorLifting: [{ day: 2, type: 'legs', heavy: true }] });
+    expect(await repo.getPriorLifting(fresh)).toEqual([{ day: 2, type: 'legs', heavy: true }]);
   });
 });
 
@@ -114,8 +114,13 @@ describe('parsePriorLifting (tolerant)', () => {
     expect(repo.parsePriorLifting(raw)).toEqual(out);
   });
 
-  it('keeps valid days, drops bad ones, one entry per day (heavy wins), sorted', () => {
+  it('legacy rows {day, heavyLegs}: heavy → a heavy legs day, light → a light full-body day; bad ones dropped', () => {
     expect(repo.parsePriorLifting('[{"day":4,"heavyLegs":false},{"day":7,"heavyLegs":true},{"day":4,"heavyLegs":true},{"day":1,"heavyLegs":"yes"},{"day":0}]'))
-      .toEqual([{ day: 0, heavyLegs: false }, { day: 4, heavyLegs: true }]);
+      .toEqual([{ day: 0, type: 'full', heavy: false }, { day: 4, type: 'legs', heavy: true }]);
+  });
+
+  it('new rows {day, type, heavy} round-trip; an unknown type is dropped; one entry per day (heavy wins)', () => {
+    expect(repo.parsePriorLifting('[{"day":2,"type":"push","heavy":true},{"day":5,"type":"bogus","heavy":true},{"day":1,"type":"pull","heavy":false},{"day":1,"type":"legs","heavy":true}]'))
+      .toEqual([{ day: 1, type: 'legs', heavy: true }, { day: 2, type: 'push', heavy: true }]);
   });
 });

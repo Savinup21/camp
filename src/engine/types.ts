@@ -69,9 +69,13 @@ export interface WeekOverride {
  * One day of the lifting the athlete does BEFORE Camp (onboarding "Do you lift already?").
  * DIAGNOSTIC ONLY: it feeds the shadow comparison and is never an input to generatePlan.
  */
+export type PriorDayType = 'legs' | 'push' | 'pull' | 'full';
 export interface PriorLiftingDay {
   day: Weekday;
-  heavyLegs: boolean;
+  /** What the day was (fatigue groups §3.7). */
+  type: PriorDayType;
+  /** Main lifts close to the limit. Off by default; only heavy days cast a shadow. */
+  heavy: boolean;
 }
 
 /** Fight-camp mode. */

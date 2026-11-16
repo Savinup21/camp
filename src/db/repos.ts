@@ -1,7 +1,7 @@
 // Typed repositories over the Db surface. Soft deletes only (sync needs tombstones).
 import type {
   AgeBand, BodyRegion, Camp, CheckIn, Equipment, Experience, Goal, Intensity, LiftingDays, LoggedSet, PlannedSession, Profile,
-  SessionKind, Phase, Split, Sport, SportSession, Units, Weekday, WeekOverride, DayChoice, PriorLiftingDay,
+  SessionKind, Phase, Split, Sport, SportSession, Units, Weekday, WeekOverride, DayChoice, PriorDayType, PriorLiftingDay,
 } from '../engine/types';
 import { normalizeGoal, normalizeIntensity, normalizeSplit } from '../engine/legacy';
 import { readPlanned, writePlanned, type PlannedExerciseRow, type PlannedSessionRow } from './planRows';
@@ -83,16 +83,27 @@ export function parsePriorLifting(raw: string | null): PriorLiftingDay[] | null 
   let v: unknown;
   try { v = JSON.parse(raw); } catch { return null; }
   if (!Array.isArray(v)) return null;
-  const byDay = new Map<number, boolean>();
+  // Two shapes: new {day, type, heavy}; legacy {day, heavyLegs} (before fatigue groups) → heavy ⇒ a heavy legs
+  // day, light/absent ⇒ a light full-body day. One entry per day; a heavy entry wins over a light one.
+  const TYPES: readonly PriorDayType[] = ['legs', 'push', 'pull', 'full'];
+  const byDay = new Map<number, PriorLiftingDay>();
   for (const e of v as unknown[]) {
     if (typeof e !== 'object' || e === null) continue;
-    const { day, heavyLegs } = e as { day?: unknown; heavyLegs?: unknown };
+    const { day, type, heavy, heavyLegs } = e as { day?: unknown; type?: unknown; heavy?: unknown; heavyLegs?: unknown };
     if (typeof day !== 'number' || !Number.isInteger(day) || day < 0 || day > 6) continue;
-    if (heavyLegs !== undefined && typeof heavyLegs !== 'boolean') continue;
-    byDay.set(day, (byDay.get(day) ?? false) || heavyLegs === true);
+    let entry: PriorLiftingDay;
+    if (type !== undefined) {
+      if (!TYPES.includes(type as PriorDayType) || (heavy !== undefined && typeof heavy !== 'boolean')) continue;
+      entry = { day: day as Weekday, type: type as PriorDayType, heavy: heavy === true };
+    } else {
+      if (heavyLegs !== undefined && typeof heavyLegs !== 'boolean') continue;
+      entry = heavyLegs === true ? { day: day as Weekday, type: 'legs', heavy: true } : { day: day as Weekday, type: 'full', heavy: false };
+    }
+    const prev = byDay.get(day);
+    if (!prev || (!prev.heavy && entry.heavy)) byDay.set(day, entry);
   }
   if (byDay.size === 0) return null;
-  return [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([day, heavyLegs]) => ({ day: day as Weekday, heavyLegs }));
+  return [...byDay.values()].sort((a, b) => a.day - b.day);
 }
 
 export async function getPriorLifting(db: Db): Promise<PriorLiftingDay[] | null> {
