@@ -1,5 +1,5 @@
 // Coach-voice copy used by the engine's reason strings — DATA ONLY.
-import type { BodyRegion, Phase, Sport } from './types';
+import type { BodyRegion, FatigueGroup, Phase, Sport } from './types';
 
 /** The everyday word for the athlete's hard session: "your {session}". Sport words live here and nowhere else. */
 export const SESSION_WORD: Record<Sport, string> = {
@@ -10,6 +10,26 @@ export const SESSION_WORD: Record<Sport, string> = {
   bjj: 'rolling',
   wrestling: 'wrestling',
   other: 'training',
+};
+
+/** What each sport needs fresh, assumed from the sport (spec 2026-11-16 §3.2). Order is display order. */
+export const SPORT_NEEDS: Record<Sport, FatigueGroup[]> = {
+  boxing: ['press', 'legs'],
+  kickboxing: ['press', 'legs'],
+  muay_thai: ['press', 'legs'],
+  mma: ['press', 'pull', 'grip', 'legs'],
+  bjj: ['grip', 'pull', 'neck', 'legs'],
+  wrestling: ['grip', 'pull', 'neck', 'legs'],
+  other: ['legs'],
+};
+
+/** How copy names heavy work on a group: "Heavy pressing light today…". */
+export const GROUP_NOUN: Record<FatigueGroup, string> = {
+  legs: 'heavy legs',
+  press: 'heavy pressing',
+  pull: 'heavy pulling',
+  grip: 'heavy grip work',
+  neck: 'neck work',
 };
 
 /** What "hard" means in each sport. */

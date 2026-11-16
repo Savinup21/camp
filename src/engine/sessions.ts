@@ -220,7 +220,8 @@ export function buildSession(a: BuildArgs): PlannedSession {
   // More time (75–90 min) adds sets on every session that isn't a fixed-length one (primer / mobility).
   const long = bucketFor(a.profile.sessionMinutes) === 90 && FIXED_MINUTES[key] === undefined;
   if (long) items = fillToTime(items, a.profile.sessionMinutes);
-  const exercises = items.map((i) => i.pe);
+  // Role travels with each exercise: only main/secondary strength work casts a heavy shadow (groups.ts).
+  const exercises = items.map((i) => ({ ...i.pe, role: i.slot.role }));
   const warm = WARMUPS[key];
   return render({
     id: a.id ?? `${a.date}-${a.kind}`,

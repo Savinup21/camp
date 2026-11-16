@@ -22,3 +22,4 @@ export { PHASE_LABEL, PHASE_PURPOSE } from './copy';
 export { formatWeek, formatSession } from './format';
 export { addDays, daysBetween, weekdayOf, startOfWeek, weekIndexFor } from './dates';
 export { customExercise, customSession, defaultDose, findExercises, inferKind } from './custom';
+export { castsHeavy, groupPhrase, heavyCapable, heavyGroups, lightenGroups, MAIN_GROUPS, GROUP_NOUN, SPORT_NEEDS } from './groups';

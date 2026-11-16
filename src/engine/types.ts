@@ -1,4 +1,5 @@
 // Core domain types for the plan engine. Pure data — no React, no I/O.
+import type { Role } from './templates';
 
 export type Sport = 'boxing' | 'mma' | 'bjj' | 'muay_thai' | 'wrestling' | 'kickboxing' | 'other';
 /**
@@ -84,6 +85,9 @@ export interface Camp {
   /** Set when the athlete ends camp early: recovery week starts that day. */
   endedAt?: string;
 }
+
+/** Body parts a heavy lift tires and a fight session needs fresh (spec 2026-11-16 §3.1). */
+export type FatigueGroup = 'legs' | 'press' | 'pull' | 'grip' | 'neck';
 
 export type BodyRegion =
   | 'neck' | 'shoulder' | 'elbow' | 'wrist_hand' | 'lower_back' | 'hip' | 'knee' | 'ankle' | 'other';
@@ -187,6 +191,8 @@ export interface PlannedExercise {
   note?: Reason;
   /** Session finished early before any set of this exercise was logged. Progression ignores it. */
   skipped?: boolean;
+  /** How it was prescribed. Only main/secondary strength work casts a heavy shadow. Absent on rows saved before v11. */
+  role?: Role;
 }
 
 export interface Warmup {
