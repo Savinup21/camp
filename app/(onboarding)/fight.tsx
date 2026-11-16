@@ -23,7 +23,7 @@ export default function FightStep() {
       title="Fight coming up?"
       subtitle="Set a date and we’ll build toward it — strength, then power, then a taper."
       cta="Build my week"
-      onNext={() => router.push('/building')}
+      onNext={() => router.push('/source')}
     >
       <Segmented
         options={[{ value: 'no', label: 'No fight booked' }, { value: 'yes', label: 'Yes' }] as const}

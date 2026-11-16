@@ -1,14 +1,19 @@
 import { router } from 'expo-router';
 import { track } from '../../src/analytics/track';
 import { safely } from '../../src/ui/safely';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { addDays, startOfWeek } from '../../src/engine';
+import { addDays, startOfWeek, type PlannedSession, type Sport } from '../../src/engine';
 import { localToday } from '../../src/lib/ids';
 import { useApp } from '../../src/state/AppData';
 import { flash, useFlash } from '../../src/state/flash';
 import { usePro } from '../../src/purchases/ProProvider';
 import { isFreeWeek, useWeek } from '../../src/state/plan';
+import { weekShadow } from '../../src/state/weekShadow';
+import { revealHeadline } from '../../src/state/reveal';
+import { say } from '../../src/engine';
+import { useReducedMotion } from 'react-native-reanimated';
+import { ShadowTimeline } from '../../src/ui/ShadowTimeline';
 import { BlurLock } from '../../src/ui/Locked';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/controls';
@@ -25,6 +30,8 @@ export default function Week() {
   const thisWeek = startOfWeek(today);
   const [weekStart, setWeekStart] = useState(thisWeek);
   const week = useWeek(weekStart);
+  const prevWeek = useWeek(addDays(weekStart, -7));
+  const reduced = useReducedMotion();
   const { data, actions } = useApp();
   const { pro } = usePro();
   const changed = useFlash(`week:${weekStart}`);
@@ -71,6 +78,10 @@ export default function Week() {
       ) : (
         <T variant="footnote" color={color.textMuted}>Tap a session to change it, or add one — for this week only.</T>
       )}
+      {weekStart >= startOfWeek(data.profile.planStartDate) ? (
+        // Free tier, always unblurred — even above the lock. It explains the plan; hiding it defeats it (§6).
+        <ShadowSection week={week} prevSessions={prevWeek?.sessions ?? []} sport={data.profile.sport} weekStart={weekStart} reduced={reduced} />
+      ) : null}
       {locked ? (
         <BlurLock title="Your plan keeps going" body="Week 1 was free. Pro plans every week after it around your training." source="week">
           <WeekView weekStart={weekStart} sessions={week.sessions} sport={week.sport} profile={data.profile} today={today} />
@@ -101,6 +112,27 @@ export default function Week() {
         <T variant="subhead" color={color.accent}>Change my usual week</T>
       </Pressy>
     </Screen>
+  );
+}
+
+/** 48h heavy-leg shadow over this week's training, from the live plan. */
+function ShadowSection({ week, prevSessions, sport, weekStart, reduced }: {
+  week: NonNullable<ReturnType<typeof useWeek>>; prevSessions: PlannedSession[]; sport: Sport; weekStart: string; reduced: boolean;
+}) {
+  const ws = weekShadow({ sessions: week.sessions, prevSessions, sportSessions: week.sport, sport, weekStart, overridden: week.overridden });
+  const a = ws.side.analysis;
+  const visible = !(a.hardSessionsTotal === 0 && a.conflicts.length === 0);
+  useEffect(() => {
+    if (visible) track('week_shadow_viewed', { conflicts: a.conflicts.length, hardShadowed: a.hardSessionsShadowed });
+  }, [weekStart, visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!visible) return null;
+  return (
+    <Card style={{ gap: space.sm, padding: space.md }}>
+      <T variant="eyebrow" color={color.textMuted}>Heavy legs vs. your training</T>
+      <ShadowTimeline weekStart={weekStart} sportSessions={week.sport} sport={sport} before={null} after={ws.side} phase="after"
+        reducedMotion={reduced} summary={`This week. ${revealHeadline(a.hardSessionsShadowed, a.hardSessionsTotal, sport)}`} />
+      {ws.line ? <T variant="footnote" color={color.textMuted}>{say(ws.line)}</T> : null}
+    </Card>
   );
 }
 

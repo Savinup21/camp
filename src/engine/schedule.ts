@@ -1,4 +1,5 @@
 // Weekly placement of lifting sessions around fight training (§4.2) and split recommendation (§4.3).
+import { SESSION_HOUR, UNKNOWN_HOUR } from './clock';
 import { HARD_WORD } from './copy';
 import { WEEKDAY_NAMES } from './dates';
 import { reason } from './reasons';
@@ -102,6 +103,8 @@ export interface PlaceContext {
   /** Training load of the neighbouring days outside this week. Default: this week's own Monday/Sunday (recurring). */
   nextMonday?: Intensity | 'none';
   prevSunday?: Intensity | 'none';
+  /** Next week's schedule (with its one-week changes), for hard mornings early next week. Default: this week's (recurring). */
+  nextWeek?: readonly SportSession[];
 }
 
 /** Load on day d of this week; -1 = last Sunday, 7 = next Monday. */
@@ -111,8 +114,24 @@ export function loadAt(ctx: Pick<PlaceContext, 'sessions' | 'nextMonday' | 'prev
   return dayIntensity(ctx.sessions, d);
 }
 
+/** Hard session in the morning of day d (0–6 this week, 7+ next week). */
+function hardAmAt(ctx: Pick<PlaceContext, 'sessions' | 'nextWeek'>, d: number): boolean {
+  const list = d >= 7 ? ctx.nextWeek ?? ctx.sessions : ctx.sessions;
+  return list.some((s) => s.weekday === d % 7 && s.intensity === 'hard' && s.timeOfDay === 'am');
+}
+
+/**
+ * Heavy legs on `day` (assumed 18:00, see shadow.ts) must not shadow hard training: not that day, not the next,
+ * and not a hard MORNING two days later (18:00 → 07:00 is 37h, inside the 48h shadow). Hard evening two days later is 48h: clear.
+ */
 function heavyViolations(day: number, ctx: PlaceContext): number {
-  return (loadAt(ctx, day) === 'hard' ? 1 : 0) + (loadAt(ctx, day + 1) === 'hard' ? 1 : 0);
+  return (loadAt(ctx, day) === 'hard' ? 1 : 0) + (loadAt(ctx, day + 1) === 'hard' ? 1 : 0) + (hardAmAt(ctx, day + 2) ? 1 : 0);
+}
+
+/** Weekdays where heavy legs would clear every hard session of a recurring week (the same check placement uses). */
+export function cleanHeavyDays(sessions: readonly SportSession[]): Weekday[] {
+  const ctx: PlaceContext = { sessions, fixed: [], blockedHeavy: [] };
+  return ([0, 1, 2, 3, 4, 5, 6] as Weekday[]).filter((d) => heavyViolations(d, ctx) === 0);
 }
 
 /** Hard-rule violations for an assignment (0 = valid). */
@@ -188,12 +207,13 @@ export function placeSessions(
   sessions: readonly SportSession[], profile: Profile, phase: Phase,
   opts: {
     fixed?: readonly FixedDay[]; openDays?: readonly number[]; blockedHeavy?: readonly Weekday[];
-    nextMonday?: Intensity | 'none'; prevSunday?: Intensity | 'none';
+    nextMonday?: Intensity | 'none'; prevSunday?: Intensity | 'none'; nextWeek?: readonly SportSession[];
   } = {},
 ): Placement[] {
   const ctx: PlaceContext = {
     sessions, fixed: opts.fixed ?? [], blockedHeavy: opts.blockedHeavy ?? [],
     ...(opts.nextMonday ? { nextMonday: opts.nextMonday } : {}), ...(opts.prevSunday ? { prevSunday: opts.prevSunday } : {}),
+    ...(opts.nextWeek ? { nextWeek: opts.nextWeek } : {}),
   };
   const full = lightenForHardWeek(kindMix(phase, profile.liftingDaysPerWeek, profile), hardDayCount(sessions));
   const open = (opts.openDays ?? [0, 1, 2, 3, 4, 5, 6]).filter((d) => !ctx.fixed.some((f) => f.weekday === d));
@@ -245,6 +265,12 @@ export function daysToNextHard(d: number, sessions: readonly SportSession[]): nu
   return undefined;
 }
 
+/** Hours from a lift on `d` (assumed UNKNOWN_HOUR) to the earliest hard session `k` days later. */
+function hoursToHard(d: number, k: number, sessions: readonly SportSession[]): number {
+  const hard = sessions.filter((s) => s.weekday === (d + k) % 7 && s.intensity === 'hard').map((s) => SESSION_HOUR[s.timeOfDay]);
+  return k * 24 + Math.min(...hard) - UNKNOWN_HOUR;
+}
+
 const UPPER_LABEL: Record<string, string> = { push: 'Push day', pull: 'Pull day', none: 'Upper day' };
 
 export function explain(d: Weekday, slot: Slotted, sessions: readonly SportSession[], profile: Profile): Reason {
@@ -254,7 +280,7 @@ export function explain(d: Weekday, slot: Slotted, sessions: readonly SportSessi
   const load = dayIntensity(sessions, d);
   if (isHeavy(slot)) {
     const what = slot.kind === 'lower' ? 'Leg day' : 'Heavy legs';
-    if (k !== undefined) return reason('heavy_before_hard', { what, day, hours: k * 24, next: WEEKDAY_NAMES[(d + k) % 7], hard });
+    if (k !== undefined) return reason('heavy_before_hard', { what, day, hours: hoursToHard(d, k, sessions), next: WEEKDAY_NAMES[(d + k) % 7], hard });
     return reason(load === 'none' ? 'heavy_rest_day' : 'heavy_training_day', { what, day });
   }
   if (k === 1 && slot.kind !== 'recovery') return reason('light_before_hard', { hard });

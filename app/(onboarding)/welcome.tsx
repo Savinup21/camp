@@ -1,16 +1,15 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 import { useAuth } from '../../src/auth/AuthProvider';
-import * as AppleAuthentication from 'expo-apple-authentication';
 import { APP_NAME, APP_PROMISE, DISCLAIMER, LINKS } from '../../src/config';
 import { flash, useFlash } from '../../src/state/flash';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/controls';
 import { Icon } from '../../src/ui/Icon';
 import { OnboardingFrame } from '../../src/ui/OnboardingFrame';
+import { SignInButtons } from '../../src/ui/SignInButtons';
 import { T } from '../../src/ui/Text';
-import { color, radius, space } from '../../src/ui/theme';
+import { color, space, themed } from '../../src/ui/theme';
 import type { SFSymbol } from 'expo-symbols';
 
 const POINTS: { icon: SFSymbol; text: string }[] = [
@@ -21,16 +20,9 @@ const POINTS: { icon: SFSymbol; text: string }[] = [
 
 export default function Welcome() {
   const auth = useAuth();
-  const [restoring, setRestoring] = useState(false);
   const deleted = useFlash('welcome') === 'deleted';
   // Reinstall / new phone: sign in → sync pulls the profile → the route guard skips onboarding.
-  const restore = async () => {
-    setRestoring(true);
-    const r = await auth.signIn();
-    setRestoring(false);
-    if (r.error) Alert.alert('Sign-in didn’t work', r.error);
-    else if (r.ok) setTimeout(() => Alert.alert('Signed in', 'If you had a plan, it’s loading now. If not, set one up — it’ll be backed up.'), 600);
-  };
+  const restored = () => setTimeout(() => Alert.alert('Signed in', 'If you had a plan, it’s loading now. If not, set one up — it’ll be backed up.'), 600);
   return (
     <OnboardingFrame
       step="welcome"
@@ -43,14 +35,7 @@ export default function Welcome() {
           {auth.available && !auth.userId ? (
             <View style={{ gap: space.xs }}>
               <T variant="footnote" color={color.textMuted} center>Already have an account?</T>
-              {/* HIG / guideline 4.8: Sign in with Apple must use Apple's own button. */}
-              <AppleAuthentication.AppleAuthenticationButton
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE_OUTLINE}
-                cornerRadius={radius.md}
-                style={[styles.apple, restoring ? { opacity: 0.5 } : null]}
-                onPress={restoring ? () => undefined : restore}
-              />
+              <SignInButtons appleStyle="outline" height={44} onSignedIn={restored} />
             </View>
           ) : null}
           <T variant="caption" color={color.textFaint} center>{DISCLAIMER}</T>
@@ -82,9 +67,8 @@ export default function Welcome() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   points: { gap: space.lg, paddingTop: space.md },
   point: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   iconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
-  apple: { height: 44, width: '100%' },
-});
+}));

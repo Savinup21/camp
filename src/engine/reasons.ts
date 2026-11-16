@@ -82,6 +82,16 @@ export const REASONS: Record<ReasonCode, Copy> = {
   fuel_moderate: () => 'Training day — carbs up a little to fuel the session.',
   fuel_hard: () => 'Hard training today — carbs are up to fuel it and recover.',
   chosen_today: (p) => `Your call: ${s(p, 'what')} today.`,
+  // ---- shadow timeline (a scheduling heuristic, not a measurement of the body) ----
+  shadow_severe: (p) => `Heavy legs ${s(p, 'hours')} hours before ${s(p, 'session')} — you’ll arrive flat.`,
+  shadow_moderate: (p) => `Still carrying heavy legs into ${s(p, 'session')}.`,
+  shadow_same_day: (p) => `Heavy legs the same day as ${s(p, 'session')} — fine after it, not before.`,
+  shadow_clear: (p) => `Legs are 48 hours clear of your next hard ${s(p, 'session')}.`,
+  shadow_moved: (p) => `Moved leg day to ${s(p, 'day')} so it clears ${s(p, 'session')}.`,
+  shadow_removed: (p) => `No heavy legs this week, so nothing shadows your ${s(p, 'session')}.`,
+  shadow_none_possible: (p) => `You train hard most days, so some overlap is unavoidable. Camp keeps the worst of it off your hardest ${s(p, 'session')}.`,
+  // Week screen: this week's changes (not the usual week) leave no clean slot.
+  shadow_none_possible_week: (p) => `This week’s ${s(p, 'session')} leaves no clean slot for heavy legs. Camp keeps the worst of it off your hardest day.`,
   legacy_text: (p) => s(p, 'text'),
 };
 

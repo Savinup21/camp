@@ -166,7 +166,17 @@ export const MIGRATIONS: readonly Migration[] = [
   );
   CREATE INDEX day_choices_date ON day_choices(date);
   `,
+  // v10 — prior_lifting_days (shadow timeline): JSON [{ day: 0-6, heavyLegs: boolean }] or NULL (skipped / pre-v10).
+  // DIAGNOSTIC ONLY — read by the onboarding reveal and the Week shadow comparison. NEVER read by generatePlan;
+  // it is kept off StoredProfile on purpose (guarded by __tests__/state/plannerIsolation.test.ts).
+  async (db) => {
+    const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(profile)', []);
+    if (!cols.some((c) => c.name === 'prior_lifting_days')) await db.execAsync('ALTER TABLE profile ADD COLUMN prior_lifting_days TEXT;');
+  },
 ];
+
+/** The migration that added profile.prior_lifting_days (1-based user_version). */
+export const PRIOR_LIFTING_VERSION = 10;
 
 /** Every table holding the athlete's data — used by "delete account and data". */
 export const ALL_TABLES = [

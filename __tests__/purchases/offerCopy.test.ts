@@ -1,0 +1,55 @@
+// A2/A4: paywall wording comes from the store offer — free trial, pay up front, or none. Never assumes a trial.
+import { introFrom, nyDate, offerCta, offerLine, offerTerms, showFoundingBanner } from '../../src/purchases/offerCopy';
+
+const yearly = { priceString: '$29.99', period: 'year' };
+
+describe('intro offer from the store', () => {
+  it('free trial', () => {
+    const intro = introFrom({ price: 0, priceString: '$0.00', periodUnit: 'WEEK', periodNumberOfUnits: 1 });
+    expect(intro).toEqual({ kind: 'free_trial', days: 7, label: '7 days free' });
+    expect(offerLine({ ...yearly, intro })).toBe('7 days free, then $29.99/year. Auto-renews. Cancel anytime in Settings.');
+    expect(offerCta({ ...yearly, intro })).toBe('Start 7 days free');
+  });
+
+  it('pay up front', () => {
+    const intro = introFrom({ price: 19.99, priceString: '$19.99', periodUnit: 'YEAR', periodNumberOfUnits: 1, cycles: 1 });
+    expect(intro).toEqual({ kind: 'pay_up_front', priceString: '$19.99', periodLabel: 'first year' });
+    expect(offerLine({ ...yearly, intro })).toBe('$19.99 for the first year, then $29.99/year. Auto-renews. Cancel anytime in Settings.');
+    expect(offerCta({ ...yearly, intro })).toBe('Get the first year for $19.99');
+  });
+
+  it('no intro offer', () => {
+    expect(introFrom(null)).toBeNull();
+    expect(offerLine({ ...yearly, intro: null })).toBe('$29.99/year. Auto-renews. Cancel anytime in Settings.');
+    expect(offerCta({ ...yearly, intro: null })).toBe('Subscribe · $29.99/year');
+  });
+
+  it('terms always carry the auto-renew + cancel disclosure (3.1.2)', () => {
+    for (const intro of [null, introFrom({ price: 0, priceString: '$0', periodUnit: 'DAY', periodNumberOfUnits: 3 })]) {
+      const t = offerTerms({ ...yearly, intro });
+      expect(t).toMatch(/Auto-renews/);
+      expect(t).toMatch(/Cancel at least 24 hours/);
+      expect(t).toMatch(/\$29\.99\/year/);
+    }
+  });
+
+  it('multi-unit and multi-cycle periods', () => {
+    expect(introFrom({ price: 0, priceString: '$0', periodUnit: 'MONTH', periodNumberOfUnits: 1 })).toMatchObject({ label: '1 month free' });
+    expect(introFrom({ price: 2.99, priceString: '$2.99', periodUnit: 'MONTH', periodNumberOfUnits: 1, cycles: 3 })).toMatchObject({ periodLabel: 'first 3 months' });
+  });
+});
+
+describe('founding banner (A4)', () => {
+  const upfront = introFrom({ price: 19.99, priceString: '$19.99', periodUnit: 'YEAR', periodNumberOfUnits: 1 });
+  const trial = introFrom({ price: 0, priceString: '$0', periodUnit: 'WEEK', periodNumberOfUnits: 1 });
+  it('New York date', () => {
+    expect(nyDate(new Date('2027-01-08T03:00:00Z'))).toBe('2027-01-07'); // 10pm Jan 7 in New York
+  });
+  it('shows only for pay-up-front, through Jan 7 in New York', () => {
+    expect(showFoundingBanner(upfront, '2027-01-07', new Date('2026-12-01T12:00:00Z'))).toBe(true);
+    expect(showFoundingBanner(upfront, '2027-01-07', new Date('2027-01-08T03:00:00Z'))).toBe(true);
+    expect(showFoundingBanner(upfront, '2027-01-07', new Date('2027-01-08T06:00:00Z'))).toBe(false);
+    expect(showFoundingBanner(trial, '2027-01-07', new Date('2026-12-01T12:00:00Z'))).toBe(false);
+    expect(showFoundingBanner(null, '2027-01-07', new Date('2026-12-01T12:00:00Z'))).toBe(false);
+  });
+});

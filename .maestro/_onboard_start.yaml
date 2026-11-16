@@ -1,0 +1,33 @@
+# Shared sub-flow: fresh install → onboarding up to (not including) "Do you lift already?".
+# Boxer, hard sparring Tue/Thu evenings, some experience, 18+, full gym, 3 lifting days.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Plans your lifting around your fight training."
+- assertVisible: "General fitness guidance, not medical advice.*"
+- tapOn: "Get started"
+# Sport: one tap advances on its own.
+- tapOn: "Boxing"
+- extendedWaitUntil:
+    visible: "What’s hardest right now?"
+    timeout: 3000
+- tapOn: "Short on time"
+- tapOn: "Continue"
+# Training grid: one tap adds a session (Varies, PM), one tap sets intensity.
+- tapOn: "Tue: rest. Tap to add a session"
+- tapOn: "Hard"
+- tapOn: "Thu: rest. Tap to add a session"
+- tapOn: "Hard"
+- tapOn: "Continue"
+# Insight is built from their own hard days.
+- assertVisible: "You go hard on Tue and Thu"
+- tapOn: "Makes sense"
+- tapOn: "Some experience"
+- tapOn: "18+"
+- tapOn: "Continue"
+- tapOn: "Continue"          # goal + split (recommended)
+- tapOn: "Full gym"
+- tapOn: "Continue"
+- tapOn: "3"
+- tapOn: "Continue"

@@ -228,3 +228,16 @@ describe('permutations (optimised) keep the original order — tie-breaks depend
     expect(permutations(items)).toEqual(naive(items));
   });
 });
+
+describe('heavy_before_hard states real hours (lift assumed 18:00)', () => {
+  const FA = { kind: 'full_body' as const, variant: 'A' as const };
+  it('hard morning three days later is 61 hours, not 72', () => {
+    expect(explain(0, FA, sport([[3, 'hard', 'am']]), profile()).params).toMatchObject({ hours: 61, next: 'Thursday' });
+  });
+  it('hard evening two days later is 48 hours', () => {
+    expect(explain(0, FA, sport([[2, 'hard', 'pm']]), profile()).params).toMatchObject({ hours: 48, next: 'Wednesday' });
+  });
+  it('am and pm hard the same day: measured to the earlier one', () => {
+    expect(explain(0, FA, sport([[3, 'hard', 'pm'], [3, 'hard', 'am']]), profile()).params).toMatchObject({ hours: 61 });
+  });
+});

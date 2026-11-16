@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { SessionEditor } from '../../src/ui/SessionEditor';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion, FadeIn } from 'react-native-reanimated';
@@ -14,6 +14,7 @@ import { DAY_SHORT, longDate } from '../../src/ui/labels';
 import { Screen } from '../../src/ui/Screen';
 import { T } from '../../src/ui/Text';
 import { color, kindLabel, motion, space } from '../../src/ui/theme';
+import { maybeAskForReview } from '../../src/lib/review';
 
 export default function Summary() {
   const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
@@ -21,6 +22,8 @@ export default function Summary() {
   const { data } = useApp();
   const reduced = useReducedMotion();
   const w = data.workouts.find((x) => x.id === id);
+  const completed = data.workouts.filter((x) => x.status === 'finished').length;
+  useEffect(() => { if (w?.status === 'finished' && !edit) void maybeAskForReview(completed); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!data.profile) return null;
   if (!w) {
     return (

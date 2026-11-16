@@ -7,7 +7,7 @@ import { getDb } from '../../src/db/client';
 import { takePaywallHook } from '../../src/db/repos';
 import { LockedCard, openPaywall } from '../../src/ui/Locked';
 import { Pressy } from '../../src/ui/Pressy';
-import { ActionSheetIOS, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, View } from 'react-native';
 import { startOfWeek, weekdayOf, type PlannedSession } from '../../src/engine';
 import { MSG } from '../../src/engine/copy';
 import { newId } from '../../src/lib/ids';
@@ -15,6 +15,7 @@ import { useApp } from '../../src/state/AppData';
 import { isFreeWeek, nextSession, useToday } from '../../src/state/plan';
 import { Button } from '../../src/ui/Button';
 import { CheckInCard } from '../../src/ui/CheckInCard';
+import { WeeklyRecap } from '../../src/ui/WeeklyRecap';
 import { DayControls, HowCampWorks, PlanRow, TrainingToday } from '../../src/ui/TodayHub';
 import { trainingContext } from '../../src/state/hub';
 import { Card } from '../../src/ui/controls';
@@ -24,7 +25,7 @@ import { DAY_SHORT, longDate } from '../../src/ui/labels';
 import { Screen } from '../../src/ui/Screen';
 import { SessionCard } from '../../src/ui/SessionCard';
 import { T } from '../../src/ui/Text';
-import { color, kindLabel, space } from '../../src/ui/theme';
+import { color, kindLabel, space, themed } from '../../src/ui/theme';
 
 export default function Today() {
   // Changes at midnight and on returning to the app → the check-in resets each day.
@@ -49,12 +50,13 @@ export default function Today() {
   const ctx = trainingContext(data, today);
 
   return (
-    <Screen title="Today" subtitle={longDate(today, weekdayOf(today))} edges={['top']}
+    <Screen title="Today" subtitle={longDate(today, weekdayOf(today))} edges={['top']} pinned={<PlanRow />}
       accessory={(
         <Pressy onPress={() => router.push('/settings')} accessibilityLabel="Settings" style={styles.gear}>
           <Icon name="gearshape" size={20} color={color.textMuted} />
         </Pressy>
       )}>
+      <WeeklyRecap today={today} />
       {started && !checkIn ? (
         <StartCheckIn onStart={() => router.push('/check-in')} />
       ) : started && checkIn ? (
@@ -100,7 +102,6 @@ export default function Today() {
       ) : (
         <RestDay reason={plan.restReason} beforeStart={!started} />
       )}
-      <PlanRow />
       <HowCampWorks />
     </Screen>
   );
@@ -182,10 +183,10 @@ function RestDay({ reason, beforeStart }: { reason: string; beforeStart: boolean
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   start: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderColor: color.accent },
   done: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   restHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   alert: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-});
+}));

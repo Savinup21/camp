@@ -1,5 +1,5 @@
 // 7-day view: sport sessions and lifting sessions together, each lifting day with its one-line reason.
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { addDays, PHASE_LABEL, type PlannedSession, type Profile, type SportSession } from '../engine';
 import type { DayStatus } from '../state/planCore';
 import { Pill } from './controls';
@@ -7,7 +7,7 @@ import { Icon } from './Icon';
 import { DAY_SHORT, sessionTitle, sportLabel } from './labels';
 import { Pressy } from './Pressy';
 import { T } from './Text';
-import { color, intensityColor, intensityLabel, kindColor, kindLabel, radius, space } from './theme';
+import { color, intensityColor, intensityLabel, kindColor, kindLabel, radius, space, themed } from './theme';
 
 interface Props {
   weekStart: string;
@@ -98,7 +98,7 @@ export function WeekView({ weekStart, sessions, sport, today, status, onPressSes
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   day: { flexDirection: 'row', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border },
   today: { borderColor: color.accent },
   dateCol: { width: 36, alignItems: 'center', paddingTop: 2 },
@@ -110,4 +110,4 @@ const styles = StyleSheet.create({
   lift: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.sm, backgroundColor: color.surfaceRaised },
   kindBar: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
   liftHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
-});
+}));

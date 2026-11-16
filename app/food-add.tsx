@@ -2,7 +2,7 @@
 // log. Or enter a custom food. Every entry is written to SQLite the moment it's logged.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
 import { track } from '../src/analytics/track';
 import { getDb } from '../src/db/client';
 import { recentFoods, touchFood } from '../src/db/repos';
@@ -23,7 +23,7 @@ import { MEAL_LABEL } from '../src/ui/premium/NutritionSection';
 import { Pressy } from '../src/ui/Pressy';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, radius, space } from '../src/ui/theme';
+import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
 
 const MEAL_OPTIONS = MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }));
 
@@ -225,7 +225,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.lg, paddingBottom: space.xxl, gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center' },
@@ -238,4 +238,4 @@ const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   numInput: { width: 110, textAlign: 'right' },
   unit: { width: 32 },
-});
+}));

@@ -2,7 +2,7 @@
 // Each item is labelled an estimate. The athlete confirms before anything is logged.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
 import { track } from '../src/analytics/track';
 import { useAuth } from '../src/auth/AuthProvider';
 import { nowIso } from '../src/db/driver';
@@ -18,8 +18,9 @@ import { Icon } from '../src/ui/Icon';
 import { MEAL_LABEL } from '../src/ui/premium/NutritionSection';
 import { Pressy } from '../src/ui/Pressy';
 import { safely } from '../src/ui/safely';
+import { SignInButtons } from '../src/ui/SignInButtons';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, radius, space } from '../src/ui/theme';
+import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
 
 type Row = PhotoItem & { id: string; keep: boolean; original: PhotoItem };
 
@@ -99,7 +100,7 @@ export default function FoodPhoto() {
           {!auth.userId ? (
             <Card style={{ gap: space.sm }}>
               <T variant="callout">{PHOTO_ERROR_COPY.sign_in_required}</T>
-              {auth.available ? <Button label="Sign in" kind="secondary" size="md" onPress={() => { void auth.signIn(); }} /> : null}
+              <SignInButtons verb="continue" height={48} />
             </Card>
           ) : (
             <>
@@ -147,7 +148,7 @@ export default function FoodPhoto() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.lg, paddingBottom: space.xxl, gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center' },
@@ -155,4 +156,4 @@ const styles = StyleSheet.create({
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   name: { flex: 1, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised, color: color.text, fontSize: 17, fontWeight: '600' },
   check: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-});
+}));

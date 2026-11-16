@@ -12,6 +12,14 @@ export const EVENT_NAMES = [
   'workout_custom_started', 'session_edited', 'training_logged',
   // Today as hub (D17)
   'training_marked', 'day_choice', 'plan_settings_saved',
+  // Onboarding 2.0 (D21)
+  'onboarding_pains', 'onboarding_source', 'reminder_permission', 'onboarding_committed', 'review_prompted',
+  // Pricing + retention (D24)
+  'offer_code_redeemed', 'weekly_recap_viewed', 'weekly_recap_dismissed',
+  // Colour palettes (D30)
+  'palette_chosen',
+  // Shadow timeline
+  'onboarding_prior_lifting', 'reveal_shown', 'reveal_interacted', 'week_shadow_viewed',
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 

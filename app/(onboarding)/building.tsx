@@ -1,10 +1,15 @@
-// "Building your week…" → the real generated week → start.
-// Motion: a short staggered checklist (rare, first-run → delight budget), then the week fades in.
-import { useEffect, useMemo, useState } from 'react';
+// "Building your week…" → (their week → Camp's week, the shadow reveal) → the real generated week → start → paywall.
+// Motion: a short staggered checklist (rare, first-run → delight budget), then the reveal / week fades in.
+// The reveal reads the prior lifting schedule for COMPARISON ONLY — the plan below never sees it.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { track } from '../../src/analytics/track';
-import { addDays, daysBetween, generateWeek, startOfWeek } from '../../src/engine';
+import { addDays, campWeekMarkers, daysBetween, generateWeek, phaseTimeline, startOfWeek } from '../../src/engine';
+import { buildingLines } from '../../src/state/onboardingCopy';
+import { buildReveal, revealShownProps } from '../../src/state/reveal';
+import { RevealPanel } from '../../src/ui/RevealPanel';
+import { PhaseTimeline } from '../../src/ui/PhaseTimeline';
 import { Segmented } from '../../src/ui/controls';
 import { localToday } from '../../src/lib/ids';
 import { shortDate } from '../../src/ui/labels';
@@ -17,7 +22,6 @@ import { T } from '../../src/ui/Text';
 import { color, motion, space } from '../../src/ui/theme';
 import { WeekView } from '../../src/ui/WeekView';
 
-const STEPS_COPY = ['Reading your training week', 'Keeping heavy legs away from hard days', 'Locking in your sessions'];
 const STAGGER = 280;
 
 export default function Building() {
@@ -29,17 +33,33 @@ export default function Building() {
   const [error, setError] = useState<string | null>(null);
   const today = localToday();
   const result = useMemo(() => draftToResult(draft, today), [draft, today]);
+  const STEPS_COPY = useMemo(() => [...buildingLines(draft, shortDate), 'Locking in your sessions'], [draft]);
+  const arc = useMemo(() => (result.camp ? { segments: phaseTimeline(result.camp, {}, today), markers: campWeekMarkers(result.camp, today) } : null), [result, today]);
   const start = result.profile.planStartDate;
   const weekStart = startOfWeek(start);
   const sessions = useMemo(
     () => generateWeek({ profile: result.profile, sportSessions: result.sport, ...(result.camp ? { camp: result.camp } : {}), logs: [], weekStart, planStartDate: start }),
     [result, weekStart, start],
   );
+  // Same seven days on both sides: Camp's FULL week (Mon–Sun) vs. the athlete's current week.
+  const reveal = useMemo(() => buildReveal({
+    prior: draft.priorLifting,
+    campWeek: generateWeek({ profile: result.profile, sportSessions: result.sport, ...(result.camp ? { camp: result.camp } : {}), logs: [], weekStart, planStartDate: weekStart }),
+    sportSessions: result.sport, sport: result.profile.sport, weekStart,
+  }), [draft.priorLifting, result, weekStart]);
+
+  // reveal_shown once per visit (the SQL view keeps each install's first only).
+  const shownSent = useRef(false);
+  useEffect(() => {
+    if (!ready || shownSent.current) return;
+    shownSent.current = true;
+    track('reveal_shown', revealShownProps(reveal));
+  }, [ready, reveal]);
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), reduced ? 300 : STAGGER * STEPS_COPY.length + 350);
     return () => clearTimeout(t);
-  }, [reduced]);
+  }, [reduced, STEPS_COPY.length]);
 
   const begin = async () => {
     setSaving(true);
@@ -76,7 +96,17 @@ export default function Building() {
         </View>
       ) : (
         <Animated.View entering={FadeIn.duration(240).easing(motion.easeOut)} style={{ gap: space.lg }}>
+          {reveal.case !== 'skipped' ? (
+            <RevealPanel reveal={reveal} sportSessions={result.sport} sport={result.profile.sport} reducedMotion={reduced}
+              onAdvance={(tapped) => track('reveal_interacted', { skippedToEnd: tapped })} />
+          ) : null}
           <StartChoice today={today} value={start} onChange={(s) => update({ startDate: s === today ? null : s })} />
+          {arc ? (
+            <View style={{ gap: space.sm }}>
+              <T variant="headline">Your road to {shortDate(result.camp!.eventDate)}</T>
+              <PhaseTimeline segments={arc.segments} today={today} markers={arc.markers} />
+            </View>
+          ) : null}
           <WeekView weekStart={weekStart} sessions={sessions} sport={result.sport} profile={result.profile} today={today} />
         </Animated.View>
       )}

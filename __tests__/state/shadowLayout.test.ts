@@ -1,0 +1,58 @@
+// Shadow timeline geometry: everything is in hours from Monday 00:00 (0–168), so a shadow can start
+// three-quarters of the way through a day. Pure → tested; the component only scales hours to pixels.
+import { computeShadows } from '../../src/engine/shadow';
+import { liftMarks, pairTracks, sportMarks, sportShadowState, WEEK_HOURS } from '../../src/ui/shadowLayout';
+import { sport, WEEK_START } from '../engine/fixtures';
+
+describe('marks', () => {
+  it('lifts sit at their assumed hour; lookback lifts (before Monday) are not drawn', () => {
+    const m = liftMarks([
+      { id: 'a', date: '2026-11-08', heavyLegs: true },
+      { id: 'b', date: '2026-11-11', heavyLegs: true },
+      { id: 'c', date: '2026-11-12', heavyLegs: false, timeOfDay: 'am' },
+    ], WEEK_START);
+    expect(m).toEqual([
+      { key: 'b', x: 2 * 24 + 18, heavy: true },
+      { key: 'c', x: 3 * 24 + 7, heavy: false },
+    ]);
+    expect(WEEK_HOURS).toBe(168);
+  });
+
+  it('sport sessions sit at 07:00 / 18:00 of their day', () => {
+    expect(sportMarks(sport([[3, 'hard', 'am'], [0, 'technical']]))).toEqual([
+      { key: 's1', x: 18, intensity: 'technical', weekday: 0 },
+      { key: 's0', x: 3 * 24 + 7, intensity: 'hard', weekday: 3 },
+    ]);
+  });
+});
+
+describe('pairing for the slide', () => {
+  it('heavy pairs with heavy and light with light, in day order; leftovers fade', () => {
+    const before = [{ key: 'p0', x: 18, heavy: true }, { key: 'p2', x: 66, heavy: true }, { key: 'p4', x: 114, heavy: false }];
+    const after = [{ key: 'c4', x: 114, heavy: false }, { key: 'c6', x: 162, heavy: true }];
+    expect(pairTracks(before, after)).toEqual([
+      { key: 'h0', from: 18, to: 162, heavy: true },
+      { key: 'h1', from: 66, to: null, heavy: true },
+      { key: 'l0', from: 114, to: 114, heavy: false },
+    ]);
+  });
+
+  it('a Camp-only block fades in', () => {
+    expect(pairTracks([], [{ key: 'c1', x: 42, heavy: true }])).toEqual([{ key: 'h0', from: null, to: 42, heavy: true }]);
+  });
+});
+
+describe('which sessions are dimmed', () => {
+  it('counted shadows dim; order-unknown same-day ones are flagged but not dimmed as hard as a counted one', () => {
+    const s = sport([[1, 'hard'], [2, 'hard'], [3, 'technical']]);
+    const a = computeShadows({
+      liftingSessions: [{ id: 'm', date: '2026-11-09', heavyLegs: true }, { id: 'w', date: '2026-11-11', heavyLegs: true }],
+      sportSessions: s, sport: 'boxing', fromDate: WEEK_START, days: 7,
+    });
+    expect(sportShadowState(a)).toEqual({ s0: 'severe', s1: 'warning' });
+  });
+
+  it('null analysis → nothing dimmed', () => {
+    expect(sportShadowState(null)).toEqual({});
+  });
+});

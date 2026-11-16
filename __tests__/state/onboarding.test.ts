@@ -2,7 +2,7 @@
 import * as repo from '../../src/db/repos';
 import { migrate } from '../../src/db/schema';
 import { draftToResult } from '../../src/state/draftToProfile';
-import { canContinue, INITIAL_DRAFT, parseDraft, previousStep, serializeDraft, STEPS, type Draft } from '../../src/state/onboardingDraft';
+import { canContinue, INITIAL_DRAFT, parseDraft, previousStep, progressFor, serializeDraft, STEPS, type Draft } from '../../src/state/onboardingDraft';
 import { memoryDb } from '../db/sqljs';
 
 const full: Draft = {
@@ -11,7 +11,16 @@ const full: Draft = {
 };
 
 describe('draft persistence', () => {
-  it('has exactly 9 screens', () => expect(STEPS).toHaveLength(9));
+  it('runs the 2.0 flow in order (D21)', () => expect(STEPS).toEqual([
+    'welcome', 'sport', 'why', 'schedule', 'insight', 'experience', 'goal', 'equipment', 'days', 'lifting', 'fight', 'source', 'reminders', 'colours', 'commit', 'account', 'building',
+  ]));
+
+  it('weighted progress: rises every step, front-loaded, ends full', () => {
+    const p = STEPS.map(progressFor);
+    p.slice(1).forEach((v, i) => expect(v).toBeGreaterThan(p[i]!));
+    expect(p[1]!).toBeGreaterThan(2 / STEPS.length);
+    expect(p[p.length - 1]).toBe(1);
+  });
 
   it('round-trips draft + step', () => {
     expect(parseDraft(serializeDraft({ draft: full, step: 'equipment' }))).toEqual({ draft: full, step: 'equipment' });
@@ -27,6 +36,8 @@ describe('draft persistence', () => {
   it('back from a resumed screen goes to the previous step', () => {
     expect(previousStep('goal')).toBe('experience');
     expect(previousStep('welcome')).toBeNull();
+    expect(previousStep('insight')).toBe('schedule');
+    expect(previousStep('building')).toBe('account');
   });
 });
 

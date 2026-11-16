@@ -2,7 +2,7 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { track } from '../src/analytics/track';
 import { addDays, daysBetween, type Camp } from '../src/engine';
 import { localToday, newId } from '../src/lib/ids';
@@ -13,7 +13,7 @@ import { Card, Segmented } from '../src/ui/controls';
 import { haptic } from '../src/ui/haptics';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, space } from '../src/ui/theme';
+import { color, GUTTER, space, themed } from '../src/ui/theme';
 
 const fromIso = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 
@@ -61,7 +61,7 @@ export default function CampEdit() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.xl, paddingBottom: space.xxxl, gap: space.lg },
-});
+}));

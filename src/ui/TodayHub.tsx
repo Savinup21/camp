@@ -2,7 +2,7 @@
 // the lift's day controls (Short on time? / Swap), the "Your plan" row and a one-time "How Camp works" card.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActionSheetIOS, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, View } from 'react-native';
 import { track } from '../analytics/track';
 import { getDb } from '../db/client';
 import { nowIso } from '../db/driver';
@@ -24,7 +24,7 @@ import { SPLITS, sportLabel } from './labels';
 import { Pressy } from './Pressy';
 import { safely } from './safely';
 import { T } from './Text';
-import { color, intensityColor, kindLabel, radius, space } from './theme';
+import { color, intensityColor, kindLabel, radius, space, themed } from './theme';
 
 // ---------- training today ----------
 export function TrainingToday({ date }: { date: string }) {
@@ -198,14 +198,14 @@ function Step({ icon, title, body }: { icon: Parameters<typeof Icon>[0]['name'];
 }
 
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dot: { width: 10, height: 10, borderRadius: 5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   plan: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border },
   step: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
-});
+}));
 
 // ---------- check-in (shared by Today and the check-in screen) ----------
 export function useCheckIn(date: string) {
@@ -218,7 +218,7 @@ export function useCheckIn(date: string) {
   const report = () => {
     const c = data.checkIns.find((x) => x.date === date);
     if (!c) return;
-    track('checkin_submitted', { readiness: readinessOf(c), pain: c.pain ? c.pain.severity : null });
+    track('checkin_submitted', { readiness: readinessOf(c), pain: c.pain ? c.pain.severity : null, hardLaterToday: !!c.hardSoon });
     const adjusted = planWeek(data, startOfWeek(date), mode, date)?.sessions.find((x) => x.date === date);
     (adjusted?.adjustedBy ?? [])
       .filter((r) => ['low_readiness', 'very_low_readiness', 'pain', 'sharp_pain', 'hard_training_soon', 'hard_sport_today', 'many_hard_days'].includes(r))

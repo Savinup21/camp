@@ -2,7 +2,7 @@
 // Burned calories are added to that day's nutrition budget.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ScrollView, Switch, TextInput, View } from 'react-native';
 import { track } from '../src/analytics/track';
 import { nowIso } from '../src/db/driver';
 import { localToday, newId } from '../src/lib/ids';
@@ -14,7 +14,7 @@ import { Card, Chip, Segmented, Stepper } from '../src/ui/controls';
 import { haptic } from '../src/ui/haptics';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, radius, space } from '../src/ui/theme';
+import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
 
 
 export default function CardioLog() {
@@ -114,7 +114,7 @@ export default function CardioLog() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.lg, paddingBottom: space.xxl, gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center' },
@@ -122,4 +122,4 @@ const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   input: { minHeight: 48, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised, color: color.text, fontSize: 17 },
   num: { width: 110, textAlign: 'right' },
-});
+}));

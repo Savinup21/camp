@@ -10,9 +10,6 @@ import {
 
 async function isPro(userId: string): Promise<boolean> {
   if (Deno.env.get('PHOTO_PRO_BYPASS') === 'true') return true;
-  const { data: pass } = await admin().from('fight_passes').select('expires_at').eq('user_id', userId)
-    .gt('expires_at', new Date().toISOString()).limit(1);
-  if (pass?.length) return true;
   const rc = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
     headers: { Authorization: `Bearer ${Deno.env.get('REVENUECAT_SECRET_KEY')}` }, signal: AbortSignal.timeout(8000),
   }).catch(() => null);

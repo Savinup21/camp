@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { HARD_WORD } from '../../src/engine/copy';
 import { newId } from '../../src/lib/ids';
@@ -10,7 +10,7 @@ import { OnboardingFrame } from '../../src/ui/OnboardingFrame';
 import { Pressy } from '../../src/ui/Pressy';
 import { ScheduleEditor } from '../../src/ui/ScheduleEditor';
 import { T } from '../../src/ui/Text';
-import { color, motion, radius, space } from '../../src/ui/theme';
+import { color, motion, radius, space, themed } from '../../src/ui/theme';
 
 export default function ScheduleStep() {
   const { draft, update } = useDraft();
@@ -20,7 +20,7 @@ export default function ScheduleStep() {
       title="Your training week"
       subtitle="Tap a day to add a session, then say how hard it usually is. Not sure? Leave it on Varies — your daily check-in covers it."
       cta={draft.sportSessions.length === 0 ? 'Skip for now' : 'Continue'}
-      onNext={() => router.push('/experience')}
+      onNext={() => router.push('/insight')}
     >
       <VariesHelp hard={HARD_WORD[draft.sport ?? 'other']} />
       <ScheduleEditor sessions={draft.sportSessions} onChange={(s) => update({ sportSessions: s })} newId={newId} sport={draft.sport} />
@@ -63,10 +63,10 @@ function VariesHelp({ hard }: { hard: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   box: { borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md },
   steps: { paddingHorizontal: space.md, paddingBottom: space.md, gap: space.md },
   step: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   num: { width: 22, height: 22, borderRadius: 11, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-});
+}));

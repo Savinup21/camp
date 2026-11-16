@@ -1,0 +1,38 @@
+# Shadow reveal (shadow brief §5): enter a prior lifting week → their week with its shadow → Camp's week → paywall.
+# Same athlete as _onboard_start (boxer, hard Tue + Thu evenings, 3 days). They lift Mon + Wed with heavy legs:
+# 18:00 Mon → Tue sparring and 18:00 Wed → Thu sparring are both 24h, so 2 of 2 hard sessions are shadowed and
+# Camp moves the leg day ("moved" case). Pinned by the unit test "Maestro fixture" in __tests__/state/reveal.test.ts.
+appId: ${APP_ID}
+---
+- runFlow: _onboard_start.yaml
+- assertVisible: "Do you lift already?"
+- tapOn: "Mon: no lifting. Tap to add"
+- tapOn: "Heavy legs on Mon"
+- tapOn: "Wed: no lifting. Tap to add"
+- tapOn: "Heavy legs on Wed"
+- assertVisible: "2 lifting days · 2 with heavy legs"
+- tapOn: "Continue"
+- runFlow: _onboard_finish.yaml
+# Beat one: their week, exact count. (Auto-advances after 2.5 s, so accept either count while it steps.)
+- extendedWaitUntil:
+    visible: "In [0-2] of your 2 hard sparring sessions, you arrive under a shadow."
+    timeout: 3000
+- runFlow:
+    when:
+      visible: "See Camp.s week"
+    commands:
+      - tapOn: "See Camp.s week"
+# Beat two: Camp's week, count down to 0, the honest reason line.
+- extendedWaitUntil:
+    visible: "Moved leg day to .*day so it clears sparring."
+    timeout: 4000
+- assertVisible: "In 0 of your 2 hard sparring sessions, you arrive under a shadow."
+- assertNotVisible: "You train hard most days.*"
+# Beat three: the paywall, unchanged.
+- tapOn: "Start training"
+- assertVisible: "Lifting that plans around your sparring."
+- tapOn: "Continue with the free week"
+- assertVisible: "Today"
+# The Week tab shows Camp's live shadow, free tier.
+- tapOn: "Week"
+- assertVisible: "Legs are 48 hours clear of your next hard sparring."

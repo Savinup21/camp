@@ -2,7 +2,7 @@
 // (one-tap re-log), meals, cardio (burn adds to the budget). The training-based range still explains the day.
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { track } from '../../analytics/track';
 import { nowIso } from '../../db/driver';
 import { addDays, say, weekdayOf, type DayLoad } from '../../engine';
@@ -22,7 +22,8 @@ import { openPaywall } from '../Locked';
 import { Pressy } from '../Pressy';
 import { safely } from '../safely';
 import { T } from '../Text';
-import { color, radius, space } from '../theme';
+import { color, radius, space, themed } from '../theme';
+import { sessionWord } from '../sportCopy';
 import { Ring } from './Ring';
 
 export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' };
@@ -121,7 +122,7 @@ function Nutrition() {
           <Pressy onPress={() => openPaywall('nutrition')} style={styles.upsell} accessibilityRole="button"
             accessibilityLabel="Pro: a daily budget sized to your training. See Pro">
             <Icon name="lock.fill" size={14} color={color.accent} />
-            <T variant="footnote" style={{ flex: 1 }}>Pro sizes a daily budget to your training — more fuel on hard sparring days.</T>
+            <T variant="footnote" style={{ flex: 1 }}>Pro sizes a daily budget to your training — more fuel on hard {sessionWord(data.profile?.sport)} days.</T>
             <T variant="footnote" color={color.accent} style={{ fontWeight: '600' }}>See Pro</T>
           </Pressy>
         ) : !data.profile?.bodyweightKg ? (
@@ -257,7 +258,7 @@ function Row({ title, detail, onRemove }: { title: string; detail: string; onRem
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   nav: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   navBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   ringRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
@@ -271,4 +272,4 @@ const styles = StyleSheet.create({
   trash: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   undo: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   upsell: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised, minHeight: 48 },
-});
+}));

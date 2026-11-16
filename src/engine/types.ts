@@ -64,6 +64,15 @@ export interface WeekOverride {
   sessions?: SportSession[];
 }
 
+/**
+ * One day of the lifting the athlete does BEFORE Camp (onboarding "Do you lift already?").
+ * DIAGNOSTIC ONLY: it feeds the shadow comparison and is never an input to generatePlan.
+ */
+export interface PriorLiftingDay {
+  day: Weekday;
+  heavyLegs: boolean;
+}
+
 /** Fight-camp mode. */
 export interface Camp {
   id: string;
@@ -154,6 +163,9 @@ export type ReasonCode =
   | 'fuel_rest' | 'fuel_light' | 'fuel_moderate' | 'fuel_hard'
   // the athlete's own call for the day
   | 'chosen_today'
+  // shadow timeline: heavy legs casting fatigue forward onto fight training (shadow.ts)
+  | 'shadow_severe' | 'shadow_moderate' | 'shadow_same_day' | 'shadow_clear' | 'shadow_moved' | 'shadow_removed'
+  | 'shadow_none_possible' | 'shadow_none_possible_week'
   // pre-v1 snapshots: the original sentence, kept verbatim
   | 'legacy_text';
 

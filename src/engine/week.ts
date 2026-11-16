@@ -95,7 +95,8 @@ function buildWeek(input: PlanInput, weekStart: string, blockedHeavy: Weekday[])
   const openDays = [0, 1, 2, 3, 4, 5, 6].filter((d) => { const date = addDays(weekStart, d); return date >= input.fromDate && date >= start; });
   const schedule = applyOverrides(input.recurringSchedule, input.weekOverrides, weekStart);
   // Real neighbours across the week boundary (Sunday → next Monday), including their one-week changes.
-  const nextMonday = dayIntensity(applyOverrides(input.recurringSchedule, input.weekOverrides, addDays(weekStart, 7)), 0);
+  const nextWeek = applyOverrides(input.recurringSchedule, input.weekOverrides, addDays(weekStart, 7));
+  const nextMonday = dayIntensity(nextWeek, 0);
   const prevSunday = dayIntensity(applyOverrides(input.recurringSchedule, input.weekOverrides, addDays(weekStart, -7)), 6);
   const phase = campStatus(input.camp, weekStart, opts).phase;
   const seen: Partial<Record<string, number>> = {};
@@ -103,7 +104,7 @@ function buildWeek(input: PlanInput, weekStart: string, blockedHeavy: Weekday[])
   const choices = (input.dayChoices ?? []).filter((c) => startOfWeek(c.date) === weekStart && openDays.includes(weekdayOf(c.date)));
   const chosen = choices.filter((c) => c.kind && !fixed.some((f) => f.weekday === weekdayOf(c.date)));
   const placed = placeSessions(schedule, profile, phase, {
-    fixed: [...fixed, ...chosen.map((c) => ({ weekday: weekdayOf(c.date), slot: { kind: c.kind! } }))], openDays, blockedHeavy, nextMonday, prevSunday,
+    fixed: [...fixed, ...chosen.map((c) => ({ weekday: weekdayOf(c.date), slot: { kind: c.kind! } }))], openDays, blockedHeavy, nextMonday, prevSunday, nextWeek,
   });
   const extra: Placement[] = chosen.map((c) => ({
     weekday: weekdayOf(c.date), kind: c.kind!, why: reason('chosen_today', { what: CHOICE_WORD[c.kind!] }), notes: [], conflict: false, lightened: false,

@@ -1,5 +1,5 @@
 import { addDays, getExercise, type CheckIn } from '../../src/engine';
-import { futurePlan, isFreeWeek, planWeek, readinessOf, type PlanData } from '../../src/state/planCore';
+import { effectiveMode, futurePlan, isFreeWeek, planWeek, readinessOf, type PlanData } from '../../src/state/planCore';
 import { BOXER, BOXER_SPORT, camp, WEEK_START } from '../engine/fixtures';
 
 const base: PlanData = {
@@ -46,29 +46,45 @@ describe('planWeek with check-ins', () => {
     expect(other).toEqual(plain.sessions.find((x) => x.id === other.id));
   });
 
-  it('free tier: amber is not adjusted, but pain and red always are', () => {
-    const amber = check({ hardSportLast24h: true });
+  // After the free week (plan started a week earlier), free keeps the safety adjustments only.
+  const week2: PlanData = { ...base, profile: { ...BOXER, planStartDate: addDays(WEEK_START, -7) } };
+  const plain2 = planWeek(week2, WEEK_START)!;
+  const lift2 = plain2.sessions.find((s) => s.date === strength.date) ?? plain2.sessions.find((s) => s.kind === 'full_body')!;
+  const check2 = (over: Partial<CheckIn>): CheckIn => ({ ...check(over), date: lift2.date });
+
+  it('free tier after week 1: amber is not adjusted, but pain and red always are', () => {
+    const amber = check2({ hardSportLast24h: true });
     expect(readinessOf(amber)).toBe('amber');
-    expect(planWeek({ ...base, checkIns: [amber] }, WEEK_START, 'safety')!.sessions).toEqual(plain.sessions);
-    expect(planWeek({ ...base, checkIns: [amber] }, WEEK_START, 'full')!.sessions).not.toEqual(plain.sessions);
+    expect(planWeek({ ...week2, checkIns: [amber] }, WEEK_START, 'safety')!.sessions).toEqual(plain2.sessions);
+    expect(planWeek({ ...week2, checkIns: [amber] }, WEEK_START, 'full')!.sessions).not.toEqual(plain2.sessions);
 
-    const red = check({ hardSportLast24h: true, soreness: 5 });
-    expect(planWeek({ ...base, checkIns: [red] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === strength.id)!.kind).toBe('recovery');
+    const red = check2({ hardSportLast24h: true, soreness: 5 });
+    expect(planWeek({ ...week2, checkIns: [red] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === lift2.id)!.kind).toBe('recovery');
 
-    const sharp = check({ pain: { region: 'knee', severity: 'sharp' } });
-    const s = planWeek({ ...base, checkIns: [sharp] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === strength.id)!;
+    const sharp = check2({ pain: { region: 'knee', severity: 'sharp' } });
+    const s = planWeek({ ...week2, checkIns: [sharp] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === lift2.id)!;
     expect(s.adjustedBy).toContain('sharp_pain');
   });
 
-  it('free tier still protects fight training (lifting first / after hard)', () => {
-    const before = check({ training: 'before' });
-    const s = planWeek({ ...base, checkIns: [before] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === strength.id)!;
+  it('free tier after week 1 still protects fight training (lifting first / after hard)', () => {
+    const before = check2({ training: 'before' });
+    const s = planWeek({ ...week2, checkIns: [before] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === lift2.id)!;
     expect(s.adjustedBy).toContain('lift_before_training');
     // amber + lifting first on free: protection yes, amber fine-tuning no
-    const amberBefore = check({ training: 'before', soreness: 5 });
-    const f = planWeek({ ...base, checkIns: [amberBefore] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === strength.id)!;
+    const amberBefore = check2({ training: 'before', soreness: 5 });
+    const f = planWeek({ ...week2, checkIns: [amberBefore] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === lift2.id)!;
     expect(f.adjustedBy).toContain('lift_before_training');
     expect(f.adjustedBy).not.toContain('low_readiness');
+  });
+
+  it('free week shows every adjustment, amber included (spec §4)', () => {
+    const amber = check({ hardSportLast24h: true });
+    const free = planWeek({ ...base, checkIns: [amber] }, WEEK_START, 'safety')!;
+    expect(free.sessions).toEqual(planWeek({ ...base, checkIns: [amber] }, WEEK_START, 'full')!.sessions);
+    expect(free.sessions).not.toEqual(plain.sessions);
+    expect(effectiveMode('safety', base.profile!, WEEK_START)).toBe('full');
+    expect(effectiveMode('safety', base.profile!, addDays(WEEK_START, 7))).toBe('safety');
+    expect(effectiveMode('full', base.profile!, addDays(WEEK_START, 7))).toBe('full');
   });
 
   it('first plan week is free, later weeks are not', () => {

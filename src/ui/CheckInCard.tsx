@@ -15,6 +15,7 @@ import { Icon } from './Icon';
 import { Pressy } from './Pressy';
 import { T } from './Text';
 import { color, motion, space } from './theme';
+import { recentQuestion, soonQuestion, soonSummary } from './sportCopy';
 
 const REGIONS: BodyRegion[] = ['neck', 'shoulder', 'elbow', 'wrist_hand', 'lower_back', 'hip', 'knee', 'ankle', 'other'];
 const SCALE = [1, 2, 3, 4, 5] as const;
@@ -76,7 +77,7 @@ export function CheckInCard({ date, checkIn, sport, hardRecent, hardSoon, recent
 
   if (checkIn && ((!editing && !fullScreen) || locked)) {
     const r = READINESS_COPY[readinessOf(checkIn)];
-    const t = [checkIn.hardSportLast24h ? `Hard ${HARD_WORD[sport]} recently` : null, checkIn.hardSoon ? 'Hard training soon' : null].filter(Boolean).join(' · ');
+    const t = [checkIn.hardSportLast24h ? `Hard ${HARD_WORD[sport]} recently` : null, checkIn.hardSoon ? soonSummary(sport) : null].filter(Boolean).join(' · ');
     const extra = [t || null, checkIn.pain ? `${cap(REGION_NAME[checkIn.pain.region])} · ${checkIn.pain.severity}` : null].filter(Boolean).join(' · ');
     return (
       <Animated.View layout={layout}>
@@ -102,11 +103,11 @@ export function CheckInCard({ date, checkIn, sport, hardRecent, hardSoon, recent
           <T variant="caption" color={color.textFaint}>10 sec</T>
         </View>
 
-        <Question label={`Hard training in the last 24 hours? (${cap(HARD_WORD[sport])} counts)`}>
+        <Question label={recentQuestion(sport)}>
           <Segmented options={YES_NO} value={yn(st.recent)} onChange={(v) => set({ recent: v === 'yes' })} size="lg" />
           {recentBecause && !checkIn ? <T variant="caption" color={color.textFaint}>{recentBecause}</T> : null}
         </Question>
-        <Question label="Hard training later today or tomorrow?">
+        <Question label={soonQuestion(sport)}>
           <Segmented options={YES_NO} value={yn(st.soon)} onChange={(v) => set({ soon: v === 'yes' })} size="lg" />
           {soonBecause && !checkIn ? <T variant="caption" color={color.textFaint}>{soonBecause}</T> : null}
         </Question>

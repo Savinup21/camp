@@ -3,7 +3,8 @@ import identity from './app-identity.json';
 
 /** Single source: src/app-identity.json (also read by app.config.ts). */
 export const APP_NAME: string = identity.name;
-export const APP_PROMISE = 'Your lifting knows what you did in the ring.';
+/** Sport-neutral promise (B5). Per-sport version: welcomePromise(sport) in src/ui/sportCopy.ts. */
+export const APP_PROMISE = 'Plans your lifting around your fight training.';
 
 export const FEATURES = {
   /**
@@ -16,10 +17,17 @@ export const FEATURES = {
 export const PRODUCTS = {
   monthly: 'camp_monthly',
   yearly: 'camp_yearly',
-  fightPass: 'camp_fight_pass_12w',
 } as const;
 export const ENTITLEMENT_PRO = 'pro';
-export const FIGHT_PASS_WEEKS = 12;
+
+/** A4: founding (pay-up-front) yearly price runs through this date, America/New_York. The 7-day trial returns the day after. */
+export const LAUNCH_OFFER_END = '2027-01-07';
+
+/**
+ * FALLBACK COPY ONLY — marketing text when the store can't be reached. Real prices come only from RevenueCat
+ * offerings; the paywall never shows these as a price to buy at. Keep in step with App Store Connect.
+ */
+export const FALLBACK_PRICE_COPY = { monthly: '$4.99/month', yearly: '$29.99/year' } as const;
 
 export const LINKS = {
   privacy: 'https://savinup21.github.io/camp-legal/privacy.html',

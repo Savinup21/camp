@@ -1,0 +1,14 @@
+# Colour palettes (D30): Settings → Colours switches the whole app at once and keeps the choice after a relaunch.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Settings"
+- assertVisible: "Colours"
+- tapOn: "Blue corner"
+- assertVisible: "Blue corner"          # current palette name under the swatches
+- assertVisible: "Settings"             # stays on Settings after the switch
+- stopApp
+- launchApp
+- tapOn: "Settings"
+- assertVisible: "Blue corner"
+- tapOn: "Corner orange"

@@ -12,7 +12,8 @@ import { checkInFor, planWeek, type AdjustMode, type WeekPlan } from './planCore
 
 export { isFreeWeek, planWeek, type WeekPlan } from './planCore';
 
-/** Pro gets every check-in adjustment; free keeps the safety ones (pain, red days). */
+/** Pro gets every check-in adjustment; free keeps the safety ones (pain, red days) — except in the free week,
+ *  where planWeek upgrades to 'full' (effectiveMode). */
 export function useAdjustMode(): AdjustMode {
   return usePro().pro ? 'full' : 'safety';
 }

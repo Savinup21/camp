@@ -2,7 +2,7 @@
 // one tap sets the intensity. "+" adds another session that day. Multiple sessions per day allowed.
 // Motion: editor fades in (180ms ease-out), rows reflow — prevents a jarring jump. Occasional use.
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import type { Intensity, Sport, SportSession, Weekday } from '../engine/types';
 import { Button } from './Button';
@@ -12,7 +12,7 @@ import { Icon } from './Icon';
 import { DAY_SHORT, sportLabel } from './labels';
 import { Pressy } from './Pressy';
 import { T } from './Text';
-import { color, intensityColor, intensityLabel, motion, radius, space } from './theme';
+import { color, intensityColor, intensityLabel, motion, radius, space, themed, onTint } from './theme';
 
 const INTENSITIES: Intensity[] = ['technical', 'moderate', 'hard', 'varies'];
 const layout = LinearTransition.duration(200).easing(motion.easeOut);
@@ -66,7 +66,7 @@ export function ScheduleEditor({ sessions, onChange, newId, sport }: Props) {
                   <Pressy key={s.id} onPress={() => { haptic.select(); setSelected(s.id === selected ? null : s.id); }}
                     accessibilityLabel={`${sportLabel(s)}. Tap to edit`}
                     style={[styles.pill, { borderColor: intensityColor[s.intensity] }, s.id === selected ? { backgroundColor: intensityColor[s.intensity] } : null]}>
-                    <T variant="footnote" color={s.id === selected ? color.onAccent : color.text} style={{ fontWeight: '600' }}>{sportLabel(s)}</T>
+                    <T variant="footnote" color={s.id === selected ? onTint(intensityColor[s.intensity]) : color.text} style={{ fontWeight: '600' }}>{sportLabel(s)}</T>
                   </Pressy>
                 ))}
               </View>
@@ -102,7 +102,7 @@ export function ScheduleEditor({ sessions, onChange, newId, sport }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   row: { backgroundColor: color.surface, borderRadius: radius.md, borderWidth: 1, borderColor: color.border, overflow: 'hidden' },
   rowOpen: { borderColor: color.borderStrong },
   rowHead: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg, paddingRight: space.sm, gap: space.md },
@@ -112,4 +112,4 @@ const styles = StyleSheet.create({
   add: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceRaised },
   editor: { paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm },
   editorRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-});
+}));

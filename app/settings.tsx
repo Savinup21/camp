@@ -1,16 +1,20 @@
 // Settings (§3.7): account + backup, Pro, every profile field, usual week, links, delete.
-import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Alert, Linking, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Alert, Linking, TextInput, View } from 'react-native';
 import { track } from '../src/analytics/track';
 import { useAuth } from '../src/auth/AuthProvider';
 import { APP_NAME, DISCLAIMER, FEATURES, LINKS } from '../src/config';
 import { getDb } from '../src/db/client';
-import { BODYWEIGHT_KG, type Equipment } from '../src/engine';
+import { localToday } from '../src/lib/ids';
+import { kvDelete } from '../src/db/repos';
+import { sendFeedback } from '../src/lib/feedback';
+import { REMINDER_TIMES, timeLabel } from '../src/lib/reminderPlan';
+import { getReminderTime, requestReminderPermission, setReminderTime } from '../src/lib/reminders';
+import { addDays, BODYWEIGHT_KG, startOfWeek, type Equipment } from '../src/engine';
 import { fromKg, toKg } from '../src/nutrition/day';
-import { restore } from '../src/purchases';
+import { presentCodeSheet, restore } from '../src/purchases';
 import { describePlan } from '../src/purchases/entitlement';
 import { usePro } from '../src/purchases/ProProvider';
 import { useApp } from '../src/state/AppData';
@@ -19,16 +23,44 @@ import { syncNow } from '../src/sync/runner';
 import { describeSync, type SyncStatus } from '../src/sync/status';
 import { Button } from '../src/ui/Button';
 import { Card, Chip, Pill, Segmented } from '../src/ui/controls';
-import { haptic } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
 import { AGE_BANDS, EQUIPMENT, EXPERIENCE, FULL_GYM, GOALS, shortDate, SPLITS, SPORTS } from '../src/ui/labels';
 import { openPaywall } from '../src/ui/Locked';
 import { Pressy } from '../src/ui/Pressy';
 import { safely } from '../src/ui/safely';
+import { PalettePicker } from '../src/ui/PalettePicker';
 import { Screen } from '../src/ui/Screen';
+import { SignInButtons } from '../src/ui/SignInButtons';
 import { T } from '../src/ui/Text';
-import { color, radius, space } from '../src/ui/theme';
+import { color, radius, space, themed } from '../src/ui/theme';
 import { REBUILD_NOTE } from '../src/ui/labels';
+
+function Reminders() {
+  const [time, setTime] = useState<string | null | undefined>(undefined);
+  useEffect(() => { void getReminderTime().then(setTime); }, []);
+  if (time === undefined) return null;
+  const change = async (t: string) => {
+    if (t === 'off') { await setReminderTime(null); setTime(null); return; }
+    const ok = await requestReminderPermission();
+    track('reminder_permission', { granted: ok });
+    if (!ok) {
+      Alert.alert('Notifications are off', 'Turn on notifications for Camp in iPhone Settings to get reminders.', [
+        { text: 'Not now', style: 'cancel' }, { text: 'Open Settings', onPress: () => { void Linking.openSettings(); } },
+      ]);
+      return;
+    }
+    await setReminderTime(t);
+    setTime(t);
+  };
+  return (
+    <>
+      <T variant="footnote" color={color.textMuted}>One nudge on days you lift. Nothing on rest days.</T>
+      <Segmented
+        options={[{ value: 'off', label: 'Off' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: timeLabel(t) }))]}
+        value={time ?? 'off'} onChange={(v) => { void change(v); }} />
+    </>
+  );
+}
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
@@ -109,10 +141,6 @@ export default function Settings() {
   const hasEq = (e: Equipment) => p.equipment.includes(e);
   const syncLine = sync ? describeSync(sync, !!auth.userId) : null;
 
-  const signIn = async () => {
-    const r = await auth.signIn();
-    if (r.ok) { haptic.success(); await readSync(); } else if (r.error) Alert.alert('Sign-in didn’t work', r.error);
-  };
   const backUpNow = async () => {
     setBackingUp(true);
     await syncNow();
@@ -139,11 +167,15 @@ export default function Settings() {
         </View>
       ) : null}
 
+      <Section title="Colours">
+        <PalettePicker where="settings" compact />
+      </Section>
+
       <Section title="Account and backup">
         {auth.userId ? (
           <>
             <View style={{ gap: 2 }}>
-              <T variant="callout">Signed in with Apple</T>
+              <T variant="callout">Signed in with {auth.provider === 'google' ? 'Google' : 'Apple'}</T>
               {auth.email ? <T variant="footnote" color={color.textMuted} selectable>{auth.email}</T> : null}
             </View>
             {syncLine ? (
@@ -156,14 +188,9 @@ export default function Settings() {
           </>
         ) : auth.available ? (
           <>
-            <T variant="callout" color={color.textMuted}>Not backed up. Sign in to keep your training if you change phones or reinstall. Needed for the Fight Pass.</T>
-            <AppleAuthentication.AppleAuthenticationButton
-              buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-              cornerRadius={radius.md}
-              style={styles.apple}
-              onPress={signIn}
-            />
+            <T variant="callout" color={color.textMuted}>Not backed up. Sign in to keep your training if you change phones or reinstall.</T>
+            <SignInButtons onSignedIn={() => { void readSync(); }} />
+            <T variant="footnote" color={color.textFaint}>Use the same one every time — Apple and Google sign-ins are separate accounts.</T>
           </>
         ) : (
           <T variant="callout" color={color.textMuted}>Backup isn’t set up in this build. Everything stays on this phone.</T>
@@ -176,11 +203,9 @@ export default function Settings() {
             <T variant="callout" style={{ flex: 1 }}>{describePlan(pro, fmtDate)}</T>
             {pro.pro ? <Pill label="Pro" tint={color.accent} /> : null}
           </View>
-          {pro.plan !== 'fight_pass' && pro.fightPassDaysLeft !== null ? (
-            <T variant="footnote" color={color.textMuted}>Fight Pass: {pro.fightPassDaysLeft} days left.</T>
-          ) : null}
         </View>
         {!pro.pro ? <Button label="See Pro" size="md" onPress={() => openPaywall('settings')} /> : null}
+        <Button label="Have a code?" kind="ghost" size="md" onPress={() => { void presentCodeSheet().then((ok) => { if (!ok) Alert.alert('Codes aren’t available right now', 'Try again in a moment.'); }); }} />
         <View style={{ gap: space.sm }}>
           <Button label="Restore purchases" kind="secondary" size="md" onPress={doRestore} />
           <Button label="Manage subscription" kind="secondary" size="md" onPress={() => Linking.openURL(LINKS.manageSubscriptions)} />
@@ -227,6 +252,10 @@ export default function Settings() {
         </Field>
       </Section>
 
+      <Section title="Reminders">
+        <Reminders />
+      </Section>
+
       <Section title="Your weekly training days">
         <T variant="footnote" color={color.textMuted}>
           {data.sport.length === 0 ? 'No training days set.' : `${data.sport.length} session${data.sport.length === 1 ? '' : 's'} a week.`} For one week only, use the Week tab.
@@ -239,20 +268,38 @@ export default function Settings() {
         <View style={{ gap: 0 }}>
           <LinkRow icon="hand.raised" label="Privacy policy" onPress={() => WebBrowser.openBrowserAsync(LINKS.privacy)} />
           <LinkRow icon="doc.text" label="Terms" onPress={() => WebBrowser.openBrowserAsync(LINKS.terms)} />
+          <LinkRow icon="bubble.left" label="Send feedback" onPress={() => { void sendFeedback(pro.pro); }} />
           <LinkRow icon="envelope" label="Email support" onPress={() => Linking.openURL(LINKS.support)} />
         </View>
       </Section>
 
       <Button label="Delete account and data" kind="danger" size="md" onPress={() => router.push('/delete-account')} />
+      {__DEV__ ? (
+        <Button label="Show weekly recap (dev)" kind="ghost" size="md" onPress={() => Alert.alert('Show the weekly recap?', 'Moves your plan start back one week so Today shows last week’s recap. Your plan rebuilds and week 1 no longer counts as free. Dev builds only.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Show it', onPress: () => { void (async () => {
+            const db = await getDb();
+            await kvDelete(db, 'recap_dismissed_week');
+            await kvDelete(db, 'recap_viewed_week');
+            await patch({ planStartDate: addDays(startOfWeek(localToday()), -7) });
+            router.navigate('/today');
+          })(); } },
+        ])} />
+      ) : null}
+      {__DEV__ ? (
+        <Button label="Restart onboarding (dev)" kind="ghost" size="md" onPress={() => Alert.alert('Restart onboarding?', 'Signs out and erases everything on this phone. Dev builds only.', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Restart', style: 'destructive', onPress: () => { void (async () => { if (auth.userId) await auth.signOut(); await actions.deleteLocalData(); })(); } },
+        ])} />
+      ) : null}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  apple: { height: 50, width: '100%' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'flex-start', paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: radius.pill, borderWidth: 1, borderColor: color.warning },
   weight: { minWidth: 110, minHeight: 48, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised, color: color.text, fontSize: 17 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
-});
+}));

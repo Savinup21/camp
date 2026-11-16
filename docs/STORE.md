@@ -9,17 +9,20 @@
 
 ## Text fields (paste into App Store Connect)
 
-**Subtitle (≤ 30):** `Lifting around your fight week` (30)
+**Subtitle (≤ 30):** `Lifting around your sparring` (28)
 
 **Promotional text (≤ 170):**
-> Your lifting knows what you did in the ring. Heavy days land away from hard sparring, and a 10-second check-in adjusts today.
+> Camp plans your lifting around your sparring. Heavy days land away from hard sessions, and a 10-second check-in adjusts today. No weight-cut advice.
 
 **Keywords (≤ 100):**
 `boxing,mma,bjj,muay thai,wrestling,kickboxing,sparring,strength,workout,planner,gym,macros,fighter`
 
 **Description:**
 ```
-Camp plans your strength training around your fight training.
+Camp plans your lifting around your sparring — and your rolling, wrestling and pad work.
+
+BUILT TO KEEP YOU SAFE
+No weight-cut advice, ever. Safety limits change with age (13–15, 16–17, 18+). Sharp pain means mobility only.
 
 PLANNED AROUND YOUR WEEK
 Tell Camp when you train and how hard. Heavy lifting lands away from hard sparring, and the plan re-plans when your week changes.
@@ -37,7 +40,7 @@ LOG
 One-handed logging with big buttons, rest timer, swaps and undo. Every set saves the moment you log it. Add sessions you did off-plan, edit past sessions, see your best lifts.
 
 Free: your first week, check-ins, the logger, training log, food logging and your history.
-Pro (subscription or 12-week Fight Pass): your plan every week, fight-camp mode, the fuel budget and goals, photo food estimates, progress charts.
+Pro (monthly or yearly subscription): your plan every week, fight-camp mode, the fuel budget and goals, photo food estimates, progress charts.
 
 General fitness guidance, not medical advice. Stop and see a professional if you're injured.
 ```
@@ -50,10 +53,9 @@ General fitness guidance, not medical advice. Stop and see a professional if you
 ```
 Thanks for reviewing Camp.
 
-• No account is needed. All core features work signed out. Sign in with Apple is optional (it backs up data) and is the only sign-in method.
+• No account is needed. All core features work signed out. Signing in is optional (it backs up data): Sign in with Apple, or Continue with Google — Apple is always offered alongside Google.
 • To see Pro features during review, use the sandbox purchase on the paywall (yearly has a 7-day free trial), or restore purchases.
-• The Fight Pass is a non-renewing 12-week purchase. It asks for Sign in with Apple first so the pass can be restored on another device.
-• Account deletion: Settings → Delete account and data (type DELETE). It deletes all server data and revokes the Sign in with Apple token.
+• Account deletion: Settings → Delete account and data (type DELETE). It deletes all server data, revokes the Sign in with Apple token and Camp's Google access.
 • Photo food estimate: on first use the app asks for explicit permission before a meal photo is sent to OpenAI (through our server) for an estimate. The photo isn't stored, and every estimate is editable before it's logged.
 • Age: the app is for ages 13+ and stops onboarding for under-13s. Nutrition goals can't drive larger deficits in the 3 weeks before a fight. The app never gives weight-cut, dehydration or weigh-in advice and shows "talk to your coach" guidance.
 • No HealthKit, no push notifications, no ads, no tracking.
@@ -85,3 +87,19 @@ Rules for the shots: real UI only, short captions in the coach voice, no medical
 - [ ] App Store Connect privacy label filled from `docs/PRIVACY_LABEL.md`.
 - [ ] In-app purchases attached to the version, with review screenshots of the paywall.
 - [ ] Production build made with `eas build --profile production`; the release guard must pass.
+
+## Screenshots (captions)
+1. **"Plans your lifting around your sparring."** — Week view: heavy day placed away from the hard sessions.
+2. **A real reason line** — Today with the session card showing e.g. "Hard sparring tomorrow — heavy legs swapped out so you're fresh for it."
+3. "A 10-second check-in adjusts today."
+4. "Fight camp: strength → power → taper to your date."
+5. "Fuel sized to your training."
+
+## Custom product pages (per sport)
+| Page | Subtitle | First caption |
+|---|---|---|
+| Boxing / Muay Thai / Kickboxing / MMA | Lifting around your sparring | Plans your lifting around your sparring. |
+| BJJ | Lifting around your rolling | Plans your lifting around your rolling. |
+| Wrestling | Lifting around your wrestling | Plans your lifting around your wrestling. |
+
+Trust points on every page: no weight-cut advice; safety limits by age; sharp pain → mobility only.

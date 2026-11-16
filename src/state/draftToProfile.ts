@@ -23,5 +23,7 @@ export function draftToResult(d: Draft, today = localToday()): OnboardingResult 
   const camp: Camp | null = d.eventDate
     ? { id: newId(), eventDate: d.eventDate, eventType: d.eventType, createdAt: today, active: true }
     : null;
-  return { profile, sport: d.sportSessions, camp };
+  // Prior lifting rides alongside the profile, never inside it: the planner must not be able to see it.
+  const priorLifting = d.priorLifting && d.priorLifting.length > 0 ? d.priorLifting : null;
+  return { profile, sport: d.sportSessions, camp, priorLifting };
 }

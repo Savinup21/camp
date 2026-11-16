@@ -1,6 +1,17 @@
 // Coach-voice copy used by the engine's reason strings — DATA ONLY.
 import type { BodyRegion, Phase, Sport } from './types';
 
+/** The everyday word for the athlete's hard session: "your {session}". Sport words live here and nowhere else. */
+export const SESSION_WORD: Record<Sport, string> = {
+  boxing: 'sparring',
+  kickboxing: 'sparring',
+  muay_thai: 'sparring',
+  mma: 'sparring',
+  bjj: 'rolling',
+  wrestling: 'wrestling',
+  other: 'training',
+};
+
 /** What "hard" means in each sport. */
 export const HARD_WORD: Record<Sport, string> = {
   boxing: 'sparring',

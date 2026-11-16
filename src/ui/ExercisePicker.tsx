@@ -1,14 +1,14 @@
 // Pick an exercise from the catalogue (athlete's equipment + age band). Used by "Log a workout", the Logger's
 // "Add exercise" and session editing (D14). Native page sheet — free motion and swipe-to-dismiss.
 import { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Modal, ScrollView, TextInput, View } from 'react-native';
 import { findExercises, type Profile } from '../engine';
 import { Button } from './Button';
 import { haptic } from './haptics';
 import { Icon } from './Icon';
 import { Pressy } from './Pressy';
 import { T } from './Text';
-import { color, GUTTER, radius, space } from './theme';
+import { color, GUTTER, radius, space, themed } from './theme';
 
 export function ExercisePicker({ visible, profile, exclude = [], onPick, onClose }: {
   visible: boolean; profile: Profile; exclude?: string[]; onPick: (id: string) => void; onClose: () => void;
@@ -42,10 +42,10 @@ export function ExercisePicker({ visible, profile, exclude = [], onPick, onClose
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg, paddingHorizontal: GUTTER, paddingTop: space.xl, gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised },
   input: { flex: 1, color: color.text, fontSize: 17, minHeight: 44 },
   row: { flexDirection: 'row', alignItems: 'center', padding: space.lg, borderRadius: radius.md, backgroundColor: color.surface },
-});
+}));

@@ -1,34 +1,17 @@
-# Shared sub-flow: fresh install → finish onboarding → dismiss the one-time paywall → Today.
-# Boxer, hard sparring Tue/Thu, 3 lifting days, no fight booked.
+# Shared sub-flow: fresh install → finish onboarding 2.0 (D21, D22, D30) → dismiss the one-time paywall → Today.
+# Boxer, hard sparring Tue/Thu, 3 lifting days, no fight booked, no reminders, default colours, no sign-in.
 appId: ${APP_ID}
 ---
-- launchApp:
-    clearState: true
-- assertVisible: "Your lifting knows what you did in the ring."
-- assertVisible: "General fitness guidance, not medical advice.*"
-- tapOn: "Get started"
-- tapOn: "Boxing"
-- tapOn: "Continue"
-# Training grid: one tap adds a session (Varies, PM), one tap sets intensity.
-- tapOn: "Tue: rest. Tap to add a session"
-- tapOn: "Hard"
-- tapOn: "Thu: rest. Tap to add a session"
-- tapOn: "Hard"
-- tapOn: "Continue"
-- tapOn: "Some experience"
-- tapOn: "18+"
-- tapOn: "Continue"
-- tapOn: "Continue"          # goal + split (recommended)
-- tapOn: "Full gym"
-- tapOn: "Continue"
-- tapOn: "3"
-- tapOn: "Continue"
-- tapOn: "No fight booked"
-- tapOn: "Build my week"
-- extendedWaitUntil:
-    visible: "Your week"
-    timeout: 5000
+- runFlow: _onboard_start.yaml
+# Prior lifting (shadow reveal input) is skippable: "I don't lift yet" advances at once.
+- assertVisible: "Do you lift already?"
+- tapOn: "I don.t lift yet"
+- runFlow: _onboard_finish.yaml
+# No prior schedule → no reveal, just the week.
+- assertNotVisible: "In [0-9]+ of your .* you arrive under a shadow."
 - tapOn: "Start training"
-- assertVisible: "Your plan keeps going"   # one-time paywall
-- tapOn: "Not now"
+# One-time paywall, opened from onboarding.
+- assertVisible: "Lifting that plans around your sparring."
+- assertVisible: "Pain and red-day changes stay free, always."
+- tapOn: "Continue with the free week"
 - assertVisible: "Today"

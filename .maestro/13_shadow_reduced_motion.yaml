@@ -1,0 +1,29 @@
+# Shadow reveal with Reduce Motion ON: both states with a cut, no slide, count jumps — and nothing gets stuck.
+# Maestro cannot toggle Reduce Motion. Before running this flow, on the booted iOS simulator:
+#   xcrun simctl spawn booted defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+# (set it back to false afterwards). With Reduce Motion OFF this flow still passes — it checks the path, not the cut.
+appId: ${APP_ID}
+---
+- runFlow: _onboard_start.yaml
+- tapOn: "Mon: no lifting. Tap to add"
+- tapOn: "Heavy legs on Mon"
+- tapOn: "Wed: no lifting. Tap to add"
+- tapOn: "Heavy legs on Wed"
+- tapOn: "Continue"
+- runFlow: _onboard_finish.yaml
+- extendedWaitUntil:
+    visible: "In 2 of your 2 hard sparring sessions, you arrive under a shadow.|See Camp.s week"
+    timeout: 3000
+- runFlow:
+    when:
+      visible: "See Camp.s week"
+    commands:
+      - tapOn: "See Camp.s week"
+# Reduced motion: the count is cut straight to 0 and the reason line has no delayed fade.
+- extendedWaitUntil:
+    visible: "In 0 of your 2 hard sparring sessions, you arrive under a shadow."
+    timeout: 1500
+- assertVisible: "Moved leg day to .*day so it clears sparring."
+- tapOn: "Start training"
+- tapOn: "Continue with the free week"
+- assertVisible: "Today"

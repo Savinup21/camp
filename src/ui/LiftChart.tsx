@@ -15,8 +15,6 @@ export interface LiftPoint { date: string; load: number; e1rm?: number }
 
 const H = 160;
 const PAD = { top: 10, bottom: 10, left: 0, right: 12 };
-const TOP = color.chartBar;
-const E1RM = color.chartLine2;
 
 /** Round the y-range out to "nice" steps so gridlines land on readable numbers. */
 function yScale(values: number[]): { lo: number; hi: number; ticks: number[] } {
@@ -58,8 +56,8 @@ export function LiftChart({ points, units, showE1rm }: { points: LiftPoint[]; un
       </View>
       {e1 ? (
         <View style={styles.legend} accessibilityElementsHidden>
-          <View style={styles.key}><View style={[styles.swatch, { backgroundColor: TOP }]} /><T variant="caption" color={color.textMuted}>Top set</T></View>
-          <View style={styles.key}><View style={[styles.swatch, styles.dashed, { borderColor: E1RM }]} /><T variant="caption" color={color.textMuted}>Estimated max</T></View>
+          <View style={styles.key}><View style={[styles.swatch, { backgroundColor: color.chartBar }]} /><T variant="caption" color={color.textMuted}>Top set</T></View>
+          <View style={styles.key}><View style={[styles.swatch, styles.dashed, { borderColor: color.chartLine2 }]} /><T variant="caption" color={color.textMuted}>Estimated max</T></View>
         </View>
       ) : null}
       <View style={{ height: H }} onLayout={(e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width)}
@@ -69,11 +67,11 @@ export function LiftChart({ points, units, showE1rm }: { points: LiftPoint[]; un
             <Svg width={w} height={H}>
               {ticks.map((t) => <Line key={t} x1={40} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke={color.chartGrid} strokeWidth={1} />)}
               {e1 ? (
-                <Polyline points={points.map((q) => `${x(q.date)},${y(q.e1rm!)}`).join(' ')} fill="none" stroke={E1RM} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" strokeLinecap="round" />
+                <Polyline points={points.map((q) => `${x(q.date)},${y(q.e1rm!)}`).join(' ')} fill="none" stroke={color.chartLine2} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" strokeLinecap="round" />
               ) : null}
-              <Polyline points={points.map((q) => `${x(q.date)},${y(q.load)}`).join(' ')} fill="none" stroke={TOP} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              <Polyline points={points.map((q) => `${x(q.date)},${y(q.load)}`).join(' ')} fill="none" stroke={color.chartBar} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
               {points.map((q, i) => (
-                <Circle key={`${q.date}-${i}`} cx={x(q.date)} cy={y(q.load)} r={i === shown ? 5 : 4} fill={TOP} stroke={color.surface} strokeWidth={2} />
+                <Circle key={`${q.date}-${i}`} cx={x(q.date)} cy={y(q.load)} r={i === shown ? 5 : 4} fill={color.chartBar} stroke={color.surface} strokeWidth={2} />
               ))}
             </Svg>
             {ticks.map((t) => (

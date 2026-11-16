@@ -1,12 +1,12 @@
 // Swap an exercise: 3 valid alternatives (same pattern, athlete's equipment + age band, away from today's pain).
 // Native iOS page sheet — free, correct motion and swipe-to-dismiss.
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import { alternatives, getExercise, type BodyRegion, type Profile } from '../../engine';
 import { Button } from '../Button';
 import { haptic } from '../haptics';
 import { Pressy } from '../Pressy';
 import { T } from '../Text';
-import { color, GUTTER, radius, space } from '../theme';
+import { color, GUTTER, radius, space, themed } from '../theme';
 
 interface Props {
   visible: boolean;
@@ -48,8 +48,8 @@ export function SwapSheet({ visible, exerciseId, profile, exclude, avoidRegions 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg, paddingHorizontal: GUTTER, paddingTop: space.xl, gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   option: { padding: space.lg, borderRadius: radius.md, backgroundColor: color.surface, gap: 4, borderWidth: 1, borderColor: color.border },
-});
+}));

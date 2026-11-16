@@ -1,8 +1,8 @@
 // Horizontal phase bar with week markers and a "you are here" marker. Static — no animation (seen every visit).
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { daysBetween, PHASE_LABEL, type PhaseSegment } from '../engine';
 import { T } from './Text';
-import { color, phaseColor, radius, space } from './theme';
+import { color, phaseColor, radius, space, themed } from './theme';
 
 export function PhaseTimeline({ segments, today, markers = [] }: { segments: PhaseSegment[]; today: string; markers?: { date: string; weeksOut: number }[] }) {
   if (segments.length === 0) return null;
@@ -52,7 +52,7 @@ export function PhaseTimeline({ segments, today, markers = [] }: { segments: Pha
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   markerRow: { height: 26 },
   marker: { position: 'absolute', top: 0, alignItems: 'center', width: 40, marginLeft: -20 },
   here: { fontWeight: '700' },
@@ -65,4 +65,4 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 8, height: 8, borderRadius: 4 },
-});
+}));

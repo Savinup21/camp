@@ -1,7 +1,7 @@
 // Planned session: preview → start → logger. Completed sessions go to their summary.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../../src/analytics/track';
 import { getExercise, startOfWeek, type PlannedSession } from '../../src/engine';
@@ -15,7 +15,7 @@ import { Pressy } from '../../src/ui/Pressy';
 import { safely } from '../../src/ui/safely';
 import { SessionCard } from '../../src/ui/SessionCard';
 import { T } from '../../src/ui/Text';
-import { color, GUTTER, space } from '../../src/ui/theme';
+import { color, GUTTER, space, themed } from '../../src/ui/theme';
 
 export default function SessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -86,10 +86,10 @@ function Missing() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   top: { paddingHorizontal: GUTTER - 8, paddingTop: space.sm, flexDirection: 'row' },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: GUTTER, paddingBottom: space.xxl, gap: space.lg },
   footer: { paddingHorizontal: GUTTER, paddingTop: space.md, paddingBottom: space.sm },
-});
+}));

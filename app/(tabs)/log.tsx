@@ -2,7 +2,7 @@
 // Log off-plan workouts and training from here. Tabs-level switch doesn't animate (used constantly).
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActionSheetIOS, StyleSheet, TextInput, View } from 'react-native';
+import { ActionSheetIOS, TextInput, View } from 'react-native';
 import { addDays, getExercise, PHASE_LABEL, weekdayOf } from '../../src/engine';
 import { localToday } from '../../src/lib/ids';
 import { CARDIO_LABEL } from '../../src/nutrition/goals';
@@ -16,10 +16,10 @@ import { Pressy } from '../../src/ui/Pressy';
 import { safely } from '../../src/ui/safely';
 import { Screen } from '../../src/ui/Screen';
 import { T } from '../../src/ui/Text';
-import { color, kindColor, kindLabel, radius, space } from '../../src/ui/theme';
+import { color, kindColor, kindLabel, radius, space, themed } from '../../src/ui/theme';
 
 type View_ = 'history' | 'lifts' | 'bests';
-const DOT: Record<Category, string> = { lifting: color.accent, fight: color.chartLine2, cardio: color.success };
+const DOT = (): Record<Category, string> => ({ lifting: color.accent, fight: color.chartLine2, cardio: color.success });
 const FILTERS: { value: HistoryFilter; label: string }[] = [
   { value: 'all', label: 'All' }, { value: 'lifting', label: 'Lifting' }, { value: 'fight', label: 'Fight training' },
   { value: 'cardio', label: 'Cardio' }, { value: 'offplan', label: 'Off-plan' },
@@ -56,7 +56,11 @@ function History() {
   const first = `${month}-01`;
   const lead = weekdayOf(first);
   const daysIn = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
-  const cells = [...Array.from({ length: lead }, () => null), ...Array.from({ length: daysIn }, (_, i) => addDays(first, i))];
+  const cells: (string | null)[] = [...Array.from({ length: lead }, () => null), ...Array.from({ length: daysIn }, (_, i) => addDays(first, i))];
+  while (cells.length % 7) cells.push(null);
+  // Explicit rows of 7 flex cells. (Percentage widths + wrap broke: Pressy styles its inner view, so the % resolved
+  // against an unsized wrapper, and 7 × 14.2857% could round the last cell onto the next line.)
+  const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
 
   const removeTraining = (id: string, name: string) => ActionSheetIOS.showActionSheetWithOptions(
     { title: name, options: ['Cancel', 'Edit', 'Delete'], cancelButtonIndex: 0, destructiveButtonIndex: 2 },
@@ -68,9 +72,9 @@ function History() {
 
   return (
     <View style={{ gap: space.lg }}>
-      <View style={styles.row}>
-        <Button label="Add past workout" icon="plus" size="md" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/workout-new', params: { date: day ?? addDays(today, -1) } })} />
-        <Button label="Add past training" kind="secondary" icon="figure.boxing" size="md" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/cardio-log', params: { date: day ?? addDays(today, -1) } })} />
+      <View style={{ gap: space.sm }}>
+        <Button label="Add past workout" icon="plus" size="md" onPress={() => router.push({ pathname: '/workout-new', params: { date: day ?? addDays(today, -1) } })} />
+        <Button label="Add past training" kind="secondary" icon="figure.boxing" size="md" onPress={() => router.push({ pathname: '/cardio-log', params: { date: day ?? addDays(today, -1) } })} />
       </View>
 
       <Card style={{ gap: space.sm }}>
@@ -85,18 +89,26 @@ function History() {
           </Pressy>
         </View>
         <View style={styles.grid}>
-          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <T key={`h${i}`} variant="caption" color={color.textFaint} style={styles.cellHead}>{d}</T>)}
-          {cells.map((date, i) => date === null ? <View key={`e${i}`} style={styles.cell} /> : (
-            <Pressy key={date} onPress={() => setDay(day === date ? null : date)} style={[styles.cell, day === date ? styles.cellOn : null]}
+          <View style={styles.week}>
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <T key={`h${i}`} variant="caption" color={color.textFaint} style={styles.cellHead}>{d}</T>)}
+          </View>
+          {weeks.map((wk, wi) => (
+          <View key={`w${wi}`} style={styles.week}>
+          {wk.map((date, i) => date === null ? <View key={`e${wi}-${i}`} style={styles.slot} /> : (
+            <View key={date} style={styles.slot}>
+            <Pressy onPress={() => setDay(day === date ? null : date)} style={[styles.cell, day === date ? styles.cellOn : null]}
               accessibilityLabel={`${longDate(date, weekdayOf(date))}${activity[date] ? `: ${activity[date].join(', ')}` : ', nothing logged'}`}>
               <T variant="footnote" color={date === today ? color.accent : date > today ? color.textFaint : color.text} tabular>{Number(date.slice(8))}</T>
-              <View style={styles.dots}>{(activity[date] ?? []).map((c) => <View key={c} style={[styles.dot, { backgroundColor: DOT[c] }]} />)}</View>
+              <View style={styles.dots}>{(activity[date] ?? []).map((c) => <View key={c} style={[styles.dot, { backgroundColor: DOT()[c] }]} />)}</View>
             </Pressy>
+            </View>
+          ))}
+          </View>
           ))}
         </View>
         <View style={styles.legend}>
           {(Object.keys(DOT) as Category[]).map((c) => (
-            <View key={c} style={styles.row}><View style={[styles.dot, { backgroundColor: DOT[c] }]} /><T variant="caption" color={color.textMuted}>{c === 'fight' ? 'Fight training' : c[0].toUpperCase() + c.slice(1)}</T></View>
+            <View key={c} style={styles.row}><View style={[styles.dot, { backgroundColor: DOT()[c] }]} /><T variant="caption" color={color.textMuted}>{c === 'fight' ? 'Fight training' : c[0].toUpperCase() + c.slice(1)}</T></View>
           ))}
         </View>
       </Card>
@@ -151,7 +163,7 @@ function HistoryRow({ item, onLongPressTraining }: { item: HistoryItem; onLongPr
   return (
     <Pressy onLongPress={() => onLongPressTraining(c.id, name)} onPress={() => onLongPressTraining(c.id, name)} style={styles.item}
       accessibilityLabel={`${name}, ${c.durationMin} minutes, ${c.intensity}. Tap for options`}>
-      <View style={[styles.bar, { backgroundColor: DOT[cat] }]} />
+      <View style={[styles.bar, { backgroundColor: DOT()[cat] }]} />
       <View style={{ flex: 1, gap: 2 }}>
         <T variant="headline">{name}</T>
         <T variant="caption" color={color.textMuted} numberOfLines={2}>
@@ -219,12 +231,14 @@ function Bests() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   navBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cellHead: { width: `${100 / 7}%`, textAlign: 'center', paddingBottom: 4 },
-  cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
+  grid: { gap: 2 },
+  week: { flexDirection: 'row', gap: 2 },
+  slot: { flex: 1 },
+  cellHead: { flex: 1, textAlign: 'center', paddingBottom: 4 },
+  cell: { height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
   cellOn: { backgroundColor: color.surfaceRaised },
   dots: { flexDirection: 'row', gap: 2, height: 6, marginTop: 2 },
   dot: { width: 6, height: 6, borderRadius: 3 },
@@ -236,4 +250,4 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, color: color.text, fontSize: 17, minHeight: 44 },
   bests: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: space.xs },
   best: { alignItems: 'center', gap: 2, flex: 1 },
-});
+}));

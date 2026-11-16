@@ -1,7 +1,7 @@
 // Edit a logged session (D14): fix reps / load, add or remove sets (undo), add an exercise, duration, note.
 // The athlete may edit their own history; the plan engine still never rewrites it. Every change saves at once.
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { track } from '../analytics/track';
 import type { Workout } from '../db/repos';
 import { addDays, customExercise, getExercise, mentionsWeightCut, weekdayOf, WEIGHT_CUT_MESSAGE, type LoggedSet, type Profile } from '../engine';
@@ -17,7 +17,7 @@ import { ExercisePicker } from './ExercisePicker';
 import { Pressy } from './Pressy';
 import { safely } from './safely';
 import { T } from './Text';
-import { color, radius, space } from './theme';
+import { color, radius, space, themed } from './theme';
 
 export function SessionEditor({ w, profile, onDone }: { w: Workout; profile: Profile; onDone: () => void }) {
   const { data, actions } = useApp();
@@ -118,9 +118,9 @@ export function SessionEditor({ w, profile, onDone }: { w: Workout; profile: Pro
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   set: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   undo: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   note: { minHeight: 80, padding: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised, color: color.text, fontSize: 17, textAlignVertical: 'top' },
-});
+}));

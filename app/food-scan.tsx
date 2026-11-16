@@ -7,7 +7,7 @@ import { lookupBarcode } from '../src/nutrition/barcode';
 import { Button } from '../src/ui/Button';
 import { haptic } from '../src/ui/haptics';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, radius, space } from '../src/ui/theme';
+import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
 
 const MSG = {
   invalid: 'That code isn’t a food barcode.',
@@ -58,9 +58,9 @@ export default function FoodScan() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: '#000' },
   center: { alignItems: 'center', justifyContent: 'center', gap: space.md, padding: GUTTER, backgroundColor: color.bg },
   frame: { position: 'absolute', top: '35%', left: '12%', right: '12%', height: 140, borderWidth: 2, borderColor: color.accent, borderRadius: radius.md },
   bottom: { position: 'absolute', bottom: 48, left: GUTTER, right: GUTTER, gap: space.md },
-});
+}));

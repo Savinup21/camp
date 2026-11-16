@@ -55,9 +55,19 @@ Mark each step ✅ / ❌, and add a screenshot for anything that's ❌.
 - [ ] Your plan (from Today, Week icon and Settings): change split / days / minutes and watch the 7-day preview; Save rebuilds from today.
 
 ## 7. Account
-- [ ] Sign in with Apple, then "Back up now".
+- [ ] Sign in with Apple, then "Back up now". Sign out, then Continue with Google: Settings says "Signed in with Google" (once the Google client ids are set).
 - [ ] Delete account (type DELETE): you land on Welcome with the subscriptions note.
 
 ## Timing (iPhone 12 or similar)
 - [ ] Cold start to Today: under 1.5 s.
 - [ ] Changing a week setting: the plan updates with no visible lag.
+
+## Onboarding 2.0 (D21)
+- [ ] Sport tap advances on its own; the echo line matches the sport.
+- [ ] Insight shows your hard days (flame) and protected days (shield).
+- [ ] Reminders: "Remind me" shows the iOS prompt; "Not now" never does. A reminder arrives at the set time on a lifting day only.
+- [ ] Hold to commit: fill follows the finger, lets go early springs back, completes with a haptic. With Reduce Motion on, a tap commits.
+- [ ] With a fight date: building screen shows the road-to-fight timeline.
+- [ ] Paywall after the reveal says "Continue with the free week"; it never pops again.
+- [ ] Finish your first session: the App Store rating sheet may appear once.
+- [ ] Kill the app mid-onboarding: it reopens on the same step; Back works.

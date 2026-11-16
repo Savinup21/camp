@@ -64,6 +64,14 @@ export function shouldAdjust(c: CheckIn, mode: AdjustMode): boolean {
   return c.pain !== null || readinessOf(c) === 'red' || trainingAdjustment(c) !== null;
 }
 
+/**
+ * The free week shows the whole product (spec §4): every check-in adjustment, amber included.
+ * After it, free athletes keep the safety ones only.
+ */
+export function effectiveMode(mode: AdjustMode, profile: Pick<StoredProfile, 'planStartDate'>, weekStart: string): AdjustMode {
+  return mode === 'safety' && isFreeWeek(profile, weekStart) ? 'full' : mode;
+}
+
 /** The plan's first week (the week containing the start date) is free. */
 export function isFreeWeek(profile: Pick<StoredProfile, 'planStartDate'>, weekStart: string): boolean {
   return weekIndexFor(profile.planStartDate, weekStart) === 0;
@@ -73,9 +81,10 @@ export function isFreeWeek(profile: Pick<StoredProfile, 'planStartDate'>, weekSt
  * One week. Days before `today` show what actually happened (frozen runs, or the stored plan marked missed);
  * today onward is generated around the frozen sessions and adjusted by check-ins. Logged history never moves.
  */
-export function planWeek(data: PlanData, weekStart: string, mode: AdjustMode = 'full', today: string = weekStart): WeekPlan | null {
+export function planWeek(data: PlanData, weekStart: string, requested: AdjustMode = 'full', today: string = weekStart): WeekPlan | null {
   const { profile } = data;
   if (!profile) return null;
+  const mode = effectiveMode(requested, profile, weekStart);
   const weekEnd = addDays(weekStart, 6);
   const overridden = data.overrides.some((o) => o.weekStart === weekStart);
   const sport = applyOverrides(data.sport, data.overrides, weekStart);

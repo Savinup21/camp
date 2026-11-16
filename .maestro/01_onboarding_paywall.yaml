@@ -5,5 +5,5 @@ appId: ${APP_ID}
 - assertVisible: "Daily check-in"
 - stopApp
 - launchApp
-- assertNotVisible: "Your plan keeps going"
+- assertNotVisible: "Continue with the free week"
 - assertVisible: "Today"

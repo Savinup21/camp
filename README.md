@@ -29,6 +29,11 @@ sign-in/backup is hidden and the paywall says prices can't load (prices only eve
 1. Create **two** projects: staging (TestFlight) and production. On each, run every file in `supabase/migrations/`
    in filename order (`supabase db push`).
 2. Auth → Providers → **Apple**: enable; add the bundle id to *Client IDs*.
+   **Google (optional, D20):** in Google Cloud create an OAuth consent screen + two OAuth clients — *iOS* (bundle id
+   `com.savinu.camp`) and *Web application*. Supabase → Auth → Providers → **Google**: enable, paste the Web client id +
+   secret, add the iOS client id under *Authorized Client IDs*, turn on *Skip nonce check*. Then set
+   `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` / `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (`.env` + EAS env) and rebuild — the button
+   and the native URL scheme only appear once both are set.
 3. Edge Functions + secrets (per project):
    ```bash
    supabase functions deploy apple-link
@@ -58,12 +63,12 @@ mismatch rolls the whole thing back. Proven by `__tests__/db/migration.test.ts` 
 
 ## RevenueCat + App Store Connect
 
-- App Store Connect products: `camp_monthly` ($9.99/mo auto-renew), `camp_yearly` ($59.99/yr, 7-day free trial
-  intro offer), `camp_fight_pass_12w` ($24.99 **non-renewing subscription**).
-- RevenueCat: entitlement `pro` attached to all three; a *current* offering containing the three packages.
-- App user id = Supabase user id (`Purchases.logIn` on sign-in). The Fight Pass needs sign-in first so it can be
-  restored; its expiry is computed server-side (`sync-fight-pass`, 12 weeks, stacking) because RevenueCat
-  doesn't manage expiry for non-renewing products.
+- App Store Connect products (one subscription group, "Camp Pro"): `camp_monthly` ($4.99/mo auto-renew),
+  `camp_yearly` ($29.99/yr; intro offer per docs/STORE_SETUP.md). No Fight Pass (removed, D23).
+- RevenueCat: entitlement `pro` attached to both; a *current* offering with the monthly and annual packages.
+- App user id = Supabase user id (`Purchases.logIn` on sign-in). Sign-in is optional; Restore purchases works
+  through the Apple ID either way.
+- Server: `food-photo` checks Pro via RevenueCat's REST API → needs the `REVENUECAT_SECRET_KEY` secret.
 
 ## Free vs Pro
 

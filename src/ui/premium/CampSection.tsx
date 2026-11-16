@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, TextInput, View } from 'react-native';
 import { addDays, campStatus, campWeekMarkers, mentionsWeightCut, PHASE_LABEL, PHASE_PURPOSE, phaseTimeline, recoveryStart, WEIGHT_CUT_MESSAGE, type Camp } from '../../engine';
 import { track } from '../../analytics/track';
 import { MSG } from '../../engine/copy';
@@ -17,7 +17,7 @@ import { Icon } from '../../ui/Icon';
 import { shortDate } from '../../ui/labels';
 import { PhaseTimeline } from '../../ui/PhaseTimeline';
 import { T } from '../../ui/Text';
-import { color, phaseColor, radius, space } from '../../ui/theme';
+import { color, phaseColor, radius, space, themed } from '../../ui/theme';
 
 /** Camp (fight countdown, phases, recovery week, private note). Lives in the Premium tab. */
 export function CampSection() {
@@ -168,7 +168,7 @@ function PostEvent({ recoveryUntil, early, reflection, onSave }: { recoveryUntil
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   phase: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.sm },
   dot: { width: 10, height: 10, borderRadius: 5 },
   pastRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
@@ -177,4 +177,4 @@ const styles = StyleSheet.create({
     minHeight: 120, color: color.text, fontSize: 17, lineHeight: 22, padding: space.md,
     backgroundColor: color.surfaceRaised, borderRadius: radius.md, textAlignVertical: 'top',
   },
-});
+}));

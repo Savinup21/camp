@@ -2,7 +2,7 @@
 // Saving rebuilds the plan from today; logged history stays.
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { track } from '../src/analytics/track';
 import { recommendSplit, say, weekdayOf } from '../src/engine';
 import { SESSION_MINUTES } from '../src/engine/templates';
@@ -17,7 +17,7 @@ import { DAY_SHORT, REBUILD_NOTE, SPLITS, type SplitChoice } from '../src/ui/lab
 import { DAY_OPTIONS, daysHint } from '../src/ui/liftingDays';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, kindColor, kindLabel, radius, space } from '../src/ui/theme';
+import { color, GUTTER, kindColor, kindLabel, radius, space, themed } from '../src/ui/theme';
 
 export default function PlanSettings() {
   const { data, actions } = useApp();
@@ -99,11 +99,11 @@ const addDaysISO = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.lg, paddingBottom: space.xxl, gap: space.xl },
   head: { flexDirection: 'row', alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   prev: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 32 },
   bar: { width: 4, height: 20, borderRadius: radius.pill },
-});
+}));

@@ -2,7 +2,7 @@
 // target weight + timeline, optional "I know my numbers". Shows the resulting targets live.
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { fromKg, inCutLock, toKg } from '../src/nutrition/day';
 import { localToday } from '../src/lib/ids';
 import { ACTIVITY_LABEL, cmToFtIn, ftInToCm, GOAL_LABEL, goalTargets, type ActivityLevel, type GoalLabel, type NutritionGoal, type Sex } from '../src/nutrition/goals';
@@ -13,7 +13,7 @@ import { haptic } from '../src/ui/haptics';
 import { OptionRow } from '../src/ui/OptionRow';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, radius, space } from '../src/ui/theme';
+import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
 
 const GOALS: GoalLabel[] = ['lose_fat', 'gain_muscle', 'maintain', 'recomp'];
 const ACTIVITY: ActivityLevel[] = ['sedentary', 'light', 'moderate', 'active', 'very_active'];
@@ -158,7 +158,7 @@ export default function NutritionGoalScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.lg, paddingBottom: space.xxl, gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center' },
@@ -166,4 +166,4 @@ const styles = StyleSheet.create({
   input: { width: 110, minHeight: 48, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised, color: color.text, fontSize: 17, textAlign: 'right' },
   unit: { width: 44 },
   short: { width: 64 },
-});
+}));

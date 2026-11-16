@@ -1,10 +1,10 @@
 // Big single-choice row (radio). 64pt tall, whole row tappable.
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { haptic } from './haptics';
 import { Icon } from './Icon';
 import { Pressy } from './Pressy';
 import { T } from './Text';
-import { color, radius, space } from './theme';
+import { color, radius, space, themed, LINE } from './theme';
 
 interface Props {
   label: string;
@@ -34,13 +34,13 @@ export function OptionRow({ label, detail, selected, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   row: {
     minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg,
-    paddingVertical: space.md, borderRadius: radius.md, backgroundColor: color.surface,
-    borderWidth: 1, borderColor: color.border,
+    paddingVertical: space.md, borderRadius: radius.md, backgroundColor: 'transparent',
+    borderWidth: LINE, borderColor: color.borderStrong,
   },
   on: { borderColor: color.accent },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: color.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 22, height: 22, borderRadius: radius.sm, borderWidth: 2, borderColor: color.borderStrong, alignItems: 'center', justifyContent: 'center' },
   radioOn: { backgroundColor: color.accent, borderColor: color.accent },
-});
+}));

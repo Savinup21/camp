@@ -3,7 +3,7 @@
 // "This was today's lift" (replaces it; the week re-plans) or "Extra session" (plan unchanged).
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActionSheetIOS, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActionSheetIOS, ScrollView, TextInput, View } from 'react-native';
 import { track } from '../src/analytics/track';
 import { addDays, customExercise, customSession, getExercise, startOfWeek, weekdayOf, type PlannedExercise } from '../src/engine';
 import { localToday, newId } from '../src/lib/ids';
@@ -18,7 +18,7 @@ import { longDate } from '../src/ui/labels';
 import { Pressy } from '../src/ui/Pressy';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, kindLabel, radius, space } from '../src/ui/theme';
+import { color, GUTTER, kindLabel, radius, space, themed } from '../src/ui/theme';
 
 type From = 'blank' | 'past' | 'plan';
 
@@ -132,7 +132,7 @@ export default function WorkoutNew() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.lg, paddingBottom: space.xxl, gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center' },
@@ -142,4 +142,4 @@ const styles = StyleSheet.create({
   exHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   reps: { width: 90, minHeight: 56, borderRadius: radius.md, backgroundColor: color.surfaceRaised, color: color.text, fontSize: 17, textAlign: 'center' },
-});
+}));

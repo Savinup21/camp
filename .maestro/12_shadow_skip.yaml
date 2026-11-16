@@ -1,0 +1,15 @@
+# "Do you lift already?" → Skip (top right): advances at once, and the reveal never shows a comparison.
+appId: ${APP_ID}
+---
+- runFlow: _onboard_start.yaml
+- assertVisible: "Do you lift already?"
+- tapOn: "Wed: no lifting. Tap to add"     # marks a day, then skips anyway → nothing is kept
+- tapOn: "Skip"
+- assertVisible: "Fight coming up."
+- runFlow: _onboard_finish.yaml
+- assertNotVisible: "In [0-9]+ of your .* you arrive under a shadow."
+- assertNotVisible: "See Camp.s week"
+- tapOn: "Start training"
+- assertVisible: "Lifting that plans around your sparring."
+- tapOn: "Continue with the free week"
+- assertVisible: "Today"

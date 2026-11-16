@@ -1,7 +1,12 @@
 // Onboarding draft persistence — pure (de)serialisation, tested. Stored in kv so a killed app resumes where it stopped.
-import type { AgeBand, Equipment, Experience, Goal, LiftingDays, Sport, SportSession, Units } from '../engine/types';
+import type { AgeBand, Equipment, Experience, Goal, LiftingDays, PriorLiftingDay, Sport, SportSession, Units } from '../engine/types';
 
 export type SplitChoice = 'recommended' | 'full_body' | 'upper_lower' | 'ppl';
+
+/** "What's hardest right now?" (D21) — shapes defaults and copy, never the engine directly. */
+export type Pain = 'flat_for_sparring' | 'what_to_lift' | 'making_weight' | 'short_on_time' | 'fight_coming';
+/** "How did you hear about Camp?" (D21) — anonymous attribution. */
+export type Source = 'tiktok' | 'instagram' | 'youtube' | 'friend_coach' | 'app_store' | 'other';
 
 export interface Draft {
   sport: Sport | null;
@@ -20,16 +25,23 @@ export interface Draft {
   eventType: 'fight' | 'tournament' | 'match';
   /** Plan start. null = today. */
   startDate: string | null;
+  pains: Pain[];
+  source: Source | null;
+  /** "Do you lift already?" — DIAGNOSTIC ONLY (shadow reveal). null = skipped / doesn't lift. Never planned from. */
+  priorLifting: PriorLiftingDay[] | null;
 }
 
 export const INITIAL_DRAFT: Draft = {
   sport: null, sportSessions: [], experience: null, ageBand: null, equipment: ['bodyweight'],
   liftingDaysPerWeek: 2, goal: 'all_round', split: 'recommended', sessionMinutes: 45, units: 'kg',
-  eventDate: null, eventType: 'fight', startDate: null,
+  eventDate: null, eventType: 'fight', startDate: null, pains: [], source: null, priorLifting: null,
 };
 
-/** Exactly 9 screens (§3.1). Index drives the progress bar. */
-export const STEPS = ['welcome', 'sport', 'schedule', 'experience', 'goal', 'equipment', 'days', 'fight', 'building'] as const;
+/** Onboarding 2.0 (D21). Index drives the progress bar. */
+export const STEPS = [
+  'welcome', 'sport', 'why', 'schedule', 'insight', 'experience', 'goal', 'equipment', 'days', 'lifting', 'fight',
+  'source', 'reminders', 'colours', 'commit', 'account', 'building',
+] as const;
 export type Step = (typeof STEPS)[number];
 
 export { ONBOARDING_DRAFT_KEY as DRAFT_KEY } from '../db/repos';
@@ -64,4 +76,14 @@ export function canContinue(draft: Draft, step: Step): boolean {
   if (step === 'sport') return draft.sport !== null;
   if (step === 'experience') return draft.experience !== null && draft.ageBand !== null && draft.ageBand !== 'under_13';
   return true;
+}
+
+/**
+ * Weighted progress (Duolingo-style): early steps move the bar further so a longer flow doesn't feel long.
+ * sqrt curve — step 1 of 14 already shows ~27%.
+ */
+export function progressFor(step: Step): number {
+  const i = STEPS.indexOf(step);
+  if (i < 0) return 0;
+  return Math.sqrt((i + 1) / STEPS.length);
 }

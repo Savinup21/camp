@@ -1,0 +1,33 @@
+# Shared sub-flow: from the fight-date step to the built week ("Your week"), skipping every optional step.
+appId: ${APP_ID}
+---
+- tapOn: "No fight booked"
+- tapOn: "Build my week"
+# Source (attribution) is skippable.
+- assertVisible: "How did you hear about Camp?"
+- tapOn: "Skip"
+# Reminders: no permission prompt unless "Remind me" is tapped.
+- assertVisible: "Want a nudge on lifting days?"
+- tapOn: "Not now"
+# Colours: default palette is preselected.
+- assertVisible: "Pick your colours"
+- tapOn: "Continue"
+# Commit: hold (Maestro's long press is longer than the 1.2 s hold).
+- longPressOn: "Hold to commit"
+# Save your plan: skip sign-in if it's offered, otherwise continue.
+- extendedWaitUntil:
+    visible: "Skip for now|Continue"
+    timeout: 3000
+- runFlow:
+    when:
+      visible: "Skip for now"
+    commands:
+      - tapOn: "Skip for now"
+- runFlow:
+    when:
+      notVisible: "Skip for now"
+    commands:
+      - tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Your week"
+    timeout: 5000

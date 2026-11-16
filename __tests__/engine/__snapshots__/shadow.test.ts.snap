@@ -1,0 +1,55 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`determinism same inputs → identical analysis 1`] = `
+{
+  "conflicts": [
+    {
+      "date": "2026-11-09",
+      "hoursAfter": 24,
+      "impact": 0.5,
+      "intensity": "moderate",
+      "orderUnknown": false,
+      "reason": {
+        "code": "shadow_moderate",
+        "params": {
+          "session": "sparring",
+        },
+      },
+      "severity": "moderate",
+      "sourceSessionId": "L-2026-11-08",
+      "sportSessionId": "s0",
+    },
+    {
+      "date": "2026-11-10",
+      "hoursAfter": 11,
+      "impact": 1,
+      "intensity": "hard",
+      "orderUnknown": false,
+      "reason": {
+        "code": "shadow_severe",
+        "params": {
+          "hours": 11,
+          "session": "sparring",
+        },
+      },
+      "severity": "severe",
+      "sourceSessionId": "L-2026-11-10",
+      "sportSessionId": "s1",
+    },
+  ],
+  "hardSessionsShadowed": 1,
+  "hardSessionsTotal": 4,
+  "spans": [
+    {
+      "endsAt": "2026-11-10T18:00",
+      "sourceSessionId": "L-2026-11-08",
+      "startsAt": "2026-11-08T18:00",
+    },
+    {
+      "endsAt": "2026-11-12T07:00",
+      "sourceSessionId": "L-2026-11-10",
+      "startsAt": "2026-11-10T07:00",
+    },
+  ],
+}
+`;

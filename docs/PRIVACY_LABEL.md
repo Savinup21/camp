@@ -12,12 +12,12 @@ These are collected only when the athlete signs in with Apple, so their training
 | Health & Fitness → **Fitness** | Training schedule, planned and logged sessions, sets / reps / loads, camps | App Functionality |
 | Health & Fitness → **Health** | Daily check-in: soreness, energy, pain region and severity | App Functionality |
 | Identifiers → **User ID** | Supabase account id | App Functionality |
-| Contact Info → **Email Address** | Apple email (often a private relay address), shown in Settings | App Functionality |
+| Contact Info → **Email Address** | The sign-in email: Apple (often a private relay address) or Google, shown in Settings | App Functionality |
 | Health & Fitness → **Health** (body weight) | One current body-weight number, optional, to size nutrition ranges — not tracked over time | App Functionality |
 | Health & Fitness → **Fitness** (goal, cardio) | Nutrition goal (cut / build / maintain / recomp, age, height, sex, activity, optional target weight + timeline) and logged cardio | App Functionality |
 | Health & Fitness → **Fitness** (diet) | Logged food: name, amount, calories, protein, carbs, fat, optional note | App Functionality |
 | User Content → **Photos or Videos** | Meal photo, only when the athlete uses a photo estimate (one-time consent). Downscaled, sent to OpenAI via our server for the estimate, not stored by us | App Functionality |
-| Purchases → **Purchase History** | Subscription / Fight Pass status (RevenueCat, server-side Fight Pass expiry) | App Functionality |
+| Purchases → **Purchase History** | Subscription status (RevenueCat) | App Functionality |
 
 ## Data not linked to you
 | Category | What exactly | Purpose |

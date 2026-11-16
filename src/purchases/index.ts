@@ -2,6 +2,7 @@
 import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
 import { ENTITLEMENT_PRO, PRODUCTS } from '../config';
 import { ENV, hasRevenueCat } from '../lib/env';
+import { introFrom, type Intro } from './offerCopy';
 
 let configured = false;
 
@@ -28,25 +29,16 @@ export type ProductId = (typeof PRODUCTS)[keyof typeof PRODUCTS];
 export interface PaywallOption {
   productId: ProductId;
   priceString: string;
-  /** "month" | "year" | "12 weeks" */
+  /** "month" | "year" */
   period: string;
-  /** e.g. "7-day free trial" */
-  trial: string | null;
+  /** Whatever introductory offer the store returns right now (free trial, pay up front, or none). */
+  intro: Intro | null;
   perMonth: string | null;
-  renews: boolean;
   pkg: PurchasesPackage;
 }
 
-const ORDER: ProductId[] = [PRODUCTS.yearly, PRODUCTS.monthly, PRODUCTS.fightPass];
-const PERIOD: Record<ProductId, string> = { [PRODUCTS.monthly]: 'month', [PRODUCTS.yearly]: 'year', [PRODUCTS.fightPass]: '12 weeks' };
-
-function trialLabel(pkg: PurchasesPackage): string | null {
-  const intro = pkg.product.introPrice;
-  if (!intro || intro.price !== 0) return null;
-  const unit = intro.periodUnit.toLowerCase().replace(/s$/, '');
-  const n = intro.periodNumberOfUnits;
-  return unit === 'week' && n === 1 ? '7-day free trial' : `${n}-${unit} free trial`;
-}
+const ORDER: ProductId[] = [PRODUCTS.yearly, PRODUCTS.monthly];
+const PERIOD: Record<ProductId, string> = { [PRODUCTS.monthly]: 'month', [PRODUCTS.yearly]: 'year' };
 
 /**
  * Store products in display order. Prices only ever come from RevenueCat offerings (§6.1) — when the store
@@ -61,9 +53,9 @@ export async function loadOptions(): Promise<{ options: PaywallOption[]; live: b
       const pkg = pkgs.find((x) => x.product.identifier === id);
       if (!pkg) return [];
       return [{
-        productId: id, priceString: pkg.product.priceString, period: PERIOD[id], trial: trialLabel(pkg),
+        productId: id, priceString: pkg.product.priceString, period: PERIOD[id], intro: introFrom(pkg.product.introPrice),
         perMonth: id === PRODUCTS.yearly ? pkg.product.pricePerMonthString : null,
-        renews: id !== PRODUCTS.fightPass, pkg,
+        pkg,
       }];
     });
     return { options, live: options.length > 0 };
@@ -102,4 +94,20 @@ export function onInfoChange(fn: (info: CustomerInfo) => void): () => void {
   if (!configured) return () => undefined;
   Purchases.addCustomerInfoUpdateListener(fn);
   return () => { Purchases.removeCustomerInfoUpdateListener(fn); };
+}
+
+/**
+ * A3: Apple's offer-code sheet (iOS 14+). Apple doesn't say whether a code was redeemed, so we remember when the
+ * sheet opened; ProProvider tracks `offer_code_redeemed` if Pro turns on shortly after. The code is never seen.
+ */
+let codeSheetAt = 0;
+export async function presentCodeSheet(): Promise<boolean> {
+  if (!configured) return false;
+  try { codeSheetAt = Date.now(); await Purchases.presentCodeRedemptionSheet(); return true; } catch { return false; }
+}
+/** True (once) if Pro arrived within 15 minutes of opening the code sheet. */
+export function takeCodeRedemption(nowMs = Date.now()): boolean {
+  const hit = codeSheetAt > 0 && nowMs - codeSheetAt < 15 * 60_000;
+  if (hit) codeSheetAt = 0;
+  return hit;
 }

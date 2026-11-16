@@ -1,26 +1,38 @@
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { ProProvider } from '../src/purchases/ProProvider';
 import { AppDataProvider, useApp } from '../src/state/AppData';
+import { ReminderSync } from '../src/state/ReminderSync';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, space } from '../src/ui/theme';
+import { color, GUTTER, space, themed, paletteVersion, subscribePalette, takePaletteReturn } from '../src/ui/theme';
 
-const navTheme = {
+const navTheme = () => ({
   ...DarkTheme,
   colors: { ...DarkTheme.colors, background: color.bg, card: color.bg, text: color.text, border: color.border, primary: color.accent },
-};
+});
 
-const pushHeader = {
+const pushHeader = () => ({
   headerShown: true,
   headerStyle: { backgroundColor: color.bg },
   headerTintColor: color.text,
   headerShadowVisible: false,
   headerLargeStyle: { backgroundColor: color.bg },
-} as const;
+} as const);
+
+/** After a palette switch re-mounts the screens, put the athlete back where they were (e.g. Settings). */
+function PaletteReturn() {
+  const path = usePathname();
+  useEffect(() => {
+    const to = takePaletteReturn();
+    if (to && to !== path) requestAnimationFrame(() => router.push(to as never));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
 
 function Gate() {
   const { data, status } = useApp();
@@ -42,6 +54,9 @@ function Gate() {
   }
   const onboarded = !!data.profile;
   return (
+    <>
+    {onboarded ? <ReminderSync /> : null}
+    {onboarded ? <PaletteReturn /> : null}
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
       <Stack.Protected guard={!onboarded}>
         <Stack.Screen name="(onboarding)" />
@@ -52,9 +67,9 @@ function Gate() {
         <Stack.Screen name="summary/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="camp-edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="settings" options={{ ...pushHeader, title: 'Settings', headerLargeTitleEnabled: true }} />
-        <Stack.Screen name="exercise/[id]" options={{ ...pushHeader, title: '', headerBackTitle: 'Log' }} />
-        <Stack.Screen name="schedule" options={{ ...pushHeader, title: 'Your usual week' }} />
+        <Stack.Screen name="settings" options={{ ...pushHeader(), title: 'Settings', headerLargeTitleEnabled: true }} />
+        <Stack.Screen name="exercise/[id]" options={{ ...pushHeader(), title: '', headerBackTitle: 'Log' }} />
+        <Stack.Screen name="schedule" options={{ ...pushHeader(), title: 'Your usual week' }} />
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
         <Stack.Screen name="food-photo" options={{ presentation: 'modal' }} />
         <Stack.Screen name="food-scan" options={{ presentation: 'fullScreenModal' }} />
@@ -71,19 +86,23 @@ function Gate() {
         />
       </Stack.Protected>
     </Stack>
+    </>
   );
 }
 
 export default function RootLayout() {
+  // Palette change → new nav colours, and the screen tree re-mounts so every screen draws in the new colours.
+  const v = useSyncExternalStore(subscribePalette, paletteVersion);
+  const theme = useMemo(navTheme, [v]);
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <ThemeProvider value={navTheme}>
+        <ThemeProvider value={theme}>
           <AppDataProvider>
             <AuthProvider>
               <ProProvider>
                 <StatusBar style="light" />
-                <Gate />
+                <Gate key={v} />
               </ProProvider>
             </AuthProvider>
           </AppDataProvider>
@@ -93,7 +112,7 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   center: { flex: 1, backgroundColor: color.bg, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: GUTTER },
-});
+}));

@@ -1,5 +1,5 @@
-// Sign in with Apple → Supabase. Optional until purchase; needed so purchases + data survive reinstall.
-// Email scope only (§3.7 shows the Apple email; a private relay address is fine). No name.
+// Sign in with Apple or Google (D20) → Supabase. Optional; needed so data + purchases survive a reinstall / new phone.
+// Email only (no name). Apple is always offered next to Google (App Store guideline 4.8).
 import type { Session } from '@supabase/supabase-js';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
@@ -7,18 +7,30 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { getDb } from '../db/client';
 import { newId } from '../lib/ids';
 import { configurePurchases, identifyPurchases } from '../purchases';
+
+import { googleIdToken, googleReady, googleSignOut } from './google';
 import { resetSyncCursors } from '../sync/engine';
 import { syncNow } from '../sync/runner';
 import { supabase } from '../sync/supabase';
 
 interface AuthState {
-  /** Supabase configured and Sign in with Apple available on this device. */
+  /** Availability checks finished — don't act on `available` before this. */
+  ready: boolean;
+  /** Supabase configured and at least one sign-in method available on this device. */
   available: boolean;
+  /** Sign in with Apple available (always offered when Google is). */
+  appleAvailable: boolean;
+  /** Google sign-in configured in this build. */
+  googleAvailable: boolean;
+  /** How the current account signed in. */
+  provider: 'apple' | 'google' | null;
   session: Session | null;
   userId: string | null;
-  /** Apple email (often a private relay address). */
+  /** Account email (Apple: often a private relay address). */
   email: string | null;
+  /** Sign in with Apple. */
   signIn(): Promise<{ ok: boolean; error?: string }>;
+  signInWithGoogle(): Promise<{ ok: boolean; error?: string }>;
   signOut(): Promise<void>;
   /** Server-side account deletion (cascade). Caller wipes local data. */
   deleteRemoteAccount(): Promise<void>;
@@ -26,13 +38,19 @@ interface AuthState {
 
 const Ctx = createContext<AuthState | null>(null);
 
+const providerOf = (s: Session | null): AuthState['provider'] => {
+  const p = s?.user.app_metadata?.provider;
+  return p === 'apple' || p === 'google' ? p : null;
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [appleOk, setAppleOk] = useState(false);
+  const [appleChecked, setAppleChecked] = useState(false);
   const [booted, setBooted] = useState(false);
 
   useEffect(() => {
-    AppleAuthentication.isAvailableAsync().then(setAppleOk).catch(() => setAppleOk(false));
+    AppleAuthentication.isAvailableAsync().then(setAppleOk).catch(() => setAppleOk(false)).finally(() => setAppleChecked(true));
     if (!supabase) { configurePurchases(null); setBooted(true); return undefined; }
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
@@ -67,10 +85,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signInWithGoogle = useCallback(async () => {
+    if (!supabase) return { ok: false, error: 'Sign-in isn’t set up in this build.' };
+    const g = await googleIdToken();
+    if ('cancelled' in g) return { ok: false };
+    if ('error' in g) return { ok: false, error: g.error };
+    const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: g.idToken });
+    if (error || !data.user) return { ok: false, error: error?.message ?? 'Sign-in failed.' };
+    await identifyPurchases(data.user.id);
+    await syncNow();
+    return { ok: true };
+  }, []);
+
   const signOut = useCallback(async () => {
     if (!supabase) return;
     await syncNow(); // push anything pending first
     await supabase.auth.signOut();
+    await googleSignOut();
     await identifyPurchases(null);
     await resetSyncCursors(await getDb());
   }, []);
@@ -82,16 +113,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
     if (error) throw new Error('Couldn’t reach the server to delete your account. Check your connection and try again.');
     await supabase.auth.signOut();
+    await googleSignOut(true); // also revoke Camp's Google access
     await identifyPurchases(null);
   }, []);
 
   const value = useMemo<AuthState>(() => ({
-    available: !!supabase && appleOk,
+    ready: appleChecked,
+    available: !!supabase && (appleOk || googleReady()),
+    appleAvailable: !!supabase && appleOk,
+    googleAvailable: !!supabase && googleReady(),
+    provider: providerOf(session),
     session,
     userId: session?.user.id ?? null,
     email: session?.user.email ?? null,
-    signIn, signOut, deleteRemoteAccount,
-  }), [appleOk, session, signIn, signOut, deleteRemoteAccount]);
+    signIn, signInWithGoogle, signOut, deleteRemoteAccount,
+  }), [appleOk, appleChecked, session, signIn, signInWithGoogle, signOut, deleteRemoteAccount]);
 
   if (!booted) return null;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

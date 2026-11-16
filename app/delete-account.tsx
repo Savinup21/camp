@@ -4,7 +4,7 @@
 // which explains that subscriptions are managed by Apple.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { flushEvents, track } from '../src/analytics/track';
 import { useAuth } from '../src/auth/AuthProvider';
 import { identifyPurchases } from '../src/purchases';
@@ -14,7 +14,7 @@ import { Button } from '../src/ui/Button';
 import { Card } from '../src/ui/controls';
 import { Icon } from '../src/ui/Icon';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, radius, space } from '../src/ui/theme';
+import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
 
 const CONFIRM_WORD = 'DELETE';
 const DELETED_FLASH = 'deleted';
@@ -80,11 +80,11 @@ export default function DeleteAccount() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg },
   input: {
     minHeight: 56, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised,
     color: color.text, fontSize: 20, fontWeight: '600', letterSpacing: 2, borderWidth: 1, borderColor: color.border,
   },
-});
+}));

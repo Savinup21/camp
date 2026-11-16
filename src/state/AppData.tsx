@@ -5,7 +5,7 @@ import type { Db } from '../db/driver';
 import * as repo from '../db/repos';
 import { ALL_TABLES } from '../db/schema';
 import { onSynced, requestSync } from '../sync/runner';
-import type { Camp, CheckIn, LoggedSet, PlannedSession, SessionKind, SportSession, WeekOverride } from '../engine/types';
+import type { Camp, CheckIn, LoggedSet, PlannedSession, PriorLiftingDay, SessionKind, SportSession, WeekOverride } from '../engine/types';
 import { localToday } from '../lib/ids';
 import type { FoodEntry } from '../nutrition/types';
 import type { NutritionGoal } from '../nutrition/goals';
@@ -32,6 +32,8 @@ export interface OnboardingResult {
   profile: repo.StoredProfile;
   sport: SportSession[];
   camp: Camp | null;
+  /** Diagnostic only (shadow reveal) — saved to profile.prior_lifting_days, never planned from. */
+  priorLifting: PriorLiftingDay[] | null;
 }
 
 interface Actions {

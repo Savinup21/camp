@@ -21,7 +21,7 @@ export default function DaysStep() {
   const { draft, update } = useDraft();
   const hint = daysHint(draft.liftingDaysPerWeek, draft.split, { sport: draft.sport ?? 'other', sessions: draft.sportSessions, goal: draft.goal });
   return (
-    <OnboardingFrame step="days" title="How much lifting?" cta="Continue" onNext={() => router.push('/fight')}>
+    <OnboardingFrame step="days" title="How much lifting?" cta="Continue" onNext={() => router.push('/lifting')}>
       <Field label="Lifting days per week">
         <Segmented options={DAY_OPTIONS} value={draft.liftingDaysPerWeek} onChange={(v) => update({ liftingDaysPerWeek: v })} size="lg" />
         <T variant="footnote" color={hint.warn ? color.warning : color.textMuted}>{hint.text}</T>

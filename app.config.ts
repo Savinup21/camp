@@ -5,6 +5,11 @@ const { releaseErrors } = require('./scripts/releaseGuard') as { releaseErrors: 
 
 // §6.6: a production build fails here (and in the eas-build-pre-install hook) if Pro is unlocked or any
 // staging / sandbox URL or key is present.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { googleUrlScheme } = require('./scripts/googleScheme') as { googleUrlScheme: (id: string | undefined) => string | null };
+// Google sign-in (D20): the native module needs its reversed iOS client id as a URL scheme. No id → no plugin.
+const googleScheme = googleUrlScheme(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
+
 const guard = releaseErrors(process.env);
 if (guard.length) throw new Error(`Production release guard failed: ${guard.join(' ')}`);
 
@@ -61,9 +66,11 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-sqlite',
     '@react-native-community/datetimepicker',
+    ['expo-notifications', { enableBackgroundRemoteNotifications: false }],
     'expo-apple-authentication',
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 180, backgroundColor: BG, resizeMode: 'contain' }],
     ['expo-build-properties', { ios: { deploymentTarget: '17.0' } }],
+    ...(googleScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme: googleScheme }] as [string, Record<string, string>]] : []),
     ['expo-camera', { cameraPermission: 'Take a photo of your meal or scan a food barcode.', recordAudioAndroid: false }],
     ['expo-image-picker', {
       photosPermission: 'Pick a photo of your meal to estimate what’s in it.',

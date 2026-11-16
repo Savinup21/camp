@@ -3,7 +3,7 @@ import { getExercise, PHASE_LABEL, type PlannedSession } from '../engine';
 import { Card, Pill } from './controls';
 import { sessionTitle } from './labels';
 import { T } from './Text';
-import { color, kindColor, space } from './theme';
+import { color, kindColor, space, themed } from './theme';
 
 /** Compact summary of a planned session: kind, why, and the exercise list. */
 export function SessionCard({ session, children }: { session: PlannedSession; children?: React.ReactNode }) {
@@ -38,10 +38,10 @@ export function SessionCard({ session, children }: { session: PlannedSession; ch
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   head: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
   bar: { width: 4, height: 40, borderRadius: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   list: { gap: space.sm, paddingTop: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
   ex: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.sm },
-});
+}));

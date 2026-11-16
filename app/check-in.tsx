@@ -9,7 +9,7 @@ import { CheckInCard } from '../src/ui/CheckInCard';
 import { haptic } from '../src/ui/haptics';
 import { T } from '../src/ui/Text';
 import { useCheckIn } from '../src/ui/TodayHub';
-import { color, GUTTER, space } from '../src/ui/theme';
+import { color, GUTTER, space, themed } from '../src/ui/theme';
 
 export default function CheckInScreen() {
   const date = useLocalDate();
@@ -43,9 +43,9 @@ export default function CheckInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.lg, paddingBottom: space.xl, gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   footer: { paddingHorizontal: GUTTER, paddingTop: space.md, paddingBottom: space.xl, gap: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
-});
+}));

@@ -42,6 +42,10 @@ The list lives in `src/analytics/queue.ts` (`EVENT_NAMES`). The server CHECK con
 | `workout_custom_started` | `extra, backfill, from` |
 | `session_edited` | `kind` |
 | `training_logged` | `type, byRounds, burn` |
+| `onboarding_prior_lifting` | `entered, days, heavyLegDays` — "Do you lift already?" (diagnostic only) |
+| `reveal_shown` | `hadPrior, shadowedBefore` (null without a prior schedule), `shadowedAfter, totalHard, case` |
+| `reveal_interacted` | `skippedToEnd` (tapped "See Camp's week" before the 2.5 s auto-advance) |
+| `week_shadow_viewed` | `conflicts, hardShadowed` |
 
 ## Revenue events
 The `revenuecat-webhook` Edge Function stores RevenueCat lifecycle events in `public.revenue_events`, using the service role only. A trial converting to paid is a `RENEWAL` the app never sees, so trial-to-paid needs these.
@@ -54,6 +58,13 @@ All views are in `supabase/migrations/20261112000000_analytics_v1.sql`, revoked 
 | `retention_week3` | Users with ≥ 1 `session_completed` in days 14–20 after `onboarding_completed`, ÷ users who completed onboarding, by weekly cohort. `complete` = the cohort is old enough to judge. |
 | `trial_to_paid` | Trials (`INITIAL_PURCHASE` + `TRIAL`) that later got a paid `RENEWAL` for the same product, by trial-start week and product. |
 | `sessions_per_active_user` | `session_completed` events ÷ distinct users with ≥ 1 completed session, per week. |
+
+### Shadow timeline (`20261124000000_shadow_events.sql`)
+| View | Definition |
+|---|---|
+| `reveal_first` | Each install's first `reveal_shown` with a prior schedule. |
+| `reveal_shadowed_before` | Distribution of `shadowed_before` (hard sessions their current lifting shadows): athletes and % per value. |
+| `reveal_premise` | Share of athletes arriving with zero conflicts. `premise_in_doubt` = true when that's the majority. If it is, the feature's premise is wrong — raise it, don't tune around it. |
 
 ## Setup
 1. In the RevenueCat dashboard, set the webhook to `https://<project>.supabase.co/functions/v1/revenuecat-webhook`.

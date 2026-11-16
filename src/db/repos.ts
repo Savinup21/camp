@@ -1,7 +1,7 @@
 // Typed repositories over the Db surface. Soft deletes only (sync needs tombstones).
 import type {
   AgeBand, BodyRegion, Camp, CheckIn, Equipment, Experience, Goal, Intensity, LiftingDays, LoggedSet, PlannedSession, Profile,
-  SessionKind, Phase, Split, Sport, SportSession, Units, Weekday, WeekOverride, DayChoice,
+  SessionKind, Phase, Split, Sport, SportSession, Units, Weekday, WeekOverride, DayChoice, PriorLiftingDay,
 } from '../engine/types';
 import { normalizeGoal, normalizeIntensity, normalizeSplit } from '../engine/legacy';
 import { readPlanned, writePlanned, type PlannedExerciseRow, type PlannedSessionRow } from './planRows';
@@ -71,6 +71,41 @@ export async function saveProfile(db: Db, p: StoredProfile): Promise<void> {
     [p.id, p.sport, p.experience, p.ageBand, p.bodyweightKg ?? null, p.units, JSON.stringify(p.equipment),
       p.liftingDaysPerWeek, p.sessionMinutes, p.planStartDate, p.goal ?? 'all_round', p.split ?? 'auto', t, t],
   );
+}
+
+// ---------- prior lifting (shadow brief §4.3) ----------
+// DIAGNOSTIC ONLY: what the athlete lifted before Camp. Read by the reveal and the Week shadow comparison.
+// Deliberately NOT part of StoredProfile / Profile, so it can never reach generatePlan (see plannerIsolation.test.ts).
+
+/** Tolerant parse of profile.prior_lifting_days. Bad entries are dropped; nothing usable → null. */
+export function parsePriorLifting(raw: string | null): PriorLiftingDay[] | null {
+  if (!raw) return null;
+  let v: unknown;
+  try { v = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(v)) return null;
+  const byDay = new Map<number, boolean>();
+  for (const e of v as unknown[]) {
+    if (typeof e !== 'object' || e === null) continue;
+    const { day, heavyLegs } = e as { day?: unknown; heavyLegs?: unknown };
+    if (typeof day !== 'number' || !Number.isInteger(day) || day < 0 || day > 6) continue;
+    if (heavyLegs !== undefined && typeof heavyLegs !== 'boolean') continue;
+    byDay.set(day, (byDay.get(day) ?? false) || heavyLegs === true);
+  }
+  if (byDay.size === 0) return null;
+  return [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([day, heavyLegs]) => ({ day: day as Weekday, heavyLegs }));
+}
+
+export async function getPriorLifting(db: Db): Promise<PriorLiftingDay[] | null> {
+  const r = await db.getFirstAsync<{ v: string | null }>(
+    'SELECT prior_lifting_days AS v FROM profile WHERE deleted_at IS NULL ORDER BY updated_at DESC, id DESC LIMIT 1', [],
+  );
+  return parsePriorLifting(r?.v ?? null);
+}
+
+/** Empty or null → NULL ("skipped / doesn't lift"). Bumps updated_at so it syncs. */
+export async function savePriorLifting(db: Db, profileId: string, prior: readonly PriorLiftingDay[] | null): Promise<void> {
+  const clean = parsePriorLifting(prior && prior.length > 0 ? JSON.stringify(prior) : null);
+  await db.runAsync('UPDATE profile SET prior_lifting_days = ?, updated_at = ? WHERE id = ?', [clean ? JSON.stringify(clean) : null, nowIso(), profileId]);
 }
 
 // ---------- sport schedule ----------
@@ -397,9 +432,12 @@ export const ONBOARDING_DRAFT_KEY = 'onboarding_draft';
 export const PAYWALL_HOOK_KEY = 'onboarding_paywall';
 
 /** All-or-nothing: profile + schedule + camp saved, draft cleared, one-time paywall queued. */
-export async function completeOnboarding(db: Db, r: { profile: StoredProfile; sport: SportSession[]; camp?: Camp | null }): Promise<void> {
+export async function completeOnboarding(
+  db: Db, r: { profile: StoredProfile; sport: SportSession[]; camp?: Camp | null; priorLifting?: PriorLiftingDay[] | null },
+): Promise<void> {
   await inTx(db, async () => {
     await saveProfile(db, r.profile);
+    if (r.priorLifting) await savePriorLifting(db, r.profile.id, r.priorLifting);
     await replaceSportSessions(db, r.sport);
     if (r.camp) await saveCamp(db, r.camp);
     await kvDelete(db, ONBOARDING_DRAFT_KEY);

@@ -21,7 +21,7 @@ import { haptic } from '../haptics';
 import { Icon } from '../Icon';
 import { Pressy } from '../Pressy';
 import { T } from '../Text';
-import { color, GUTTER, radius, space } from '../theme';
+import { color, GUTTER, radius, space, themed } from '../theme';
 import { safely } from '../safely';
 import { RestTimer } from './RestTimer';
 import { SwapSheet } from './SwapSheet';
@@ -249,7 +249,7 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: GUTTER - 8, paddingTop: space.sm },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -261,4 +261,4 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', justifyContent: 'center', gap: space.md, paddingHorizontal: GUTTER },
   footer: { paddingHorizontal: GUTTER, paddingTop: space.md, paddingBottom: space.sm, gap: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
   secondary: { flexDirection: 'row', justifyContent: 'space-between' },
-});
+}));

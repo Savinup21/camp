@@ -1,0 +1,22 @@
+# What EAS Build uploads. When this file exists EAS uses it INSTEAD of .gitignore, so it repeats those entries.
+node_modules/
+coverage/
+.expo/
+dist/
+ios/
+android/
+*.log
+.env
+.env.*
+!.env.example
+expo-env.d.ts
+
+# Not part of the app — and the skills folders contain symlinks Windows can't copy (EPERM during "Compressing project files").
+.claude/
+.agents/
+skills-lock.json
+.maestro/
+__tests__/
+coverage/
+docs/
+supabase/

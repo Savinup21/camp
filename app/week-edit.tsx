@@ -3,7 +3,7 @@
 // Edit mode: ?weekStart&sessionId   Add mode: ?weekStart&weekday
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { track } from '../src/analytics/track';
 import { addDays } from '../src/engine';
 import type { Weekday , WeekOverride } from '../src/engine';
@@ -18,7 +18,7 @@ import { haptic } from '../src/ui/haptics';
 import { DAY_LETTER, shortDate } from '../src/ui/labels';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, space } from '../src/ui/theme';
+import { color, GUTTER, space, themed } from '../src/ui/theme';
 
 export default function WeekEdit() {
   const { weekStart, sessionId, weekday } = useLocalSearchParams<{ weekStart: string; sessionId?: string; weekday?: string }>();
@@ -88,6 +88,6 @@ export default function WeekEdit() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   root: { backgroundColor: color.bg, paddingHorizontal: GUTTER, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.md },
-});
+}));

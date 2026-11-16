@@ -3,11 +3,11 @@
 // At zero: one success haptic + a short chime (respects the silent switch), paired with the visual "Go" state.
 import { useAudioPlayer } from 'expo-audio';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Button } from '../Button';
 import { haptic } from '../haptics';
 import { T } from '../Text';
-import { color, radius, space } from '../theme';
+import { color, radius, space, themed } from '../theme';
 
 const CHIME = require('../../../assets/sounds/rest-done.wav') as number; // eslint-disable-line @typescript-eslint/no-require-imports
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -44,7 +44,7 @@ export function RestTimer({ endsAt, onAdd, onSkip }: { endsAt: number; onAdd: ()
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   box: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised },
   done: { borderWidth: 1, borderColor: color.success },
-});
+}));
