@@ -25,13 +25,14 @@ describe('weekly placement — boxer (hard Tue/Thu/Sat, technical Mon/Wed), 2×/
     }
   });
 
-  it('2 days → full body A/B; only one can be heavy here, the other is downgraded with a reason', () => {
+  it('2 days → full body A/B; only one can be heavy here, the other keeps its kind with the blocked groups light', () => {
     const heavy = sessions.find(hasHeavyLegs)!;
     expect(heavy.kind).toBe('full_body');
     expect(heavy.why).toBe('Heavy legs on Sunday — 48h before Tuesday sparring.');
     const other = sessions.find((s) => s !== heavy)!;
-    expect(other.kind).toBe('strength_endurance');
+    expect(other.kind).toBe('full_body'); // fatigue groups §5a.4: never downgraded
     expect(other.adjustedBy).toContain('schedule_conflict');
+    expect(other.notes.join(' ')).toMatch(/light today — fresh for \w+day’s sparring\./);
   });
 });
 
@@ -92,20 +93,22 @@ describe('placement rules', () => {
     expect(p.every((x) => x.notes.some((n) => say(n) === 'Hard session today — lift after it, never before.'))).toBe(true);
   });
 
-  it('downgrades to strength-endurance with schedule_conflict when no valid heavy slot exists', () => {
+  it('no clean slot: keeps the kind, makes the blocked groups light, and says so (fatigue groups §5a.4)', () => {
     const sessions = week(profile(), sport([[0, 'hard'], [2, 'hard'], [4, 'hard'], [6, 'hard']]));
     expect(sessions.filter(hasHeavyLegs)).toHaveLength(0);
     const conflicted = sessions.find((x) => x.adjustedBy?.includes('schedule_conflict'));
-    expect(conflicted?.kind).toBe('strength_endurance');
-    expect(conflicted?.why).toMatch(/No clean slot/);
+    expect(conflicted?.kind).toBe('full_body');
+    expect(conflicted?.notes.join(' ')).toMatch(/light today/);
   });
 
-  it('a 2nd lower day that cannot be placed becomes lower_light (§4.3)', () => {
+  it('a 2nd lower day with no clean slot stays a lower day with light legs (fatigue groups §5a.4)', () => {
     const s = sport([[1, 'hard'], [3, 'hard'], [5, 'hard']]);
     const w = week(profile({ liftingDaysPerWeek: 4 }), s);
-    expect(w.filter((x) => x.kind === 'lower').length + w.filter((x) => x.kind === 'lower_light').length).toBe(2);
+    expect(w.filter((x) => x.kind === 'lower')).toHaveLength(2);
+    expect(w.some((x) => x.kind === 'lower_light')).toBe(false);
     expect(w.filter(hasHeavyLegs).length).toBeLessThanOrEqual(1);
-    expect(w.some((x) => x.kind === 'lower_light')).toBe(true);
+    const light = w.find((x) => x.kind === 'lower' && !hasHeavyLegs(x))!;
+    expect(light.notes.join(' ')).toMatch(/Heavy legs.* light today/);
   });
 
   it('plans nothing before the chosen start date', () => {

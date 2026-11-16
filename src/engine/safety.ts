@@ -1,5 +1,6 @@
 // Safety guardrails. Applied LAST to every generated or adjusted session.
 // Idempotent: applySafety(applySafety(s)) deep-equals applySafety(s).
+import { heavyGroups } from './groups';
 import { capContacts, clampMinReps, contactsPerSet, parseReps } from './reps';
 import { ageAllows, findSubstitute, getExercise, isLoaded, type ExerciseFilter } from './select';
 import { annotate } from './annotate';
@@ -192,8 +193,9 @@ export function applySafety(session: PlannedSession, ctx: SafetyContext): Planne
   }, session);
 }
 
+/** Heavy legs as PRESCRIBED (spec 2026-11-16 §5a.1): a lightened squat no longer counts toward the weekly cap. */
 export function hasHeavyLegs(s: PlannedSession): boolean {
-  return s.exercises.some((pe) => getExercise(pe.exerciseId).lowerBodyHeavy);
+  return heavyGroups(s).includes('legs');
 }
 
 export const MAX_HEAVY_SESSIONS_PER_WEEK = 2;

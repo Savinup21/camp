@@ -109,8 +109,11 @@ describe('sport needs and copy', () => {
   it('main groups are legs, press, pull', () => expect(MAIN_GROUPS).toEqual(['legs', 'press', 'pull']));
   it('group phrases', () => {
     expect(GROUP_NOUN.press).toBe('heavy pressing');
-    expect(groupPhrase(['press', 'pull'])).toBe('heavy pressing and heavy pulling');
+    expect(groupPhrase(['press', 'pull'])).toBe('heavy pressing and pulling');
     expect(groupPhrase(['legs'])).toBe('heavy legs');
+    // Fixed order (legs, press, pull, grip, neck) and "heavy" once, whatever order the groups come in.
+    expect(groupPhrase(['pull', 'grip', 'press'])).toBe('heavy pressing, pulling and grip work');
+    expect(groupPhrase(['neck', 'legs'])).toBe('heavy legs and neck work');
   });
 });
 

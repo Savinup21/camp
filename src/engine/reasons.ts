@@ -22,6 +22,8 @@ export const REASONS: Record<ReasonCode, Copy> = {
   recovery_day: (p) => `Recovery on ${s(p, 'day')} — move well, nothing heavy.`,
   schedule_conflict: () => 'No clean slot for heavy legs this week — swapped to lighter strength-endurance.',
   schedule_conflict_light: () => 'No clean slot for a second heavy leg day — power and single-leg work instead.',
+  groups_light_today: (p) => `${cap(s(p, 'what'))} light today — fresh for ${s(p, 'next')}’s ${s(p, 'session')}.`,
+  groups_light_spacing: (p) => `${cap(s(p, 'what'))} kept light — not on back-to-back days.`,
   many_hard_days: (p) => `${s(p, 'count')} hard days this week — only 2 lifts go heavy, the rest stay light.`,
   // ---- same-day timing ----
   same_day: () => 'Lift after skill work, or at least 6 hours apart.',

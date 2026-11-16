@@ -16,7 +16,16 @@ export const MAIN_GROUPS: readonly FatigueGroup[] = ['legs', 'press', 'pull'];
  * bodyweight (a pull-up is heavy for most); grip comes from heavy hinges and pulls, never from carries/grip
  * accessories; neck never (neck work is isometric-only under safety).
  */
+const CAPABLE = new Map<string, FatigueGroup[]>();
 export function heavyCapable(ex: Exercise): FatigueGroup[] {
+  const hit = CAPABLE.get(ex.id);
+  if (hit) return hit;
+  const groups = computeCapable(ex);
+  CAPABLE.set(ex.id, groups);
+  return groups;
+}
+
+function computeCapable(ex: Exercise): FatigueGroup[] {
   if (ex.type !== 'strength') return [];
   const out = new Set<FatigueGroup>();
   if (ex.lowerBodyHeavy) out.add('legs');
@@ -55,7 +64,14 @@ export function lightenGroups(s: PlannedSession, groups: readonly FatigueGroup[]
   return changed ? { ...s, exercises } : s;
 }
 
-/** "heavy pressing and heavy pulling". */
+const PHRASE_ORDER: readonly FatigueGroup[] = ['legs', 'press', 'pull', 'grip', 'neck'];
+/** What follows "heavy " for each group; neck work is never "heavy". */
+const AFTER_HEAVY: Partial<Record<FatigueGroup, string>> = { legs: 'legs', press: 'pressing', pull: 'pulling', grip: 'grip work' };
+
+/** "heavy pressing, pulling and grip work" — fixed order, "heavy" said once; neck work joins as itself. */
 export function groupPhrase(gs: readonly FatigueGroup[]): string {
-  return gs.map((g) => GROUP_NOUN[g]).join(' and ');
+  const ordered = PHRASE_ORDER.filter((g) => gs.includes(g));
+  const heavy = ordered.flatMap((g) => (AFTER_HEAVY[g] ? [AFTER_HEAVY[g] as string] : []));
+  const parts = [...(heavy.length ? [`heavy ${heavy[0]}`, ...heavy.slice(1)] : []), ...(ordered.includes('neck') ? [GROUP_NOUN.neck] : [])];
+  return parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }

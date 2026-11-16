@@ -1,18 +1,20 @@
 // generatePlan: per week — overrides → placement (around history) → sessions → progression → deload → safety.
 // Logged history is immutable: only dates ≥ fromDate with no started session are (re)generated.
 import { campStatus, type CampOptions, type CampStatus } from './camp';
-import { PHASE_PURPOSE } from './copy';
-import { addDays, daysBetween, startOfWeek, weekdayOf, weekIndexFor } from './dates';
+import { annotate } from './annotate';
+import { PHASE_PURPOSE, SESSION_WORD } from './copy';
+import { addDays, startOfWeek, WEEKDAY_NAMES, weekdayOf, weekIndexFor } from './dates';
+import { groupPhrase, heavyGroups, lightenGroups, SPORT_NEEDS } from './groups';
 import { applyDeload, deloadFor } from './deload';
 import { applyProgression } from './progression';
 import { reason } from './reasons';
 import { applyWeeklySafety, hasHeavyLegs, type SafetyContext } from './safety';
-import { dayIntensity, placeSessions, type FixedDay, type Placement } from './schedule';
+import { blockedGroups, dayIntensity, placeSessions, type FixedDay, type Placement } from './schedule';
 import { buildSession, type BuildArgs } from './sessions';
 import { getExercise } from './select';
 import type { TemplateKey } from './templates';
 import type {
-  AdjustmentReason, Camp, CheckIn, DayChoice, LoggedSet, PastSession, PlannedSession, Profile, Reason, SessionKind, SportSession, Weekday, WeekOverride, Pattern,
+  AdjustmentReason, Camp, CheckIn, DayChoice, FatigueGroup, LoggedSet, PastSession, PlannedSession, Profile, Reason, SessionKind, SportSession, WeekOverride, Pattern,
 } from './types';
 
 export interface PlanInput {
@@ -86,7 +88,47 @@ const CHOICE_WORD: Record<SessionKind, string> = {
   strength_endurance: 'conditioning', recovery: 'recovery',
 };
 
-function buildWeek(input: PlanInput, weekStart: string, blockedHeavy: Weekday[]): PlannedSession[] {
+/**
+ * The content step (spec §3.4 step 4, §5a.4): in date order, lighten every group a built session loads heavily
+ * where a nearby session needs it fresh, or where the same group was heavy the day before / after (logged days and
+ * last Sunday included). Reads the ACTUAL session, so no heavy group ever lands on a blocked day. Kinds are kept.
+ */
+function protectGroups(
+  built: readonly PlannedSession[], input: PlanInput, weekStart: string,
+  ctx: { sessions: readonly SportSession[]; nextWeek: readonly SportSession[] }, lastSunday: readonly FatigueGroup[],
+): PlannedSession[] {
+  const needs = SPORT_NEEDS[input.profile.sport];
+  const word = SESSION_WORD[input.profile.sport];
+  const heavyAt = new Map<FatigueGroup, number[]>();
+  const accept = (g: FatigueGroup, d: number) => heavyAt.set(g, [...(heavyAt.get(g) ?? []), d]);
+  lastSunday.forEach((g) => accept(g, -1));
+  input.sessions.filter((s) => startOfWeek(s.date) === weekStart).forEach((s) => heavyGroups(s.plan).forEach((g) => accept(g, weekdayOf(s.date))));
+  return [...built].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((s) => {
+    const d = weekdayOf(s.date);
+    const hg = heavyGroups(s);
+    const blocked = blockedGroups(ctx, d, needs);
+    const bySport = hg.filter((g) => blocked.includes(g));
+    const bySpacing = hg.filter((g) => !bySport.includes(g) && (heavyAt.get(g) ?? []).some((a) => Math.abs(a - d) < 2));
+    let out = lightenGroups(s, [...bySport, ...bySpacing], input.profile);
+    if (bySport.length > 0) {
+      const next = nextBlockingDay(ctx, d);
+      out = annotate(out, 'schedule_conflict', reason('groups_light_today', { what: groupPhrase(bySport), next: WEEKDAY_NAMES[next % 7], session: word }));
+    }
+    if (bySpacing.length > 0) out = annotate(out, null, reason('groups_light_spacing', { what: groupPhrase(bySpacing) }));
+    heavyGroups(out).forEach((g) => accept(g, d));
+    return out;
+  });
+}
+
+/** The day (d, d+1 or d+2; may be 7+) of the session that blocks a lift on d — for the reason line. */
+function nextBlockingDay(ctx: { sessions: readonly SportSession[]; nextWeek: readonly SportSession[] }, d: number): number {
+  const on = (x: number) => (x >= 7 ? ctx.nextWeek : ctx.sessions).filter((s) => s.weekday === x % 7);
+  if (on(d).some((s) => s.intensity !== 'technical')) return d;
+  if (on(d + 1).some((s) => s.intensity !== 'technical')) return d + 1;
+  return d + 2;
+}
+
+function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup[]): PlannedSession[] {
   const { profile } = input;
   const opts = campOptions(profile);
   const start = input.planStartDate ?? input.fromDate;
@@ -104,7 +146,7 @@ function buildWeek(input: PlanInput, weekStart: string, blockedHeavy: Weekday[])
   const choices = (input.dayChoices ?? []).filter((c) => startOfWeek(c.date) === weekStart && openDays.includes(weekdayOf(c.date)));
   const chosen = choices.filter((c) => c.kind && !fixed.some((f) => f.weekday === weekdayOf(c.date)));
   const placed = placeSessions(schedule, profile, phase, {
-    fixed: [...fixed, ...chosen.map((c) => ({ weekday: weekdayOf(c.date), slot: { kind: c.kind! } }))], openDays, blockedHeavy, nextMonday, prevSunday, nextWeek,
+    fixed: [...fixed, ...chosen.map((c) => ({ weekday: weekdayOf(c.date), slot: { kind: c.kind! } }))], openDays, blockedFromLastWeek: lastSunday.length > 0 ? { 0: lastSunday } : {}, nextMonday, prevSunday, nextWeek,
   });
   const extra: Placement[] = chosen.map((c) => ({
     weekday: weekdayOf(c.date), kind: c.kind!, why: reason('chosen_today', { what: CHOICE_WORD[c.kind!] }), notes: [], conflict: false, lightened: false,
@@ -135,25 +177,28 @@ function buildWeek(input: PlanInput, weekStart: string, blockedHeavy: Weekday[])
       why: plan.why, notes: plan.notes, adjustedBy: plan.adjustedBy, weekPatterns: { ...weekPatterns },
     };
     let s = buildSession(args);
-    countIn(s);
+    // Week balance counts the day at its USUAL length, so a shorter/longer day choice changes only that day (D17).
+    countIn(dayProfile === profile ? s : buildSession({ ...args, profile }));
     if (input.features?.progression !== false) s = applyProgression(s, input.logs, profile);
     const dl = input.features?.deloads === false ? null : deloadFor(s, status.phase, weekIndex, input.checkIns);
     return dl ? applyDeload(s, dl) : s;
   });
   const alreadyHeavy = input.sessions.filter((s) => startOfWeek(s.date) === weekStart && hasHeavyLegs(s.plan)).length;
-  return applyWeeklySafety(built, (s) => safetyContext(input, s.date, weekIndex), alreadyHeavy);
+  const protectedWeek = protectGroups(built, input, weekStart, { sessions: schedule, nextWeek }, lastSunday);
+  return applyWeeklySafety(protectedWeek, (s) => safetyContext(input, s.date, weekIndex), alreadyHeavy);
 }
 
 /** §4.1: plan from `fromDate` for `horizonDays`. Returns only future, unstarted sessions. */
 export function generatePlan(input: PlanInput): PlannedSession[] {
   const last = addDays(input.fromDate, input.horizonDays);
   const out: PlannedSession[] = [];
-  let prevSundayHeavy = input.sessions.some((s) => daysBetween(s.date, startOfWeek(input.fromDate)) === 1 && hasHeavyLegs(s.plan));
+  const groupsOn = (date: string, plans: readonly PlannedSession[]): FatigueGroup[] =>
+    [...new Set(plans.filter((s) => s.date === date).flatMap(heavyGroups))].sort();
+  let lastSunday = groupsOn(addDays(startOfWeek(input.fromDate), -1), input.sessions.map((s) => s.plan));
   for (let ws = startOfWeek(input.fromDate); ws <= last; ws = addDays(ws, 7)) {
-    const week = buildWeek(input, ws, prevSundayHeavy ? [0] : []);
+    const week = buildWeek(input, ws, lastSunday);
     out.push(...week.filter((s) => s.date >= input.fromDate && s.date <= last));
-    const sunday = addDays(ws, 6);
-    prevSundayHeavy = [...week, ...input.sessions.map((s) => s.plan)].some((s) => s.date === sunday && hasHeavyLegs(s));
+    lastSunday = groupsOn(addDays(ws, 6), [...week, ...input.sessions.map((s) => s.plan)]);
   }
   return out;
 }

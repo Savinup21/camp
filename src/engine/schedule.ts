@@ -1,7 +1,9 @@
 // Weekly placement of lifting sessions around fight training (§4.2) and split recommendation (§4.3).
 import { SESSION_HOUR, UNKNOWN_HOUR } from './clock';
 import { HARD_WORD } from './copy';
-import { MAIN_GROUPS } from './groups';
+import { MAIN_GROUPS, SPORT_NEEDS } from './groups';
+import { templateFor } from './sessions';
+import { TEMPLATES } from './templates';
 import { WEEKDAY_NAMES } from './dates';
 import { reason } from './reasons';
 import type {
@@ -163,18 +165,83 @@ export function cleanHeavyDays(sessions: readonly SportSession[]): Weekday[] {
   return ([0, 1, 2, 3, 4, 5, 6] as Weekday[]).filter((d) => heavyViolations(d, ctx) === 0);
 }
 
-/** Hard-rule violations for an assignment (0 = valid). */
+const SLOT_GROUPS = new Map<string, FatigueGroup[]>();
+/**
+ * Groups a session kind's template loads heavily (main/secondary strength slots), for placement only — the
+ * content step in week.ts reads the ACTUAL built session. Squat/lunge → legs; hinge → legs + grip; pushing →
+ * press; pulling → pull + grip; a slot that avoids heavy legs adds neither legs nor grip.
+ */
+export function slotGroups(slot: Slotted): FatigueGroup[] {
+  const key = `${slot.kind}-${slot.variant ?? ''}`;
+  const hit = SLOT_GROUPS.get(key);
+  if (hit) return hit;
+  const out = new Set<FatigueGroup>();
+  for (const s of TEMPLATES[templateFor(slot.kind, slot.variant)]) {
+    if ((s.role !== 'main' && s.role !== 'secondary') || !s.types.includes('strength')) continue;
+    for (const p of s.patterns) {
+      if ((p === 'squat' || p === 'lunge') && s.heavy !== 'avoid') out.add('legs');
+      if (p === 'hinge' && s.heavy !== 'avoid') { out.add('legs'); out.add('grip'); }
+      if (p === 'push_h' || p === 'push_v') out.add('press');
+      if (p === 'pull_h' || p === 'pull_v') { out.add('pull'); out.add('grip'); }
+    }
+  }
+  const groups = [...out].sort();
+  SLOT_GROUPS.set(key, groups);
+  return groups;
+}
+
+// Placement runs violations() for every permutation, so groups are bitmasks here (same results, cheap counts).
+const BIT: Record<FatigueGroup, number> = { legs: 1, press: 2, pull: 4, grip: 8, neck: 16 };
+const LEGS = BIT.legs;
+const maskOf = (gs: readonly FatigueGroup[]): number => gs.reduce((m, g) => m | BIT[g], 0);
+const pop = (m: number): number => { let c = 0; for (let x = m; x; x &= x - 1) c++; return c; };
+const SLOT_MASK = new Map<string, number>();
+const slotMask = (slot: Slotted): number => {
+  const key = `${slot.kind}-${slot.variant ?? ''}`;
+  let m = SLOT_MASK.get(key);
+  if (m === undefined) { m = maskOf(slotGroups(slot)); SLOT_MASK.set(key, m); }
+  return m;
+};
+
+interface DayMasks { blocked: number[]; lastWeek: number[]; hardPm: boolean[] }
+const MASKS = new WeakMap<PlaceContext, DayMasks>();
+/** Per-day masks for days 0–6, computed once per placement context. */
+function dayMasks(ctx: PlaceContext): DayMasks {
+  let m = MASKS.get(ctx);
+  if (!m) {
+    const days = [0, 1, 2, 3, 4, 5, 6];
+    m = {
+      blocked: days.map((d) => maskOf(blockedGroups(ctx, d, ctx.needs ?? []))),
+      lastWeek: days.map((d) => maskOf(ctx.blockedFromLastWeek?.[d as Weekday] ?? [])),
+      hardPm: days.map((d) => hardPm(ctx.sessions, d)),
+    };
+    MASKS.set(ctx, m);
+  }
+  return m;
+}
+
+/**
+ * Hard-rule violations for an assignment (0 = valid), per fatigue group (spec §3.3, §5a.3–4): one per heavy group on
+ * a day a nearby session blocks (or last week's carry-over blocks); heavy legs on two days less than 2 apart
+ * (incl. logged days); any lifting before same-day hard evening training.
+ */
 export function violations(days: readonly number[], mix: readonly Slotted[], ctx: PlaceContext): number {
+  const m = dayMasks(ctx);
   let v = 0;
-  const heavyDays = [...days.filter((_, i) => isHeavy(mix[i])), ...ctx.fixed.filter((f) => isHeavy(f.slot)).map((f) => f.weekday)];
-  days.forEach((d, i) => {
-    if (hardPm(ctx.sessions, d)) v++; // never lift before marked evening hard training
-    if (!isHeavy(mix[i])) return;
-    v += heavyViolations(d, ctx);
-    if (ctx.blockedHeavy.includes(d as Weekday)) v++;
-  });
-  for (let i = 0; i < heavyDays.length; i++) {
-    for (let j = i + 1; j < heavyDays.length; j++) if (gap(heavyDays[i], heavyDays[j]) < 2) v++;
+  const legDays: number[] = [];
+  for (let i = 0; i < days.length; i++) {
+    const d = days[i];
+    if (m.hardPm[d]) v++; // never lift before marked evening hard training
+    const g = slotMask(mix[i]);
+    v += pop(g & m.blocked[d]) + pop(g & m.lastWeek[d]);
+    if (g & LEGS) legDays.push(d);
+  }
+  for (const f of ctx.fixed) if (slotMask(f.slot) & LEGS) legDays.push(f.weekday);
+  // Spacing steers placement for legs only (today's rule). Other groups' spacing is enforced by the content step
+  // (week.ts lightens the repeat), so placement never trades a free day for a hard-session day just to avoid
+  // back-to-back pressing.
+  for (let i = 0; i < legDays.length; i++) {
+    for (let j = i + 1; j < legDays.length; j++) if (gap(legDays[i], legDays[j]) < 2) v++;
   }
   return v;
 }
@@ -235,12 +302,15 @@ export function remainingMix(mix: readonly Slotted[], fixed: readonly FixedDay[]
 export function placeSessions(
   sessions: readonly SportSession[], profile: Profile, phase: Phase,
   opts: {
-    fixed?: readonly FixedDay[]; openDays?: readonly number[]; blockedHeavy?: readonly Weekday[];
+    fixed?: readonly FixedDay[]; openDays?: readonly number[];
+    /** Groups that may not be heavy on a weekday because of last week (e.g. heavy last Sunday → not Monday). */
+    blockedFromLastWeek?: Partial<Record<Weekday, FatigueGroup[]>>;
     nextMonday?: Intensity | 'none'; prevSunday?: Intensity | 'none'; nextWeek?: readonly SportSession[];
   } = {},
 ): Placement[] {
   const ctx: PlaceContext = {
-    sessions, fixed: opts.fixed ?? [], blockedHeavy: opts.blockedHeavy ?? [],
+    sessions, fixed: opts.fixed ?? [], blockedHeavy: [], needs: SPORT_NEEDS[profile.sport],
+    blockedFromLastWeek: opts.blockedFromLastWeek ?? {},
     ...(opts.nextMonday ? { nextMonday: opts.nextMonday } : {}), ...(opts.prevSunday ? { prevSunday: opts.prevSunday } : {}),
     ...(opts.nextWeek ? { nextWeek: opts.nextWeek } : {}),
   };
@@ -258,34 +328,18 @@ export function placeSessions(
   }
   const chosen = best as { days: Weekday[]; mix: Slotted[] };
   const lightKinds = full.mix.filter((_, i) => full.lightened[i]);
-  const conflicts = heavyConflicts(chosen, ctx);
-  return chosen.days.map((d, i) => finalize(d, chosen.mix[i], conflicts.has(d), ctx, profile, lightKinds.includes(chosen.mix[i])));
+  return chosen.days.map((d, i) => finalize(d, chosen.mix[i], ctx, profile, lightKinds.includes(chosen.mix[i])));
 }
 
 /**
- * Which heavy days can't stay heavy. Days that are valid on their own are accepted first (earlier weekday wins),
- * so two adjacent heavy days only cost one of them — not both.
+ * Kinds are never downgraded (spec §5a.4): a kind that still lands where some of its groups are blocked keeps
+ * its name; week.ts lightens exactly the blocked groups in the built session and says why.
  */
-export function heavyConflicts(chosen: { days: Weekday[]; mix: Slotted[] }, ctx: PlaceContext): Set<Weekday> {
-  const accepted: number[] = ctx.fixed.filter((f) => isHeavy(f.slot)).map((f) => f.weekday);
-  const heavy = chosen.days.filter((_, i) => isHeavy(chosen.mix[i]));
-  const okAlone = (d: Weekday) => heavyViolations(d, ctx) === 0 && !ctx.blockedHeavy.includes(d);
-  const out = new Set<Weekday>();
-  for (const d of [...heavy.filter(okAlone), ...heavy.filter((d) => !okAlone(d))]) {
-    if (okAlone(d) && accepted.every((a) => gap(a, d) >= 2)) accepted.push(d);
-    else out.add(d);
-  }
-  return out;
-}
-
-function finalize(d: Weekday, slot: Slotted, conflict: boolean, ctx: PlaceContext, profile: Profile, lightened: boolean): Placement {
-  // §4.3: a 2nd lower day that can't be placed becomes power + single-leg; anything else → strength-endurance.
-  const placed: Slotted = conflict ? (slot.kind === 'lower' ? LL : SE) : slot;
+function finalize(d: Weekday, slot: Slotted, ctx: PlaceContext, profile: Profile, lightened: boolean): Placement {
   const load = dayIntensity(ctx.sessions, d);
   const notes: Reason[] = load === 'none' ? [] : [reason(load === 'hard' ? 'same_day_hard' : load === 'varies' ? 'same_day_varies' : 'same_day')];
   if (lightened) notes.push(reason('many_hard_days', { count: hardDayCount(ctx.sessions) }));
-  const why = conflict ? reason(placed.kind === 'lower_light' ? 'schedule_conflict_light' : 'schedule_conflict') : explain(d, placed, ctx.sessions, profile);
-  return { ...placed, weekday: d, why, notes, conflict, lightened };
+  return { ...slot, weekday: d, why: explain(d, slot, ctx.sessions, profile), notes, conflict: false, lightened };
 }
 
 /** Days until the next hard sport session after `d` (1–7), or undefined. */
