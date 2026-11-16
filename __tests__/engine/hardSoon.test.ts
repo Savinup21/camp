@@ -1,12 +1,14 @@
 // B1: "Hard {session} later today or tomorrow?" → heavy legs swapped out. Readiness score untouched; sharp pain still wins.
 import { adjustToday, generateWeek, getExercise, readinessLevel, readinessScore, type CheckIn, type PlannedSession } from '../../src/engine';
+import { castsHeavy } from '../../src/engine/groups';
 import { BOXER, WEEK_START } from './fixtures';
 
 const check = (over: Partial<CheckIn> = {}): CheckIn => ({
   id: 'c', date: WEEK_START, hardSportLast24h: false, soreness: 2, energy: 3, pain: null, ...over,
 });
 const ctx = { profile: BOXER, weekIndex: 4 };
-const heavyLegs = (s: PlannedSession) => s.exercises.filter((e) => getExercise(e.exerciseId).lowerBodyHeavy);
+// Heavy legs AS PRESCRIBED (fatigue groups §5a.1): a lightened squat no longer counts.
+const heavyLegs = (s: PlannedSession) => s.exercises.filter((e) => castsHeavy(e) && getExercise(e.exerciseId).lowerBodyHeavy);
 // A session that really has heavy leg work (4-day upper/lower → a lower day).
 const legDay = generateWeek({ profile: { ...BOXER, liftingDaysPerWeek: 4, split: 'upper_lower' }, sportSessions: [], logs: [], weekStart: WEEK_START })
   .find((s) => heavyLegs(s).length > 0) as PlannedSession;

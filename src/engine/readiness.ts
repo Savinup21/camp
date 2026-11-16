@@ -1,4 +1,5 @@
 // Daily check-in → today's adjustment (§4.7).
+import { groupPhrase, heavyGroups, lightenGroups, SPORT_NEEDS } from './groups';
 import { annotate } from './annotate';
 import { REGION_NAME } from './copy';
 import { reason } from './reasons';
@@ -88,13 +89,16 @@ export function trainingAdjustment(
   return null;
 }
 
-/** Hard training coming up (or legacy: lifting first / after a hard session): heavy legs swapped out. */
+/**
+ * Hard training coming up (or legacy: lifting first / after a hard session): every group the sport needs fresh is
+ * kept light (spec 2026-11-16 §3.6) — same movements, lighter prescription. Unchanged → the same object.
+ */
 export function aroundTraining(s: PlannedSession, c: CheckIn, ctx: AdjustContext): PlannedSession {
   const adj = trainingAdjustment(c);
   if (!adj) return s;
-  const after = replaceWhere(s, ctx.profile, (ex) => ex.lowerBodyHeavy, { heavy: false });
-  if (JSON.stringify(after.exercises) === JSON.stringify(s.exercises)) return s;
-  return annotate(after, adj, reason(adj));
+  const hit = heavyGroups(s).filter((g) => SPORT_NEEDS[ctx.profile.sport].includes(g));
+  if (hit.length === 0) return s;
+  return annotate(lightenGroups(s, hit, ctx.profile), adj, reason(adj, { what: groupPhrase(hit) }));
 }
 
 /** Adjust a planned session to the day's check-in. Safety limits run last. */

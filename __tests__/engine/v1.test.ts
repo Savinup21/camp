@@ -232,7 +232,7 @@ describe('check-in: hard training later today or tomorrow (§4.7, D2)', () => {
     const out = adjustForCheckIn(s, ci(s.date, { hardSoon: true }), { profile: profile(), weekIndex: 5 });
     expect(hasHeavyLegs(out)).toBe(false);
     expect(out.adjustedBy).toContain('hard_training_soon');
-    expect(out.notes).toContain('Hard training coming up — heavy legs swapped out so you’re fresh for it.');
+    expect(out.notes.join(' ')).toMatch(/Hard training coming up — heavy .* kept light so you’re fresh for it\./);
   });
 
   it('sharp pain has no override, even with forceOriginal', () => {

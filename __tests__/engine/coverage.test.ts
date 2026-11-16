@@ -98,10 +98,10 @@ describe('readiness.ts remaining branches', () => {
     expect(r.trainingAdjustment({ hardSoon: true, training: 'before' })).toBe('hard_training_soon');
   });
 
-  it('aroundTraining leaves a session with no heavy legs untouched', () => {
+  it('aroundTraining leaves a session with no heavy work the sport needs untouched', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const r = require('../../src/engine/readiness') as typeof import('../../src/engine/readiness');
-    const s = session([pe('db_bench')]);
+    const s = session([pe('db_bench', { role: 'accessory' })]); // prescribed light → casts nothing
     const ci = { id: 'c', date: WEEK_START, hardSportLast24h: false, hardSoon: true, soreness: 2 as const, energy: 3 as const, pain: null };
     expect(r.aroundTraining(s, ci, { profile: profile(), weekIndex: 3 })).toBe(s);
   });

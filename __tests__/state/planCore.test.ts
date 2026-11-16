@@ -1,5 +1,6 @@
 import { addDays, getExercise, type CheckIn } from '../../src/engine';
 import { effectiveMode, futurePlan, isFreeWeek, planWeek, readinessOf, type PlanData } from '../../src/state/planCore';
+import { heavyGroups, SPORT_NEEDS } from '../../src/engine/groups';
 import { BOXER, BOXER_SPORT, camp, WEEK_START } from '../engine/fixtures';
 
 const base: PlanData = {
@@ -67,12 +68,15 @@ describe('planWeek with check-ins', () => {
   });
 
   it('free tier after week 1 still protects fight training (lifting first / after hard)', () => {
-    const before = check2({ training: 'before' });
-    const s = planWeek({ ...week2, checkIns: [before] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === lift2.id)!;
+    // A session that still carries heavy work the sport needs (the planner may already have kept others light).
+    const heavyLift = plain2.sessions.find((s) => heavyGroups(s).some((g) => SPORT_NEEDS.boxing.includes(g)))!;
+    const on = (over: Partial<CheckIn>): CheckIn => ({ ...check(over), date: heavyLift.date });
+    const before = on({ training: 'before' });
+    const s = planWeek({ ...week2, checkIns: [before] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === heavyLift.id)!;
     expect(s.adjustedBy).toContain('lift_before_training');
     // amber + lifting first on free: protection yes, amber fine-tuning no
-    const amberBefore = check2({ training: 'before', soreness: 5 });
-    const f = planWeek({ ...week2, checkIns: [amberBefore] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === lift2.id)!;
+    const amberBefore = on({ training: 'before', soreness: 5 });
+    const f = planWeek({ ...week2, checkIns: [amberBefore] }, WEEK_START, 'safety')!.sessions.find((x) => x.id === heavyLift.id)!;
     expect(f.adjustedBy).toContain('lift_before_training');
     expect(f.adjustedBy).not.toContain('low_readiness');
   });

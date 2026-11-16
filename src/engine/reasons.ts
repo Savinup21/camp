@@ -42,9 +42,9 @@ export const REASONS: Record<ReasonCode, Copy> = {
   very_low_readiness: () => 'You’re running on empty — today is recovery. You can still do the original if you’re sure.',
   sharp_pain: () => 'Sharp pain is a reason to stop and get it checked. Today is mobility only.',
   pain_region: (p) => `Easy on the ${s(p, 'region')} — swapped out anything that loads it.`,
-  hard_training_soon: () => 'Hard training coming up — heavy legs swapped out so you’re fresh for it.',
-  lift_before_training: () => 'Training after this — heavy legs swapped out so you’re fresh for it.',
-  hard_sport_today: () => 'Hard session already done today — legs stay light.',
+  hard_training_soon: (p) => `Hard training coming up — ${s(p, 'what') || 'heavy legs'} kept light so you’re fresh for it.`,
+  lift_before_training: (p) => `Training after this — ${s(p, 'what') || 'heavy legs'} kept light so you’re fresh for it.`,
+  hard_sport_today: (p) => `Hard session already done today — ${s(p, 'what') || 'heavy legs'} kept light.`,
   // ---- deloads ----
   deload_scheduled: () => 'Deload week — less volume and more in the tank, so the next block lands.',
   deload_early: () => 'A few rough check-ins this week — backing off now so you bounce back.',
