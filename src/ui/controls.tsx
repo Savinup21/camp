@@ -29,7 +29,11 @@ export function Chip({ label, selected, onPress, tint = color.accent }: { label:
   );
 }
 
-export interface SegOption<V extends string | number> { value: V; label: string; tint?: string }
+export interface SegOption<V extends string | number> {
+  value: V; label: string; tint?: string;
+  /** VoiceOver / test label when the visible label repeats on screen (e.g. "Push on Wed"). */
+  a11yLabel?: string;
+}
 
 /** Segmented control: big targets, one haptic per change. No sliding indicator — it's a peer switch. */
 export function Segmented<V extends string | number>({
@@ -48,7 +52,7 @@ export function Segmented<V extends string | number>({
             onPress={() => { if (!on) haptic.select(); onChange(o.value); }}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={o.label}
+            accessibilityLabel={o.a11yLabel ?? o.label}
             hitSlop={0}
             style={[styles.segItem, { minHeight: size === 'lg' ? 56 : TAP }, on ? { backgroundColor: tint } : null]}
           >

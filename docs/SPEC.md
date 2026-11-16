@@ -268,7 +268,7 @@ Seventeen steps (colours is its own step). Onboarding resumes if the app is kill
 7. Goal selection and recommended split.
 8. Equipment selection.
 9. Lifting days, session length, start date and units.
-10. "Do you lift already?" (shadow timeline): tap the days they lift now and flag heavy legs. Skippable ("I don't lift yet" / Skip). Diagnostic only — never an input to the plan.
+10. "Do you lift already?" (shadow timeline): tap the days they lift now, pick what each was (Legs / Push / Pull / Full), and switch on Heavy for hard days (off by default — only heavy days can show a conflict). Skippable ("I don't lift yet" / Skip). Diagnostic only — never an input to the plan.
 11. Optional fight date and event type.
 12. Source: "How did you hear about Camp?" Skippable.
 13. Reminders: a preview notification and a time. The iOS permission prompt appears only after "Remind me".
@@ -415,9 +415,12 @@ Existing programming rules remain in effect.
 - Technical days second.
 - Moderate days third.
 - Hard days only when necessary.
-- Heavy legs never on a hard sport-training day or the preceding day.
-- Heavy-leg sessions remain 48 hours apart.
-- Maximum two heavy-leg sessions weekly.
+- Fatigue groups (design 2026-11-16): heavy work is tracked per group — legs, press, pull, grip, neck — and each sport needs some fresh: boxing / kickboxing / muay thai press + legs; jiu-jitsu / wrestling grip + pull + neck + legs; MMA press + pull + grip + legs; other legs.
+- A lift counts as heavy for a group only when prescribed as main/secondary strength work; endurance, tempo, accessory and power work never do.
+- Protection: no heavy work on a group the sport needs on a hard session's day, the day before, or two days before a hard morning session; for medium (moderate / varies) sessions, not that day or the day before. Technical sessions are unprotected.
+- When a lifting day can't avoid a window, the session keeps its type and only the blocked groups are made light ("Heavy pressing light today — fresh for Thursday's {session}."). No group is heavy on two days in a row.
+- Legs, press and pull each get a heavy slot every week, or the week says "No clean slot for heavy {group} this week — kept it light."
+- Maximum two heavy-leg sessions weekly (safety; counts heavy legs as prescribed).
 - Five or more hard sport-training days trigger a reduced lifting schedule.
 - Sport training precedes lifting when both occur on the same day, or they should be separated by at least six hours.
 

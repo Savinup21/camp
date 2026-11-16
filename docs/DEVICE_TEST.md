@@ -71,3 +71,12 @@ Mark each step ✅ / ❌, and add a screenshot for anything that's ❌.
 - [ ] Paywall after the reveal says "Continue with the free week"; it never pops again.
 - [ ] Finish your first session: the App Store rating sheet may appear once.
 - [ ] Kill the app mid-onboarding: it reopens on the same step; Back works.
+
+## Fatigue groups (2026-11-16)
+- [ ] "Do you lift already?": tapping a day marks it Full; Legs / Push / Pull / Full switch the type; Heavy starts off and toggles; tapping Heavy never toggles the whole row.
+- [ ] VoiceOver reads each type button with its day ("Push on Wed") and Heavy as a switch.
+- [ ] Boxer with medium bag work Tuesday: Monday's session has no heavy pressing or legs; its note says what was kept light and why.
+- [ ] Grappler (jiu-jitsu) the day before hard rolling: no heavy pulling, grip or legs; pressing may stay heavy.
+- [ ] Check-in "Hard training later today?" = yes on an upper day: pressing goes light, pulling stays.
+- [ ] A week where every day is blocked shows "No clean slot for heavy … this week — kept it light."
+- [ ] Reveal and Week timeline: lifting blocks show LEG / PRS / PUL / MIX / FUL labels at normal text size.

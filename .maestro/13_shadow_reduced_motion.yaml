@@ -6,9 +6,11 @@ appId: ${APP_ID}
 ---
 - runFlow: _onboard_start.yaml
 - tapOn: "Mon: no lifting. Tap to add"
-- tapOn: "Heavy legs on Mon"
+- tapOn: "Legs on Mon"
+- tapOn: "Heavy on Mon"
 - tapOn: "Wed: no lifting. Tap to add"
-- tapOn: "Heavy legs on Wed"
+- tapOn: "Push on Wed"
+- tapOn: "Heavy on Wed"
 - tapOn: "Continue"
 - runFlow: _onboard_finish.yaml
 - extendedWaitUntil:

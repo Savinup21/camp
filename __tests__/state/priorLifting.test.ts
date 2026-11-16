@@ -3,7 +3,7 @@
 import type { PriorLiftingDay, Sport } from '../../src/engine';
 import { SESSION_WORD } from '../../src/engine/copy';
 import {
-  finalizePrior, priorLiftingProps, priorRowLabel, priorSubtitle, priorSummary, setPriorType, togglePriorDay, togglePriorHeavy,
+  finalizePrior, HEAVY_HINT, priorLiftingProps, priorRowLabel, priorSubtitle, priorSummary, setPriorType, togglePriorDay, togglePriorHeavy,
 } from '../../src/state/priorLifting';
 
 const d = (day: PriorLiftingDay['day'], type: PriorLiftingDay['type'] = 'full', heavy = false): PriorLiftingDay => ({ day, type, heavy });
@@ -66,4 +66,9 @@ describe('copy', () => {
     expect(priorRowLabel('Wed', d(2, 'push', true))).toBe('Wed: push, heavy. Tap to remove');
     expect(priorRowLabel('Fri', d(4, 'full'))).toBe('Fri: full body. Tap to remove');
   });
+});
+
+it('the Heavy hint explains the switch without a sport word or a body part', () => {
+  expect(HEAVY_HINT).toBe('Heavy = your main lifts for that day, close to your limit. Leave it off for light or technique days.');
+  expect(HEAVY_HINT).not.toMatch(/sparring|rolling|wrestling|legs/i);
 });

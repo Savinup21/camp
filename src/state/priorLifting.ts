@@ -38,11 +38,11 @@ export function finalizePrior(p: Prior): PriorLiftingDay[] | null {
 }
 
 export function priorSubtitle(sport: Sport | null | undefined): string {
-  return `Tap the days you lift now, and mark the ones with heavy legs. We’ll show how they line up with your ${sessionWord(sport)}.`;
+  return `Tap the days you lift now, pick what each was, and switch on Heavy for your hard ones. We’ll show how they line up with your ${sessionWord(sport)}.`;
 }
 
-/** What counts as heavy legs — shown once under the grid. No sport words. */
-export const HEAVY_LEGS_HINT = 'Heavy legs = loaded squats, deadlifts or lunges. Leave it off for upper body or light work.';
+/** What "Heavy" means — shown once under the grid. No sport words. */
+export const HEAVY_HINT = 'Heavy = your main lifts for that day, close to your limit. Leave it off for light or technique days.';
 
 export const PRIOR_TYPE_LABEL: Record<PriorDayType, string> = { legs: 'legs', push: 'push', pull: 'pull', full: 'full body' };
 

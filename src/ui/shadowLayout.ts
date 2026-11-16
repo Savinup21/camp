@@ -12,7 +12,7 @@ export interface ShadowSide { lifts: ShadowSource[]; analysis: ShadowAnalysis }
 export interface LiftMark { key: string; x: number; heavy: boolean; groups: FatigueGroup[] }
 export interface SportMark { key: string; x: number; intensity: Intensity; weekday: Weekday }
 /** One lifting block across the slide. null = not there on that side (fades). */
-export interface Track { key: string; from: number | null; to: number | null; heavy: boolean }
+export interface Track { key: string; from: number | null; to: number | null; heavy: boolean; groups: FatigueGroup[] }
 export type SportShadow = 'severe' | 'moderate' | 'warning';
 
 /** Lifts inside the week, at their assumed start hour. Lookback lifts only matter for the wrapped shadow. */
@@ -37,10 +37,19 @@ export function pairTracks(before: readonly LiftMark[], after: readonly LiftMark
     const b = before.filter((m) => m.heavy === heavy);
     const a = after.filter((m) => m.heavy === heavy);
     for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      out.push({ key: `${heavy ? 'h' : 'l'}${i}`, from: b[i]?.x ?? null, to: a[i]?.x ?? null, heavy });
+      out.push({ key: `${heavy ? 'h' : 'l'}${i}`, from: b[i]?.x ?? null, to: a[i]?.x ?? null, heavy, groups: (a[i] ?? b[i]).groups });
     }
   }
   return out;
+}
+
+/** 3-letter label for a lifting block: FUL (legs, press and pull), MIX (two of them), LEG / PRS / PUL / GRP. */
+export function blockLabel(groups: readonly FatigueGroup[]): string {
+  const main = (['legs', 'press', 'pull'] as const).filter((g) => groups.includes(g));
+  if (main.length === 3) return 'FUL';
+  if (main.length === 2) return 'MIX';
+  if (main.length === 1) return { legs: 'LEG', press: 'PRS', pull: 'PUL' }[main[0]];
+  return groups.includes('grip') ? 'GRP' : '';
 }
 
 /** Per sport session id: how it sits under the shadow this week. Order-unknown same-day → 'warning' only. */

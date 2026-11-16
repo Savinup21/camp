@@ -1,7 +1,7 @@
 // Shadow timeline geometry: everything is in hours from Monday 00:00 (0–168), so a shadow can start
 // three-quarters of the way through a day. Pure → tested; the component only scales hours to pixels.
 import { computeShadows } from '../../src/engine/shadow';
-import { liftMarks, pairTracks, sportMarks, sportShadowState, WEEK_HOURS, type LiftMark } from '../../src/ui/shadowLayout';
+import { blockLabel, liftMarks, pairTracks, sportMarks, sportShadowState, WEEK_HOURS, type LiftMark } from '../../src/ui/shadowLayout';
 import { sport, WEEK_START } from '../engine/fixtures';
 
 describe('marks', () => {
@@ -31,14 +31,14 @@ describe('pairing for the slide', () => {
     const before: LiftMark[] = [{ key: 'p0', x: 18, heavy: true, groups: ['legs'] }, { key: 'p2', x: 66, heavy: true, groups: ['legs'] }, { key: 'p4', x: 114, heavy: false, groups: [] }];
     const after: LiftMark[] = [{ key: 'c4', x: 114, heavy: false, groups: [] }, { key: 'c6', x: 162, heavy: true, groups: ['legs'] }];
     expect(pairTracks(before, after)).toEqual([
-      { key: 'h0', from: 18, to: 162, heavy: true },
-      { key: 'h1', from: 66, to: null, heavy: true },
-      { key: 'l0', from: 114, to: 114, heavy: false },
+      { key: 'h0', from: 18, to: 162, heavy: true, groups: ['legs'] },
+      { key: 'h1', from: 66, to: null, heavy: true, groups: ['legs'] },
+      { key: 'l0', from: 114, to: 114, heavy: false, groups: [] },
     ]);
   });
 
   it('a Camp-only block fades in', () => {
-    expect(pairTracks([], [{ key: 'c1', x: 42, heavy: true, groups: ['press'] }])).toEqual([{ key: 'h0', from: null, to: 42, heavy: true }]);
+    expect(pairTracks([], [{ key: 'c1', x: 42, heavy: true, groups: ['press'] }])).toEqual([{ key: 'h0', from: null, to: 42, heavy: true, groups: ['press'] }]);
   });
 });
 
@@ -54,5 +54,17 @@ describe('which sessions are dimmed', () => {
 
   it('null analysis → nothing dimmed', () => {
     expect(sportShadowState(null)).toEqual({});
+  });
+});
+
+describe('block labels (which body part a lift loads)', () => {
+  it('short, fixed labels', () => {
+    expect(blockLabel(['grip', 'legs', 'press', 'pull'])).toBe('FUL');
+    expect(blockLabel(['legs'])).toBe('LEG');
+    expect(blockLabel(['press'])).toBe('PRS');
+    expect(blockLabel(['grip', 'pull'])).toBe('PUL');
+    expect(blockLabel(['legs', 'press'])).toBe('MIX');
+    expect(blockLabel(['grip'])).toBe('GRP');
+    expect(blockLabel([])).toBe('');
   });
 });

@@ -14,9 +14,9 @@ import type { Sport, SportSession } from '../engine/types';
 import { shadowA11y } from '../state/reveal';
 import { Icon } from './Icon';
 import { DAY_SHORT } from './labels';
-import { liftMarks, pairTracks, sportMarks, sportShadowState, WEEK_HOURS, type ShadowSide, type SportShadow, type Track } from './shadowLayout';
+import { blockLabel, liftMarks, pairTracks, sportMarks, sportShadowState, WEEK_HOURS, type ShadowSide, type SportShadow, type Track } from './shadowLayout';
 import { T } from './Text';
-import { color, intensityColor, radius, space, themed } from './theme';
+import { color, intensityColor, onTint, radius, space, themed } from './theme';
 
 export type { ShadowSide };
 
@@ -171,7 +171,12 @@ function LiftBlock({ track, p, w, colW }: { track: Track; p: SharedValue<number>
     transform: [{ translateX: (lerp(track.from, track.to, p.value) / WEEK_HOURS) * w - bw / 2 }],
     opacity: track.from === null ? p.value : track.to === null ? 1 - p.value : 1,
   }));
-  return <Animated.View style={[styles.lift, { width: bw }, track.heavy ? styles.liftHeavy : styles.liftLight, style]} />;
+  const label = track.heavy && bw >= 22 ? blockLabel(track.groups) : '';
+  return (
+    <Animated.View style={[styles.lift, { width: bw }, track.heavy ? styles.liftHeavy : styles.liftLight, style]}>
+      {label ? <T variant="caption" color={onTint(color.accent)} style={styles.liftText} maxFontSizeMultiplier={1} numberOfLines={1}>{label}</T> : null}
+    </Animated.View>
+  );
 }
 
 function Legend() {
@@ -191,9 +196,10 @@ const styles = themed(() => ({
   band: { position: 'absolute', top: space.sm, left: 0, height: PLOT_H },
   chip: { position: 'absolute', top: space.sm + 4, height: SPORT_LANE - 8, borderRadius: radius.sm, borderWidth: 1.5 },
   mark: { position: 'absolute', top: space.sm + SPORT_LANE - 6 },
-  lift: { position: 'absolute', left: 0, top: space.sm + SPORT_LANE + LANE_GAP, height: LIFT_LANE, borderRadius: radius.sm },
+  lift: { position: 'absolute', left: 0, top: space.sm + SPORT_LANE + LANE_GAP, height: LIFT_LANE, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   liftHeavy: { backgroundColor: color.accent },
   liftLight: { borderWidth: 1.5, borderColor: color.accent, backgroundColor: color.surface },
+  liftText: { fontSize: 9, lineHeight: 11, fontWeight: '800', letterSpacing: 0.3, textAlign: 'center' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 14, height: 10, borderRadius: 3 },

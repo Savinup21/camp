@@ -42,7 +42,7 @@ The list lives in `src/analytics/queue.ts` (`EVENT_NAMES`). The server CHECK con
 | `workout_custom_started` | `extra, backfill, from` |
 | `session_edited` | `kind` |
 | `training_logged` | `type, byRounds, burn` |
-| `onboarding_prior_lifting` | `entered, days, heavyLegDays` — "Do you lift already?" (diagnostic only) |
+| `onboarding_prior_lifting` | `entered, days, heavyDays, legs, push, pull, full` (day counts by type) — "Do you lift already?" (diagnostic only) |
 | `reveal_shown` | `hadPrior, shadowedBefore` (null without a prior schedule), `shadowedAfter, totalHard, case` |
 | `reveal_interacted` | `skippedToEnd` (tapped "See Camp's week" before the 2.5 s auto-advance) |
 | `week_shadow_viewed` | `conflicts, hardShadowed` |

@@ -128,10 +128,11 @@ describe('copy', () => {
 });
 
 describe('Maestro fixture (.maestro/11_shadow_reveal.yaml)', () => {
-  // Boxer, hard Tue + Thu evenings, intermediate, full gym, 3 days × 45 min; lifts Mon + Wed with heavy legs.
+  // Boxer, hard Tue + Thu evenings, intermediate, full gym, 3 days × 45 min; lifts Mon (legs, heavy) + Wed (push, heavy).
   it('is the "moved" case: 2 of 2 → 0 of 2', () => {
     const tueThu = sport([[1, 'hard'], [3, 'hard']]);
-    const r = reveal([{ day: 0, type: 'legs', heavy: true }, { day: 2, type: 'legs', heavy: true }], tueThu, profile({ liftingDaysPerWeek: 3, sessionMinutes: 45 }));
+    const r = reveal([{ day: 0, type: 'legs', heavy: true }, { day: 2, type: 'push', heavy: true }], tueThu, profile({ liftingDaysPerWeek: 3, sessionMinutes: 45 }));
+    expect(r.before?.conflicts.map((c) => c.groups)).toEqual([['legs'], ['press']]);
     expect(r.case).toBe('moved');
     expect([r.before?.hardSessionsShadowed, r.before?.hardSessionsTotal, r.after.hardSessionsShadowed]).toEqual([2, 2, 0]);
     expect(revealHeadline(2, 2, 'boxing')).toBe('In 2 of your 2 hard sparring sessions, you arrive under a shadow.');
