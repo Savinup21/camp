@@ -6,11 +6,14 @@
 import { revoke } from '../_shared/apple.ts';
 import { admin, callerId, cors, json } from '../_shared/auth.ts';
 
-/** Every user-owned table (v1 + deprecated MVP tables). camp_notes never exist server-side. */
+/** Every user-owned table (v1 + deprecated MVP / retired tables). camp_notes never exist server-side. */
 const USER_TABLES = [
   'food_entries', 'nutrition_goal', 'cardio_entries', 'day_choices', 'logged_sets', 'planned_exercises', 'planned_sessions', 'session_runs', 'week_overrides', 'check_ins', 'camps',
   'sport_sessions', 'profile', 'fight_passes', 'apple_tokens', 'sport_overrides', 'workout_sessions',
 ] as const;
+
+/** "Table doesn't exist" (Postgres / PostgREST): a retired table (e.g. fight_passes) was dropped — nothing to delete. */
+const MISSING_TABLE = new Set(['42P01', 'PGRST205']);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -25,7 +28,7 @@ Deno.serve(async (req) => {
 
   for (const t of USER_TABLES) {
     const { error } = await db.from(t).delete().eq('user_id', userId);
-    if (error) return json({ error: 'delete_failed', step: t }, 500);
+    if (error && !MISSING_TABLE.has(error.code ?? '')) return json({ error: 'delete_failed', step: t }, 500);
   }
   for (const t of ['events', 'revenue_events'] as const) {
     const { error: e } = await db.from(t).update({ user_id: null }).eq('user_id', userId);

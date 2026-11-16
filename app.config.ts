@@ -49,7 +49,7 @@ const config: ExpoConfig = {
         collected('Health', true, ['AppFunctionality']),             // check-in soreness / pain (backup)
         collected('UserID', true, ['AppFunctionality']),             // Supabase account id
         collected('EmailAddress', true, ['AppFunctionality']),       // Apple email (often a private relay), shown in Settings
-        collected('PurchaseHistory', true, ['AppFunctionality']),    // RevenueCat / fight pass
+        collected('PurchaseHistory', true, ['AppFunctionality']),    // RevenueCat subscription status
         collected('ProductInteraction', false, ['Analytics']),       // first-party events, per-install id
         collected('PhotosorVideos', true, ['AppFunctionality']),     // meal photo → OpenAI estimate (consented, not stored)
       ],
