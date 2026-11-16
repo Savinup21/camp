@@ -1,31 +1,33 @@
 // Paywall (App Store 3.1.2): price, period, trial terms, auto-renew disclosure, restore, terms + privacy.
-// The athlete's actual next week sits behind the blur. Always dismissible; no fake timers, no pre-checked tricks.
-import { BlurView } from 'expo-blur';
+// Always dismissible; no fake timers, no pre-checked tricks, no invented savings (the tag is computed from store prices).
+// Look: Style B like the rest of the app — outlined cards, sharp corners, eyebrow labels, bold caps primary button.
+// Layout borrows proven patterns: a personal plan preview up top (their real next week), one Free-vs-Pro card,
+// stacked plan cards with a radio and a tag riding the border, one sticky CTA, and a single quiet row of links.
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../src/analytics/track';
 import { LAUNCH_OFFER_END, LINKS, PRODUCTS } from '../src/config';
-import { offerCta, offerTerms, showFoundingBanner } from '../src/purchases/offerCopy';
-import { paywallHeadline, sessionWord } from '../src/ui/sportCopy';
+import { addDays, startOfWeek, type PlannedSession, type SportSession } from '../src/engine';
 import type { Sport } from '../src/engine/types';
-import { addDays, startOfWeek } from '../src/engine';
 import { localToday } from '../src/lib/ids';
 import { buy, loadOptions, presentCodeSheet, restore, type PaywallOption } from '../src/purchases';
 import { describePlan } from '../src/purchases/entitlement';
+import { offerCta, offerTerms, savingsLabel, showFoundingBanner } from '../src/purchases/offerCopy';
 import { usePro } from '../src/purchases/ProProvider';
-import { shortDate } from '../src/ui/labels';
 import { useApp } from '../src/state/AppData';
 import { planWeek } from '../src/state/plan';
 import { Button } from '../src/ui/Button';
+import { Card } from '../src/ui/controls';
 import { haptic } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
+import { DAY_LETTER, shortDate } from '../src/ui/labels';
 import { Pressy } from '../src/ui/Pressy';
+import { paywallHeadline, sessionWord } from '../src/ui/sportCopy';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, radius, space, themed, LINE } from '../src/ui/theme';
-import { WeekView } from '../src/ui/WeekView';
+import { color, GUTTER, kindColor, kindLabel, LINE, onTint, radius, space, TAP, themed } from '../src/ui/theme';
 
 /** Free vs Pro (spec §4). 'week1' = included in the free week only. */
 type Cell = 'yes' | 'no' | 'week1';
@@ -38,45 +40,126 @@ const compare = (sport: Sport | null | undefined): { label: string; free: Cell }
   { label: 'Logger, history and food logging', free: 'yes' },
 ];
 const CELL_SAY: Record<Cell, string> = { yes: 'included', no: 'not included', week1: 'first week only' };
+const TITLE: Record<string, string> = { [PRODUCTS.yearly]: 'Yearly', [PRODUCTS.monthly]: 'Monthly' };
+
+function introShort(o: PaywallOption): string {
+  if (o.intro?.kind === 'free_trial') return o.intro.label;
+  if (o.intro?.kind === 'pay_up_front') return `${o.intro.priceString} for the ${o.intro.periodLabel}`;
+  return '';
+}
+
+// ---------- pieces ----------
+
+/** Their real next week, locked: the one thing only Camp can show here. */
+function NextWeek({ weekStart, sessions, sport }: { weekStart: string; sessions: PlannedSession[]; sport: SportSession[] }) {
+  const days = [0, 1, 2, 3, 4, 5, 6].map((d) => {
+    const date = addDays(weekStart, d);
+    return { d, lift: sessions.find((s) => s.date === date), hard: sport.some((s) => s.weekday === d && s.intensity === 'hard') };
+  });
+  const lifts = days.filter((x) => x.lift).length;
+  const hard = days.filter((x) => x.hard).length;
+  const summary = `${lifts} lifting day${lifts === 1 ? '' : 's'} placed around ${hard} hard day${hard === 1 ? '' : 's'}`;
+  return (
+    <Card style={{ gap: space.md }}>
+      <View style={styles.cardHead}>
+        <T variant="eyebrow" color={color.textMuted}>Week of {shortDate(weekStart)}</T>
+        <View style={styles.lockTag}>
+          <Icon name="lock.fill" size={10} color={color.accent} />
+          <T variant="caption" color={color.accent} style={styles.tagText}>Pro</T>
+        </View>
+      </View>
+      <View style={styles.strip} accessible accessibilityLabel={`Your week of ${shortDate(weekStart)}: ${summary}. Unlocks with Pro.`}>
+        {days.map(({ d, lift, hard: isHard }) => (
+          <View key={d} style={styles.day}>
+            <T variant="caption" color={color.textMuted} maxFontSizeMultiplier={1.4}>{DAY_LETTER[d]}</T>
+            <View style={[styles.block, lift ? { backgroundColor: kindColor[lift.kind], borderColor: kindColor[lift.kind] } : null]}>
+              {lift ? <T variant="caption" color={onTint(kindColor[lift.kind])} style={styles.blockText} maxFontSizeMultiplier={1.2} numberOfLines={1}>
+                {kindLabel[lift.kind].slice(0, 3)}
+              </T> : null}
+            </View>
+            <View style={[styles.hardDot, isHard ? { backgroundColor: color.danger } : null]} />
+          </View>
+        ))}
+      </View>
+      <View style={styles.legendRow}>
+        <View style={[styles.hardDot, { backgroundColor: color.danger }]} />
+        <T variant="footnote" color={color.textMuted} style={{ flex: 1 }}>{summary}</T>
+      </View>
+    </Card>
+  );
+}
 
 function CompareCell({ v }: { v: Cell }) {
-  if (v === 'week1') return <T variant="caption" color={color.textMuted} style={styles.cellText}>Week 1</T>;
+  if (v === 'week1') return <T variant="caption" color={color.textMuted} style={styles.center}>Week 1</T>;
   return <Icon name={v === 'yes' ? 'checkmark' : 'minus'} size={14} color={v === 'yes' ? color.accent : color.textFaint} weight="bold" />;
 }
 
 function FreeVsPro({ sport }: { sport: Sport | null | undefined }) {
   return (
-    <View style={{ gap: space.sm }}>
+    <Card style={{ paddingVertical: space.sm, gap: 0 }}>
       <View style={styles.row}>
-        <View style={{ flex: 1 }} />
-        <T variant="caption" color={color.textMuted} style={styles.col}>Free</T>
-        <T variant="caption" color={color.accent} style={[styles.col, { fontWeight: '600' }]}>Pro</T>
+        <T variant="eyebrow" color={color.textMuted} style={{ flex: 1 }}>What you get</T>
+        <T variant="eyebrow" color={color.textMuted} style={styles.col}>Free</T>
+        <T variant="eyebrow" color={color.accent} style={styles.col}>Pro</T>
       </View>
       {compare(sport).map((r) => (
-        <View key={r.label} style={styles.row} accessible accessibilityLabel={`${r.label}: Free, ${CELL_SAY[r.free]}; Pro, included`}>
+        <View key={r.label} style={[styles.row, styles.divided]} accessible accessibilityLabel={`${r.label}: Free, ${CELL_SAY[r.free]}; Pro, included`}>
           <T variant="subhead" style={{ flex: 1 }}>{r.label}</T>
           <View style={styles.col}><CompareCell v={r.free} /></View>
           <View style={styles.col}><CompareCell v="yes" /></View>
         </View>
       ))}
-      <T variant="caption" color={color.textMuted}>Pain and red-day changes stay free, always.</T>
-    </View>
+      <View style={[styles.divided, { paddingVertical: space.md }]}>
+        <T variant="footnote" color={color.textMuted}>Pain and red-day changes stay free, always.</T>
+      </View>
+    </Card>
   );
 }
 
-/** Blinkist-style: what happens when, so the trial never feels like a trap. Real reminder is Apple's own email + ours below. */
+function Radio({ on }: { on: boolean }) {
+  return <View style={[styles.radio, on ? styles.radioOn : null]}>{on ? <View style={styles.radioDot} /> : null}</View>;
+}
+
+function PlanCard({ o, on, tag, onPress }: { o: PaywallOption; on: boolean; tag: string | null; onPress: () => void }) {
+  const sub = o.intro ? `${introShort(o)}, then ${o.priceString}/${o.period}` : `Billed ${o.period === 'year' ? 'yearly' : 'monthly'}`;
+  return (
+    <Pressy onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected: on }}
+      accessibilityLabel={`${TITLE[o.productId]}, ${o.priceString} per ${o.period}${o.intro ? `, ${introShort(o)}` : ''}${tag ? `, ${tag}` : ''}`}
+      style={[styles.option, on ? styles.optionOn : null, tag ? { marginTop: space.sm } : null]} scaleTo={0.98}>
+      {tag ? (
+        <View style={[styles.optionTag, on ? styles.optionTagOn : null]}>
+          <T variant="caption" color={on ? color.onAccent : color.text} style={styles.tagText} maxFontSizeMultiplier={1.3}>{tag}</T>
+        </View>
+      ) : null}
+      <Radio on={on} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T variant="headline">{TITLE[o.productId]}</T>
+        <T variant="footnote" color={color.textMuted}>{sub}</T>
+      </View>
+      <View style={{ alignItems: 'flex-end', gap: 2 }}>
+        <T variant="headline" tabular>{o.priceString}</T>
+        <T variant="caption" color={color.textMuted} tabular>{o.perMonth ? `${o.perMonth}/mo` : `per ${o.period}`}</T>
+      </View>
+    </Pressy>
+  );
+}
+
+/** Blinkist-style: what happens when, so the trial never feels like a trap. */
 function TrialTimeline({ days, price }: { days: number; price: string }) {
   const steps = [
-    { icon: 'lock.open.fill' as const, title: 'Today', text: 'Full access to every week of your plan.' },
-    ...(days >= 3 ? [{ icon: 'bell.fill' as const, title: `Day ${days - 2}`, text: 'Apple sends you a reminder before the trial ends.' }] : []),
-    { icon: 'star.fill' as const, title: `Day ${days}`, text: `Your trial ends and ${price} starts. Cancel any time before.` },
+    { icon: 'lock.open.fill' as const, title: 'Today', text: 'Every week of your plan unlocks.' },
+    ...(days >= 3 ? [{ icon: 'bell.fill' as const, title: `Day ${days - 2}`, text: 'Apple sends a reminder before the trial ends.' }] : []),
+    { icon: 'star.fill' as const, title: `Day ${days}`, text: `${price} starts. Cancel any time before.` },
   ];
   return (
-    <View style={{ gap: space.md }} accessibilityLabel="How the free trial works">
+    <Card style={{ gap: space.md }}>
+      <T variant="eyebrow" color={color.textMuted} accessibilityRole="header">How the free trial works</T>
       {steps.map((s, i) => (
         <View key={s.title} style={{ flexDirection: 'row', gap: space.md }}>
           <View style={{ alignItems: 'center' }}>
-            <View style={styles.dot}><Icon name={s.icon} size={12} color={color.bg} /></View>
+            <View style={[styles.stepDot, i === 0 ? { backgroundColor: color.accent, borderColor: color.accent } : null]}>
+              <Icon name={s.icon} size={12} color={i === 0 ? color.onAccent : color.accent} />
+            </View>
             {i < steps.length - 1 ? <View style={styles.rail} /> : null}
           </View>
           <View style={{ flex: 1, gap: 2, paddingBottom: space.xs }}>
@@ -85,18 +168,19 @@ function TrialTimeline({ days, price }: { days: number; price: string }) {
           </View>
         </View>
       ))}
-    </View>
+    </Card>
   );
 }
 
-/** Short intro summary for the option row. */
-function introShort(o: PaywallOption): string {
-  if (o.intro?.kind === 'free_trial') return o.intro.label;
-  if (o.intro?.kind === 'pay_up_front') return `${o.intro.priceString} for the ${o.intro.periodLabel}`;
-  return '';
+function LinkText({ label, onPress, busy }: { label: string; onPress: () => void; busy?: boolean }) {
+  return (
+    <Pressy onPress={onPress} accessibilityRole="link" accessibilityLabel={label} disabled={busy} style={styles.link}>
+      {busy ? <ActivityIndicator size="small" color={color.textMuted} /> : <T variant="footnote" color={color.textMuted} style={styles.linkText}>{label}</T>}
+    </Pressy>
+  );
 }
 
-const TITLE: Record<string, string> = { [PRODUCTS.yearly]: 'Yearly', [PRODUCTS.monthly]: 'Monthly' };
+// ---------- screen ----------
 
 export default function Paywall() {
   const { source = 'settings' } = useLocalSearchParams<{ source?: string }>();
@@ -121,6 +205,11 @@ export default function Paywall() {
   }, [data]);
 
   const option = options.find((o) => o.productId === picked);
+  const yearly = options.find((o) => o.productId === PRODUCTS.yearly);
+  const monthly = options.find((o) => o.productId === PRODUCTS.monthly);
+  const founding = showFoundingBanner(yearly?.intro ?? null, LAUNCH_OFFER_END, new Date());
+  const save = savingsLabel(yearly?.price, monthly?.price);
+  const yearlyTag = founding ? 'Founding price · ends Jan 7' : save ? `Best value · ${save}` : null;
 
   const purchase = async () => {
     if (!option?.pkg) return;
@@ -148,107 +237,137 @@ export default function Paywall() {
       Alert.alert('Couldn’t restore', 'Check your connection and try again.');
     }
   };
+  const redeem = () => { void presentCodeSheet().then((ok) => { if (!ok) Alert.alert('Codes aren’t available right now', 'Try again in a moment.'); }); };
 
   const cta = !option ? (state === 'loading' ? 'Loading…' : 'Not available right now') : offerCta(option);
-  const yearly = options.find((o) => o.productId === PRODUCTS.yearly);
-  const founding = showFoundingBanner(yearly?.intro ?? null, LAUNCH_OFFER_END, new Date());
+  const dismissLabel = pro.pro ? 'Done' : source === 'onboarding' ? 'Continue with the free week' : 'Not now';
 
   return (
-    <View style={styles.root}>
-      {preview?.week && data.profile ? (
-        <View style={styles.bg} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <WeekView weekStart={preview.ws} sessions={preview.week.sessions} sport={preview.week.sport} profile={data.profile} today={localToday()} />
-        </View>
-      ) : null}
-      <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
-        <View style={styles.top}>
-          <Pressy onPress={() => router.back()} accessibilityLabel="Close" style={styles.close}>
-            <Icon name="xmark" size={16} color={color.text} />
-          </Pressy>
-        </View>
-        <ScrollView contentContainerStyle={styles.content}>
-          {pro.pro ? (
-            <View style={{ gap: space.md }}>
-              <T variant="title">You’re Pro</T>
-              <T variant="callout" color={color.textMuted}>
-                {describePlan(pro, (iso) => shortDate(iso.slice(0, 10)))}
-              </T>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      <View style={styles.top}>
+        <Pressy onPress={() => router.back()} accessibilityLabel="Close" style={styles.close}>
+          <Icon name="xmark" size={14} color={color.textMuted} weight="bold" />
+        </Pressy>
+      </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        {pro.pro ? (
+          <>
+            <View style={styles.hero}>
+              <View style={styles.brand}>
+                <Icon name="checkmark.seal.fill" size={14} color={color.onAccent} />
+                <T variant="eyebrow" color={color.onAccent}>Camp Pro</T>
+              </View>
+              <T variant="largeTitle">You’re Pro</T>
+              <T variant="callout" color={color.textMuted}>{describePlan(pro, (iso) => shortDate(iso.slice(0, 10)))}</T>
             </View>
-          ) : (
-            <>
-              <View style={{ gap: space.sm }}>
-                <T variant="title">{paywallHeadline(data.profile?.sport)}</T>
-                <T variant="callout" color={color.textMuted}>Week 1 is on us. Pro builds every week after it around your training, your check-ins and your fight.</T>
-              </View>
-              <FreeVsPro sport={data.profile?.sport} />
-              {founding ? (
-                <View style={styles.banner} accessibilityRole="text">
-                  <Icon name="star.fill" size={14} color={color.bg} />
-                  <T variant="subhead" style={{ color: color.bg, fontWeight: '600' }}>Founding price — ends Jan 7</T>
+            <Card style={{ gap: space.md }}>
+              <T variant="eyebrow" color={color.textMuted}>Included</T>
+              {compare(data.profile?.sport).map((r) => (
+                <View key={r.label} style={styles.included}>
+                  <Icon name="checkmark" size={14} color={color.accent} weight="bold" />
+                  <T variant="subhead" style={{ flex: 1 }}>{r.label}</T>
                 </View>
-              ) : null}
-              <View style={{ gap: space.sm }} accessibilityRole="radiogroup">
-                {state === 'loading' ? <ActivityIndicator color={color.textMuted} style={{ paddingVertical: space.xl }} /> : null}
-                {state === 'unavailable' ? (
-                  <View style={{ gap: space.sm, alignItems: 'center', paddingVertical: space.lg }}>
-                    <T variant="callout" color={color.textMuted} center>Prices can’t load right now. Check your connection and try again.</T>
-                    <Button label="Try again" kind="secondary" size="md" onPress={load} />
-                  </View>
-                ) : null}
-                {options.map((o) => (
-                  <Pressy key={o.productId} onPress={() => { haptic.select(); setPicked(o.productId); }}
-                    accessibilityRole="radio" accessibilityState={{ selected: picked === o.productId }}
-                    accessibilityLabel={`${TITLE[o.productId]}, ${o.priceString} per ${o.period}${o.intro ? `, ${introShort(o)}` : ''}`}
-                    style={[styles.option, picked === o.productId ? styles.optionOn : null]}>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <T variant="headline">{TITLE[o.productId]}</T>
-                      <T variant="footnote" color={color.textMuted}>
-                        {o.intro ? `${introShort(o)} · ` : ''}auto-renews
-                      </T>
-                    </View>
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <T variant="headline" tabular>{o.priceString}</T>
-                      <T variant="caption" color={color.textMuted}>{o.perMonth ? `${o.perMonth}/mo` : `per ${o.period}`}</T>
-                    </View>
-                  </Pressy>
-                ))}
+              ))}
+            </Card>
+          </>
+        ) : (
+          <>
+            <View style={styles.hero}>
+              <View style={styles.brand}>
+                <Icon name="bolt.fill" size={12} color={color.onAccent} />
+                <T variant="eyebrow" color={color.onAccent}>Camp Pro</T>
               </View>
-              {option?.intro?.kind === 'free_trial' ? <TrialTimeline days={option.intro.days} price={`${option.priceString}/${option.period}`} /> : null}
-              {option ? <T variant="caption" color={color.textMuted}>{offerTerms(option)}</T> : null}
-            </>
-          )}
-        </ScrollView>
-        <View style={styles.footer}>
-          {pro.pro ? null : <Button label={cta} onPress={purchase} disabled={!option?.pkg} loading={busy === 'buy'} />}
-          <Button label={pro.pro ? 'Done' : source === 'onboarding' ? 'Continue with the free week' : 'Not now'} kind="ghost" size="md" onPress={() => router.back()} />
-          <View style={styles.links}>
-            <Button label="Restore purchases" kind="ghost" size="md" onPress={doRestore} loading={busy === 'restore'} />
-            <Button label="Have a code?" kind="ghost" size="md" onPress={() => { void presentCodeSheet().then((ok) => { if (!ok) Alert.alert('Codes aren’t available right now', 'Try again in a moment.'); }); }} />
-            <Button label="Terms" kind="ghost" size="md" onPress={() => WebBrowser.openBrowserAsync(LINKS.terms)} />
-            <Button label="Privacy" kind="ghost" size="md" onPress={() => WebBrowser.openBrowserAsync(LINKS.privacy)} />
-          </View>
+              <T variant="largeTitle">{paywallHeadline(data.profile?.sport)}</T>
+              <T variant="callout" color={color.textMuted}>Week 1 is on us. Pro builds every week after it around your training, your check-ins and your fight.</T>
+            </View>
+
+            {preview?.week ? <NextWeek weekStart={preview.ws} sessions={preview.week.sessions} sport={preview.week.sport} /> : null}
+
+            <FreeVsPro sport={data.profile?.sport} />
+
+            <View style={{ gap: space.md }} accessibilityRole="radiogroup">
+              <T variant="eyebrow" color={color.textMuted} accessibilityRole="header">Choose your plan</T>
+              {state === 'loading' ? <ActivityIndicator color={color.textMuted} style={{ paddingVertical: space.xl }} /> : null}
+              {state === 'unavailable' ? (
+                <Card style={{ gap: space.md, alignItems: 'center' }}>
+                  <Icon name="wifi.exclamationmark" size={22} color={color.textMuted} />
+                  <T variant="callout" color={color.textMuted} center>Prices can’t load right now. Check your connection and try again.</T>
+                  <Button label="Try again" kind="secondary" size="md" onPress={load} />
+                </Card>
+              ) : null}
+              {options.map((o) => (
+                <PlanCard key={o.productId} o={o} on={picked === o.productId}
+                  tag={o.productId === PRODUCTS.yearly ? yearlyTag : null}
+                  onPress={() => { haptic.select(); setPicked(o.productId); }} />
+              ))}
+            </View>
+
+            {option?.intro?.kind === 'free_trial' ? <TrialTimeline days={option.intro.days} price={`${option.priceString}/${option.period}`} /> : null}
+            {option ? <T variant="caption" color={color.textFaint}>{offerTerms(option)}</T> : null}
+          </>
+        )}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        {pro.pro ? null : (
+          <>
+            <Button label={cta} onPress={purchase} disabled={!option?.pkg} loading={busy === 'buy'} />
+            <T variant="caption" color={color.textMuted} center>Cancel anytime in Settings › Apple ID › Subscriptions.</T>
+          </>
+        )}
+        <Button label={dismissLabel} kind="ghost" size="md" onPress={() => router.back()} />
+        <View style={styles.links}>
+          <LinkText label="Restore" onPress={doRestore} busy={busy === 'restore'} />
+          <T variant="footnote" color={color.textFaint} importantForAccessibility="no" accessibilityElementsHidden>·</T>
+          <LinkText label="Redeem code" onPress={redeem} />
+          <T variant="footnote" color={color.textFaint} importantForAccessibility="no" accessibilityElementsHidden>·</T>
+          <LinkText label="Terms" onPress={() => WebBrowser.openBrowserAsync(LINKS.terms)} />
+          <T variant="footnote" color={color.textFaint} importantForAccessibility="no" accessibilityElementsHidden>·</T>
+          <LinkText label="Privacy" onPress={() => WebBrowser.openBrowserAsync(LINKS.privacy)} />
         </View>
-      </SafeAreaView>
-    </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = themed(() => ({
   root: { flex: 1, backgroundColor: color.bg },
-  bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, padding: GUTTER, paddingTop: 120, opacity: 0.9 },
-  top: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: GUTTER - 8, paddingTop: space.sm },
-  // Palette-aware (D30): the plan preview shows through, so fills are the palette's background at 80–85%.
-  close: { width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color.bg}CC`, borderWidth: LINE, borderColor: color.borderStrong },
-  content: { paddingHorizontal: GUTTER, paddingBottom: space.xl, gap: space.xl },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  top: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: GUTTER - 6, paddingTop: space.xs },
+  close: { width: 32, height: 32, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', borderWidth: LINE, borderColor: color.borderStrong },
+  content: { paddingHorizontal: GUTTER, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.xl },
+  hero: { gap: space.md, alignItems: 'flex-start' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: color.accent },
+  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  lockTag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.pill, borderWidth: LINE, borderColor: color.accent },
+  tagText: { fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
+  strip: { flexDirection: 'row', gap: 6 },
+  day: { flex: 1, alignItems: 'center', gap: 6 },
+  block: { alignSelf: 'stretch', height: 34, borderRadius: radius.sm, borderWidth: LINE, borderColor: color.border, alignItems: 'center', justifyContent: 'center' },
+  blockText: { fontWeight: '800', fontSize: 10, letterSpacing: 0.3, textTransform: 'uppercase' },
+  hardDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'transparent' },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.md },
+  divided: { borderTopWidth: 1, borderTopColor: color.border },
   col: { width: 52, alignItems: 'center', textAlign: 'center' },
-  cellText: { textAlign: 'center' },
-  option: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.md, backgroundColor: `${color.bg}D9`, borderWidth: LINE, borderColor: color.borderStrong },
-  optionOn: { borderColor: color.accent, borderWidth: 2.5 },
-  footer: { paddingHorizontal: GUTTER, paddingTop: space.sm, gap: space.xs },
-  links: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'flex-start', paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: color.accent },
-  dot: { width: 24, height: 24, borderRadius: radius.sm, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
+  center: { textAlign: 'center' },
+  option: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.lg,
+    borderRadius: radius.md, borderWidth: LINE, borderColor: color.borderStrong,
+  },
+  optionOn: { borderColor: color.accent, borderWidth: 2.5, backgroundColor: color.surface },
+  optionTag: {
+    position: 'absolute', top: -11, left: space.lg, paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.pill,
+    backgroundColor: color.bg, borderWidth: LINE, borderColor: color.borderStrong,
+  },
+  optionTagOn: { backgroundColor: color.accent, borderColor: color.accent },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.textFaint, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: color.accent },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent },
+  stepDot: { width: 24, height: 24, borderRadius: radius.sm, borderWidth: LINE, borderColor: color.borderStrong, alignItems: 'center', justifyContent: 'center' },
   rail: { width: 2, flex: 1, minHeight: 16, backgroundColor: color.border, marginTop: 4 },
+  included: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  footer: { paddingHorizontal: GUTTER, paddingTop: space.md, gap: space.xs, borderTopWidth: 1, borderTopColor: color.border, backgroundColor: color.bg },
+  links: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', columnGap: 2 },
+  link: { minHeight: TAP, paddingHorizontal: space.sm, justifyContent: 'center' },
+  linkText: { textDecorationLine: 'underline' },
 }));

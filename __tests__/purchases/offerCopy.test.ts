@@ -1,5 +1,5 @@
 // A2/A4: paywall wording comes from the store offer — free trial, pay up front, or none. Never assumes a trial.
-import { introFrom, nyDate, offerCta, offerLine, offerTerms, showFoundingBanner } from '../../src/purchases/offerCopy';
+import { introFrom, nyDate, offerCta, offerLine, offerTerms, savingsLabel, showFoundingBanner } from '../../src/purchases/offerCopy';
 
 const yearly = { priceString: '$29.99', period: 'year' };
 
@@ -51,5 +51,18 @@ describe('founding banner (A4)', () => {
     expect(showFoundingBanner(upfront, '2027-01-07', new Date('2027-01-08T06:00:00Z'))).toBe(false);
     expect(showFoundingBanner(trial, '2027-01-07', new Date('2026-12-01T12:00:00Z'))).toBe(false);
     expect(showFoundingBanner(null, '2027-01-07', new Date('2026-12-01T12:00:00Z'))).toBe(false);
+  });
+});
+
+describe('yearly savings tag (store prices only)', () => {
+  it('compares the yearly price with 12 months, rounded down', () => {
+    expect(savingsLabel(29.99, 4.99)).toBe('Save 49%');   // 29.99 vs 59.88 = 49.9% → never rounds up
+    expect(savingsLabel(39.99, 4.99)).toBe('Save 33%');
+  });
+  it('no tag when there is no real saving or a price is missing', () => {
+    expect(savingsLabel(59.88, 4.99)).toBeNull();
+    expect(savingsLabel(56, 4.99)).toBeNull();            // under 10%: not worth a badge
+    expect(savingsLabel(null, 4.99)).toBeNull();
+    expect(savingsLabel(29.99, 0)).toBeNull();
   });
 });

@@ -51,6 +51,16 @@ export function offerCta(o: { priceString: string; period: string; intro: Intro 
   return `Subscribe · ${o.priceString}/${o.period}`;
 }
 
+/**
+ * "Save 49%" on the yearly plan vs 12 months of monthly, from the store's own prices (rounded DOWN, never up).
+ * No tag under 10% or when a price is missing — no invented savings.
+ */
+export function savingsLabel(yearly: number | null | undefined, monthly: number | null | undefined): string | null {
+  if (!yearly || !monthly || monthly <= 0) return null;
+  const pct = Math.floor((1 - yearly / (monthly * 12)) * 100);
+  return pct >= 10 ? `Save ${pct}%` : null;
+}
+
 /** YYYY-MM-DD in America/New_York (the launch offer's clock). */
 export function nyDate(now: Date): string {
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);

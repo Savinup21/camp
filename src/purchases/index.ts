@@ -1,4 +1,5 @@
 // RevenueCat wrapper. Everything is a no-op when no API key is configured.
+import Constants from 'expo-constants';
 import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
 import { ENTITLEMENT_PRO, PRODUCTS } from '../config';
 import { ENV, hasRevenueCat } from '../lib/env';
@@ -6,10 +7,19 @@ import { introFrom, type Intro } from './offerCopy';
 
 let configured = false;
 
+/** Expo Go has no native App Store: RevenueCat rejects any real key there. Purchases stay off (paywall says so). */
+const inExpoGo = (): boolean => Constants.executionEnvironment === 'storeClient';
+
 export function configurePurchases(userId: string | null): void {
-  if (!hasRevenueCat || configured) return;
-  Purchases.configure({ apiKey: ENV.revenueCatIosKey, appUserID: userId });
-  configured = true;
+  if (!hasRevenueCat || configured || inExpoGo()) return;
+  try {
+    // The SDK can throw, or return a rejected promise (its normalizing proxy) — catch both, never crash.
+    const r = Purchases.configure({ apiKey: ENV.revenueCatIosKey, appUserID: userId }) as unknown;
+    configured = true;
+    if (r && typeof (r as Promise<unknown>).catch === 'function') (r as Promise<unknown>).catch(() => { configured = false; });
+  } catch {
+    configured = false;
+  }
 }
 
 export const purchasesReady = () => configured;
@@ -29,6 +39,8 @@ export type ProductId = (typeof PRODUCTS)[keyof typeof PRODUCTS];
 export interface PaywallOption {
   productId: ProductId;
   priceString: string;
+  /** Numeric store price (for the savings tag only — every price shown is the store's own string). */
+  price: number;
   /** "month" | "year" */
   period: string;
   /** Whatever introductory offer the store returns right now (free trial, pay up front, or none). */
@@ -53,7 +65,7 @@ export async function loadOptions(): Promise<{ options: PaywallOption[]; live: b
       const pkg = pkgs.find((x) => x.product.identifier === id);
       if (!pkg) return [];
       return [{
-        productId: id, priceString: pkg.product.priceString, period: PERIOD[id], intro: introFrom(pkg.product.introPrice),
+        productId: id, priceString: pkg.product.priceString, price: pkg.product.price, period: PERIOD[id], intro: introFrom(pkg.product.introPrice),
         perMonth: id === PRODUCTS.yearly ? pkg.product.pricePerMonthString : null,
         pkg,
       }];
