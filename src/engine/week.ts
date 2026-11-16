@@ -9,7 +9,7 @@ import { applyDeload, deloadFor } from './deload';
 import { applyProgression } from './progression';
 import { reason } from './reasons';
 import { applyWeeklySafety, hasHeavyLegs, type SafetyContext } from './safety';
-import { blockedGroups, dayIntensity, placeSessions, slotGroups, type FixedDay, type Placement, type Slotted } from './schedule';
+import { blockedGroups, dayIntensity, placeSessions, type FixedDay, type Placement } from './schedule';
 import { buildSession, type BuildArgs } from './sessions';
 import { getExercise } from './select';
 import type { TemplateKey } from './templates';
@@ -108,7 +108,9 @@ function protectGroups(
     const hg = heavyGroups(s);
     const blocked = blockedGroups(ctx, d, needs);
     const bySport = hg.filter((g) => blocked.includes(g));
-    const bySpacing = hg.filter((g) => !bySport.includes(g) && (heavyAt.get(g) ?? []).some((a) => Math.abs(a - d) < 2));
+    // Spacing is for the main movements only: grip rides on pulls and hinges, so spacing it would quietly strip
+    // heavy pulling the day after a deadlift day.
+    const bySpacing = hg.filter((g) => MAIN_GROUPS.includes(g) && !bySport.includes(g) && (heavyAt.get(g) ?? []).some((a) => Math.abs(a - d) < 2));
     let out = lightenGroups(s, [...bySport, ...bySpacing], input.profile);
     if (bySport.length > 0) {
       const next = nextBlockingDay(ctx, d);
@@ -133,14 +135,15 @@ const SAFETY_SHAPED: readonly AdjustmentReason[] = ['safety_age', 'safety_new_li
 const COVERED_PHASES: readonly Phase[] = ['general', 'base', 'max_strength', 'power'];
 
 /**
- * Spec §3.5: main groups (legs / press / pull) that the week's kinds could load heavily but no session does —
+ * Spec §3.5: main groups (legs / press / pull) the week's sessions loaded heavily as BUILT (before protection — so
+ * equipment, age and the hard-week mix are already accounted for) but no session does after it —
  * except when safety shaped the week, or the camp phase doesn't build strength (taper, fight week, recovery).
  * `week` = the week's sessions after safety, logged ones included.
  */
-export function missingMainGroups(week: readonly PlannedSession[], mix: readonly Slotted[], phase: Phase): FatigueGroup[] {
+export function missingMainGroups(week: readonly PlannedSession[], couldBe: readonly FatigueGroup[], phase: Phase): FatigueGroup[] {
   if (!COVERED_PHASES.includes(phase)) return [];
   if (week.some((s) => (s.adjustedBy ?? []).some((a) => SAFETY_SHAPED.includes(a)))) return [];
-  const loadable = new Set(mix.flatMap(slotGroups));
+  const loadable = new Set(couldBe);
   const done = new Set(week.flatMap(heavyGroups));
   return MAIN_GROUPS.filter((g) => loadable.has(g) && !done.has(g));
 }
@@ -205,7 +208,8 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
   const safe = applyWeeklySafety(protectedWeek, (s) => safetyContext(input, s.date, weekIndex), alreadyHeavy);
   // §3.5: say plainly when a main movement got no heavy slot this week; never drop it silently.
   const logged = input.sessions.filter((s) => startOfWeek(s.date) === weekStart).map((s) => s.plan);
-  const missing = safe.length === 0 ? [] : missingMainGroups([...logged, ...safe], [...all, ...fixed.map((f) => f.slot)], phase);
+  const couldBe = [...new Set([...built, ...logged].flatMap(heavyGroups))];
+  const missing = safe.length === 0 ? [] : missingMainGroups([...logged, ...safe], couldBe, phase);
   if (missing.length === 0) return safe;
   const [first, ...rest] = safe;
   const noted = missing.reduce((s, g) => annotate(s, null, reason('no_clean_slot_group', { what: GROUP_NOUN[g] })), first);

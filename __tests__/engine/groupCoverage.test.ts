@@ -39,9 +39,9 @@ it('13–15 age band (safety shapes the week) never reports missing heavy work',
   expect(n.filter((x) => x.startsWith('No clean slot'))).toEqual([]);
 });
 
-it('a group the split never loads is never reported', () => {
-  expect(missingMainGroups([], [{ kind: 'lower' }], 'general')).toEqual(['legs']);
-  expect(missingMainGroups([], [{ kind: 'recovery' }], 'general')).toEqual([]);
+it('only groups the week’s sessions actually loaded (before protection) can be reported', () => {
+  expect(missingMainGroups([], ['legs'], 'general')).toEqual(['legs']);
+  expect(missingMainGroups([], [], 'general')).toEqual([]);
 });
 
 it('the note goes on the first open session only, once per group', () => {

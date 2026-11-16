@@ -73,14 +73,15 @@ describe('kinds are kept, never downgraded', () => {
   });
 });
 
-it('per-group spacing: no group heavy on two consecutive days', () => {
+it('per-group spacing: no main group (legs / press / pull) heavy on two consecutive days', () => {
   const p = profile({ liftingDaysPerWeek: 6 });
   const plan = generatePlan(input([], p));
   for (let i = 1; i < plan.length; i++) {
     const prev = plan[i - 1];
     const cur = plan[i];
     if (addDays(prev.date, 1) !== cur.date) continue;
-    expect([cur.date, heavyGroups(cur).filter((g) => heavyGroups(prev).includes(g))]).toEqual([cur.date, []]);
+    const main = (x: PlannedSession) => heavyGroups(x).filter((g) => g === 'legs' || g === 'press' || g === 'pull');
+    expect([cur.date, main(cur).filter((g) => main(prev).includes(g))]).toEqual([cur.date, []]);
   }
 });
 

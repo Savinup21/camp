@@ -66,7 +66,7 @@ function hit(before: PlannedSession, after: PlannedSession, adj: AdjustmentReaso
  */
 export function swapIn(pe: PlannedExercise, sub: Exercise, old: Exercise, keepRx = false): PlannedExercise {
   const note = reason('ex_swapped', { name: old.name });
-  const base = { exerciseId: sub.id, restSec: pe.restSec, note, notes: say(note) };
+  const base = { exerciseId: sub.id, restSec: pe.restSec, note, notes: say(note), ...(pe.role ? { role: pe.role } : {}) };
   if (keepRx) return { ...base, sets: pe.sets, reps: pe.reps, targetRir: pe.targetRir };
   const mobility = sub.pattern === 'mobility';
   return {

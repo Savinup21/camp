@@ -135,3 +135,21 @@ export function futurePlan(data: PlanData, today: string): PlannedSession[] {
     planStartDate: profile.planStartDate,
   }).filter((s) => !runDates.has(s.date));
 }
+
+/** JSON with object keys sorted at every level, so key order (engine vs storage) never matters. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (v !== null && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(v);
+}
+
+/**
+ * Same plan, regardless of key order. The stored plan comes back from SQLite with its keys in storage order, the
+ * engine builds them in its own order — a plain JSON.stringify comparison never matched and rewrote the plan forever.
+ */
+export function samePlan(a: readonly PlannedSession[], b: readonly PlannedSession[]): boolean {
+  return canonical(a) === canonical(b);
+}

@@ -11,7 +11,7 @@ import type { FoodEntry } from '../nutrition/types';
 import type { NutritionGoal } from '../nutrition/goals';
 import { addDays } from '../engine/dates';
 import { newId } from '../lib/ids';
-import { futurePlan, type PlanData } from './planCore';
+import { futurePlan, type PlanData, samePlan } from './planCore';
 
 export interface AppData extends PlanData {
   workouts: repo.Workout[];
@@ -109,7 +109,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const today = localToday();
     const next = futurePlan(data, today);
     const current = (data.stored ?? []).filter((s) => s.date >= today);
-    if (JSON.stringify(next) === JSON.stringify(current)) return;
+    if (samePlan(next, current)) return;
     void (async () => {
       const db = await getDb();
       await repo.replaceFuturePlan(db, today, next);

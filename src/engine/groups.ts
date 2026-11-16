@@ -67,7 +67,8 @@ export function lightenGroups(s: PlannedSession, groups: readonly FatigueGroup[]
     if (!castsOn(pe).some((g) => groups.includes(g))) return pe;
     changed = true;
     const light = prescribe('endurance', s.phase, s.kind, getExercise(pe.exerciseId), goalOf(profile));
-    return { ...light, role: 'endurance' as const };
+    // Light means lighter: never more sets or fewer reps in reserve than the (deloaded / tapered / amber) original.
+    return { ...light, sets: Math.min(pe.sets, light.sets), targetRir: Math.max(pe.targetRir, light.targetRir), role: 'endurance' as const };
   });
   return changed ? { ...s, exercises } : s;
 }
