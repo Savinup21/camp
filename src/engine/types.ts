@@ -146,7 +146,7 @@ export type ReasonCode =
   | 'upper_day' | 'lower_light_day' | 'power_rest_day' | 'power_training_day' | 'power_skill_day'
   | 'full_body_c_day' | 'se_day' | 'recovery_day' | 'schedule_conflict' | 'schedule_conflict_light' | 'many_hard_days'
   // fatigue groups: blocked groups kept light (week.ts content step)
-  | 'groups_light_today' | 'groups_light_spacing'
+  | 'groups_light_today' | 'groups_light_spacing' | 'no_clean_slot_group'
   // same-day timing notes
   | 'same_day' | 'same_day_hard' | 'same_day_varies'
   // camp

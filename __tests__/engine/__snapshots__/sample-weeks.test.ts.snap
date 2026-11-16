@@ -229,6 +229,9 @@ exports[`determinism MMA · intermediate · 18+ · home gym · 3×45 min · figh
     "notes": [
       "Lifting heavier now so you carry it into fight week.",
       "Heavy pressing, pulling and grip work light today — fresh for Thursday’s sparring.",
+      "No clean slot for heavy legs this week — kept it light.",
+      "No clean slot for heavy pressing this week — kept it light.",
+      "No clean slot for heavy pulling this week — kept it light.",
     ],
     "phase": "max_strength",
     "reasons": [
@@ -254,6 +257,24 @@ exports[`determinism MMA · intermediate · 18+ · home gym · 3×45 min · figh
           "next": "Thursday",
           "session": "sparring",
           "what": "heavy pressing, pulling and grip work",
+        },
+      },
+      {
+        "code": "no_clean_slot_group",
+        "params": {
+          "what": "heavy legs",
+        },
+      },
+      {
+        "code": "no_clean_slot_group",
+        "params": {
+          "what": "heavy pressing",
+        },
+      },
+      {
+        "code": "no_clean_slot_group",
+        "params": {
+          "what": "heavy pulling",
         },
       },
     ],
@@ -502,6 +523,8 @@ exports[`determinism Muay Thai · size goal · upper/lower · 4×45 min · train
     "notes": [
       "Fight training today too — if it turns out hard, your check-in will ease this off.",
       "Heavy pressing light today — fresh for Monday’s sparring.",
+      "No clean slot for heavy legs this week — kept it light.",
+      "No clean slot for heavy pressing this week — kept it light.",
     ],
     "phase": "general",
     "reasons": [
@@ -521,6 +544,18 @@ exports[`determinism Muay Thai · size goal · upper/lower · 4×45 min · train
         "params": {
           "next": "Monday",
           "session": "sparring",
+          "what": "heavy pressing",
+        },
+      },
+      {
+        "code": "no_clean_slot_group",
+        "params": {
+          "what": "heavy legs",
+        },
+      },
+      {
+        "code": "no_clean_slot_group",
+        "params": {
           "what": "heavy pressing",
         },
       },
@@ -1127,6 +1162,9 @@ Week of 2026-11-09
     Why: Heavy legs on Wednesday — 24h before Thursday sparring.
     Note: Lifting heavier now so you carry it into fight week.
     Note: Heavy pressing, pulling and grip work light today — fresh for Thursday’s sparring.
+    Note: No clean slot for heavy legs this week — kept it light.
+    Note: No clean slot for heavy pressing this week — kept it light.
+    Note: No clean slot for heavy pulling this week — kept it light.
     Warm-up (5 min): 2 min skipping or easy shadowboxing; Hip 90/90 + world’s greatest stretch; Two ramp-up sets of your first lift
     1. Dumbbell RDL: 4 × 3-5, RIR 1, rest 180s
     2. Single-arm DB row: 3 × 8-12, RIR 3, rest 60s
@@ -1165,6 +1203,8 @@ Week of 2026-11-09
     Why: Upper day on Monday — legs stay fresh for training.
     Note: Fight training today too — if it turns out hard, your check-in will ease this off.
     Note: Heavy pressing light today — fresh for Monday’s sparring.
+    Note: No clean slot for heavy legs this week — kept it light.
+    Note: No clean slot for heavy pressing this week — kept it light.
     Warm-up (5 min): 2 min skipping or easy shadowboxing; Band pull-aparts + arm circles; Two ramp-up sets of your first lift
     1. Dumbbell bench press: 3 × 8-12, RIR 3, rest 60s
     2. Chin-up: 4 × 6-12, RIR 1, rest 90s
