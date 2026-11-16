@@ -21,7 +21,7 @@ export const SYNC_TABLES: readonly TableSpec[] = [
   { name: 'camps', columns: [...SYNC, 'event_date', 'event_type', 'active', 'ended_at'] },
   { name: 'check_ins', columns: [...SYNC, 'date', 'hard_sport', 'hard_soon', 'soreness', 'energy', 'pain_region', 'pain_severity', 'training', 'training_intensity', 'override_red'] },
   { name: 'planned_sessions', columns: [...SYNC, 'date', 'kind', 'variant', 'phase', 'status', 'reasons_json', 'adjusted_by_json', 'warmup_json', 'minutes', 'deload', 'origin'] },
-  { name: 'planned_exercises', columns: [...SYNC, 'planned_session_id', 'position', 'exercise_id', 'sets', 'reps', 'target_rir', 'suggested_load', 'rest_sec', 'note_json', 'skipped'] },
+  { name: 'planned_exercises', columns: [...SYNC, 'planned_session_id', 'position', 'exercise_id', 'sets', 'reps', 'target_rir', 'suggested_load', 'rest_sec', 'note_json', 'skipped', 'role'] },
   { name: 'session_runs', columns: [...SYNC, 'planned_session_id', 'date', 'kind', 'phase', 'status', 'override_red', 'started_at', 'finished_at', 'duration_min', 'sets_logged', 'extra', 'note'] },
   { name: 'logged_sets', columns: [...SYNC, 'session_id', 'exercise_id', 'set_index', 'reps', 'load', 'rir', 'completed_at'] },
   { name: 'nutrition_goal', columns: [...SYNC, 'goal', 'sex', 'age_years', 'height_cm', 'activity', 'target_weight_kg', 'timeline_weeks', 'custom_kcal', 'custom_protein_g', 'custom_carbs_g', 'custom_fat_g'] },

@@ -20,8 +20,9 @@ const dump = async (db: Db): Promise<Record<string, Row[]>> => {
 };
 
 describe('migration: prior_lifting_days', () => {
-  it('is the newest migration', () => {
-    expect(PRIOR_LIFTING_VERSION).toBe(MIGRATIONS.length);
+  it('is migration v10 (later migrations may follow)', () => {
+    expect(PRIOR_LIFTING_VERSION).toBe(10);
+    expect(MIGRATIONS.length).toBeGreaterThanOrEqual(PRIOR_LIFTING_VERSION);
   });
 
   it('a pre-change database keeps every row in every table, byte for byte; the new column is NULL', async () => {

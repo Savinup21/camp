@@ -173,10 +173,19 @@ export const MIGRATIONS: readonly Migration[] = [
     const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(profile)', []);
     if (!cols.some((c) => c.name === 'prior_lifting_days')) await db.execAsync('ALTER TABLE profile ADD COLUMN prior_lifting_days TEXT;');
   },
+  // v11 — planned_exercises.role (fatigue groups): only main/secondary strength work casts a heavy shadow.
+  // v4 now creates the column itself (it reuses writePlanned, which writes it); this patches databases past v4.
+  // NULL on older rows = treated as heavy-capable (conservative).
+  async (db) => {
+    const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(planned_exercises)', []);
+    if (!cols.some((c) => c.name === 'role')) await db.execAsync('ALTER TABLE planned_exercises ADD COLUMN role TEXT;');
+  },
 ];
 
 /** The migration that added profile.prior_lifting_days (1-based user_version). */
 export const PRIOR_LIFTING_VERSION = 10;
+/** The migration that added planned_exercises.role. */
+export const PLANNED_ROLE_VERSION = 11;
 
 /** Every table holding the athlete's data — used by "delete account and data". */
 export const ALL_TABLES = [

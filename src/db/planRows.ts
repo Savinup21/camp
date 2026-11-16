@@ -1,5 +1,6 @@
 // PlannedSession ⇄ planned_sessions + planned_exercises rows.
 import { render } from '../engine/annotate';
+import type { Role } from '../engine/templates';
 import { say } from '../engine/reasons';
 import type {
   AdjustmentReason, Phase, PlannedExercise, PlannedSession, Reason, SessionKind, Variant, Warmup,
@@ -16,11 +17,11 @@ export interface PlannedSessionRow {
 }
 export interface PlannedExerciseRow {
   id: string; planned_session_id: string; position: number; exercise_id: string; sets: number; reps: string;
-  target_rir: number; suggested_load: number | null; rest_sec: number; note_json: string | null; skipped: number;
+  target_rir: number; suggested_load: number | null; rest_sec: number; note_json: string | null; skipped: number; role?: string | null;
 }
 
 const SESSION_COLS = ['id', 'date', 'kind', 'variant', 'phase', 'status', 'reasons_json', 'adjusted_by_json', 'warmup_json', 'minutes', 'deload', 'origin', 'created_at', 'updated_at', 'deleted_at'];
-const EXERCISE_COLS = ['id', 'planned_session_id', 'position', 'exercise_id', 'sets', 'reps', 'target_rir', 'suggested_load', 'rest_sec', 'note_json', 'skipped', 'created_at', 'updated_at', 'deleted_at'];
+const EXERCISE_COLS = ['id', 'planned_session_id', 'position', 'exercise_id', 'sets', 'reps', 'target_rir', 'suggested_load', 'rest_sec', 'note_json', 'skipped', 'role', 'created_at', 'updated_at', 'deleted_at'];
 
 const upsert = (table: string, cols: string[]) =>
   `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})
@@ -38,7 +39,7 @@ export async function writePlanned(db: Db, s: PlannedSession, status: PlannedSta
   for (const [i, pe] of s.exercises.entries()) {
     await db.runAsync(upsert('planned_exercises', EXERCISE_COLS), [
       exerciseRowId(s.id, i), s.id, i, pe.exerciseId, pe.sets, pe.reps, pe.targetRir, pe.suggestedLoad ?? null,
-      pe.restSec, pe.note ? JSON.stringify(pe.note) : null, pe.skipped ? 1 : 0, createdAt, at, null,
+      pe.restSec, pe.note ? JSON.stringify(pe.note) : null, pe.skipped ? 1 : 0, pe.role ?? null, createdAt, at, null,
     ]);
   }
   await db.runAsync(
@@ -56,6 +57,7 @@ export function readPlanned(r: PlannedSessionRow, exercises: readonly PlannedExe
       ...(e.suggested_load !== null ? { suggestedLoad: e.suggested_load } : {}),
       ...(note ? { note, notes: say(note) } : {}),
       ...(e.skipped ? { skipped: true } : {}),
+      ...(e.role ? { role: e.role as Role } : {}),
     };
   });
   const adjustedBy = JSON.parse(r.adjusted_by_json) as AdjustmentReason[];

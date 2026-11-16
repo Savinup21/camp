@@ -40,7 +40,7 @@ export const V4_DDL = `
   CREATE TABLE planned_exercises (
     id TEXT PRIMARY KEY NOT NULL, user_id TEXT, planned_session_id TEXT NOT NULL, position INTEGER NOT NULL,
     exercise_id TEXT NOT NULL, sets INTEGER NOT NULL, reps TEXT NOT NULL, target_rir INTEGER NOT NULL,
-    suggested_load REAL, rest_sec INTEGER NOT NULL, note_json TEXT, skipped INTEGER NOT NULL DEFAULT 0, ${SYNC}
+    suggested_load REAL, rest_sec INTEGER NOT NULL, note_json TEXT, skipped INTEGER NOT NULL DEFAULT 0, role TEXT, ${SYNC}
   );
   CREATE INDEX planned_exercises_session ON planned_exercises(planned_session_id);
 
