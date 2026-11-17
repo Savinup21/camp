@@ -35,14 +35,17 @@ const fmtRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60
 
 interface Draft { reps: number; load: number; rir: number }
 
+const snap = (load: number, step: number) => Math.round(load / step) * step;
+
 /** Prefill: what you just did → plan's suggestion → your last load ever → plan top. */
-function prefill(pe: PlannedExercise, done: LoggedSet[], allLogs: LoggedSet[]): Draft {
+/** `step`: the weight buttons' step; a load converted from the other unit snaps to it so ± lands on plates. */
+function prefill(pe: PlannedExercise, done: LoggedSet[], allLogs: LoggedSet[], step: number): Draft {
   const last = done[done.length - 1];
   const spec = parseReps(pe.reps);
   const lastEver = [...allLogs].reverse().find((s) => s.exerciseId === pe.exerciseId && s.load !== undefined);
   return {
     reps: last?.reps ?? spec.max,
-    load: last?.load ?? pe.suggestedLoad ?? lastEver?.load ?? 0,
+    load: snap(last?.load ?? pe.suggestedLoad ?? lastEver?.load ?? 0, step),
     rir: last?.rir ?? Math.min(4, pe.targetRir),
   };
 }
@@ -101,14 +104,14 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
   const ex = getExercise(pe.exerciseId);
   const done = doneFor(pe);
   const spec = parseReps(pe.reps);
-  const [draft, setDraft] = useState<Draft>(() => prefill(pe, done, data.logs));
-  useEffect(() => { setDraft(prefill(pe, done, data.logs)); }, [idx, pe.exerciseId, done.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const step = profile.units === 'kg' ? 2.5 : 5;
+  const [draft, setDraft] = useState<Draft>(() => prefill(pe, done, data.logs, step));
+  useEffect(() => { setDraft(prefill(pe, done, data.logs, step)); }, [idx, pe.exerciseId, done.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const showLoad = isLoaded(ex);
   const showRir = ex.type !== 'power' && ex.pattern !== 'mobility';
   const allDone = done.length >= pe.sets;
   const isLast = idx === plan.exercises.length - 1;
-  const step = profile.units === 'kg' ? 2.5 : 5;
   const hint = loadHint(pe);
   const totalSets = plan.exercises.reduce((n, e) => n + e.sets, 0);
   const progress = Math.min(1, sets.length / Math.max(1, totalSets));

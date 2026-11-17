@@ -82,5 +82,6 @@ export function rangeWord(value: number, range: { min: number; max: number }): '
 }
 
 const KG_PER_LB = 0.45359237;
-export const toKg = (value: number, units: 'kg' | 'lb'): number => Math.round((units === 'lb' ? value * KG_PER_LB : value) * 10) / 10;
+// Stored kg keeps 2 decimals: 160 lb → 72.57 kg → 160.0 lb (1 decimal drifted to 160.1).
+export const toKg = (value: number, units: 'kg' | 'lb'): number => Math.round((units === 'lb' ? value * KG_PER_LB : value) * 100) / 100;
 export const fromKg = (kg: number, units: 'kg' | 'lb'): number => Math.round((units === 'lb' ? kg / KG_PER_LB : kg) * 10) / 10;

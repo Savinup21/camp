@@ -185,6 +185,13 @@ export const MIGRATIONS: readonly Migration[] = [
     const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(profile)', []);
     if (!cols.some((c) => c.name === 'layout')) await db.execAsync('ALTER TABLE profile ADD COLUMN layout TEXT;');
   },
+  // v13 — logged_sets.units: the unit a load was logged in. Existing sets were logged in the profile's unit.
+  async (db) => {
+    const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(logged_sets)', []);
+    if (!cols.some((c) => c.name === 'units')) await db.execAsync('ALTER TABLE logged_sets ADD COLUMN units TEXT;');
+    const p = await db.getFirstAsync<{ units: string }>('SELECT units FROM profile WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT 1', []);
+    if (p) await db.runAsync('UPDATE logged_sets SET units = ? WHERE units IS NULL AND load IS NOT NULL', [p.units]);
+  },
 ];
 
 /** The migration that added profile.prior_lifting_days (1-based user_version). */
@@ -193,6 +200,8 @@ export const PRIOR_LIFTING_VERSION = 10;
 export const PLANNED_ROLE_VERSION = 11;
 /** The migration that added profile.layout. */
 export const LAYOUT_VERSION = 12;
+/** The migration that added logged_sets.units. */
+export const LOAD_UNITS_VERSION = 13;
 
 /** Every table holding the athlete's data — used by "delete account and data". */
 export const ALL_TABLES = [

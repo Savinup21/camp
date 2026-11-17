@@ -252,6 +252,8 @@ export interface LoggedSet {
   setIndex: number;
   reps: number;
   load?: number;
+  /** The unit `load` was logged in. Shown in the athlete's current unit (state/loadUnits.ts). */
+  units?: Units;
   rir?: number;
   completedAt: string;
 }

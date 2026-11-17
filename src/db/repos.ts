@@ -432,10 +432,11 @@ export async function finishWorkout(db: Db, id: string, completedAt = nowIso()):
 }
 
 // ---------- logged sets ----------
-interface SetRow { id: string; session_id: string; exercise_id: string; set_index: number; reps: number; load: number | null; rir: number | null; completed_at: string }
+interface SetRow { id: string; session_id: string; exercise_id: string; set_index: number; reps: number; load: number | null; rir: number | null; completed_at: string; units?: string | null }
 const toSet = (r: SetRow): LoggedSet => ({
   id: r.id, sessionId: r.session_id, exerciseId: r.exercise_id, setIndex: r.set_index, reps: r.reps,
   completedAt: r.completed_at, ...(r.load !== null ? { load: r.load } : {}), ...(r.rir !== null ? { rir: r.rir } : {}),
+  ...(r.units === 'kg' || r.units === 'lb' ? { units: r.units } : {}),
 });
 
 export async function getLoggedSets(db: Db): Promise<LoggedSet[]> {
@@ -446,10 +447,10 @@ export async function getLoggedSets(db: Db): Promise<LoggedSet[]> {
 export async function logSet(db: Db, s: LoggedSet): Promise<void> {
   const t = nowIso();
   await db.runAsync(
-    `INSERT INTO logged_sets (id, session_id, exercise_id, set_index, reps, load, rir, completed_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET reps = excluded.reps, load = excluded.load, rir = excluded.rir, updated_at = excluded.updated_at`,
-    [s.id, s.sessionId, s.exerciseId, s.setIndex, s.reps, s.load ?? null, s.rir ?? null, s.completedAt, t, t],
+    `INSERT INTO logged_sets (id, session_id, exercise_id, set_index, reps, load, units, rir, completed_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET reps = excluded.reps, load = excluded.load, units = excluded.units, rir = excluded.rir, updated_at = excluded.updated_at`,
+    [s.id, s.sessionId, s.exerciseId, s.setIndex, s.reps, s.load ?? null, s.load !== undefined ? s.units ?? null : null, s.rir ?? null, s.completedAt, t, t],
   );
 }
 

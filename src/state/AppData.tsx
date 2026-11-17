@@ -11,6 +11,7 @@ import type { FoodEntry } from '../nutrition/types';
 import type { NutritionGoal } from '../nutrition/goals';
 import { addDays } from '../engine/dates';
 import { newId } from '../lib/ids';
+import { loadsIn } from './loadUnits';
 import { futurePlan, type PlanData, samePlan } from './planCore';
 
 export interface AppData extends PlanData {
@@ -92,7 +93,9 @@ async function load(db: Db): Promise<AppData> {
   const dayChoices = await repo.getDayChoices(db);
   const forceOriginal = checkIns.filter((c) => c.overrideRed).map((c) => c.date);
   const runs = workouts.map((w) => ({ id: w.id, date: w.date, status: w.status, plan: w.plan, extra: w.extra }));
-  return { profile, sport, camp, overrides, logs, workouts, runs, stored, checkIns, forceOriginal, camps, campNote, food, nutritionGoal, cardio, dayChoices };
+  // History in the athlete's current unit: a set logged in kg shows (and drives suggestions) in lb after a switch.
+  const shownLogs = profile ? loadsIn(logs, profile.units) : logs;
+  return { profile, sport, camp, overrides, logs: shownLogs, workouts, runs, stored, checkIns, forceOriginal, camps, campNote, food, nutritionGoal, cardio, dayChoices };
 }
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
@@ -139,7 +142,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     clearWeekOverride: (weekStart) => write((db) => repo.clearWeekOverrides(db, weekStart)),
     startWorkout: (plan, o) => write((db) => repo.startWorkout(db, plan, o?.startedAt, false, o?.extra ?? false)),
     saveWorkoutPlan: (id, plan) => write((db) => repo.updateWorkoutPlan(db, id, plan)),
-    logSet: (set) => write((db) => repo.logSet(db, set)),
+    // Every set is stamped with the unit it's logged in (the profile's unit right now).
+    logSet: (set) => write(async (db) => { const p = await repo.getProfile(db); await repo.logSet(db, { ...set, units: p?.units ?? set.units ?? 'kg' }); }),
     deleteSet: (id) => write((db) => repo.deleteSet(db, id)),
     restoreSet: (id) => write((db) => repo.restoreSet(db, id)),
     finishWorkout: (id, at) => write((db) => repo.finishWorkout(db, id, at)),

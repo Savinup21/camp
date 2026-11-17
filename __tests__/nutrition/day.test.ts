@@ -50,8 +50,8 @@ describe('helpers', () => {
     expect([rangeWord(70, { min: 80, max: 100 }), rangeWord(90, { min: 80, max: 100 }), rangeWord(120, { min: 80, max: 100 })]).toEqual(['below', 'in range', 'above']);
   });
   it('kg ↔ lb', () => {
-    expect(toKg(154, 'lb')).toBe(69.9);
-    expect(fromKg(69.9, 'lb')).toBe(154.1);
+    expect(toKg(154, 'lb')).toBe(69.85);
+    expect(fromKg(69.85, 'lb')).toBe(154); // reads back exactly (was 154.1 with 1-decimal kg)
     expect(toKg(70, 'kg')).toBe(70);
     expect(fromKg(70, 'kg')).toBe(70);
   });

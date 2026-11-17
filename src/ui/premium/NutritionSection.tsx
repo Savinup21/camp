@@ -10,7 +10,7 @@ import { track } from '../../analytics/track';
 import { nowIso } from '../../db/driver';
 import { addDays, say, weekdayOf, type DayLoad } from '../../engine';
 import { localToday, newId } from '../../lib/ids';
-import { fill, mealForHour, nutritionDay } from '../../nutrition/day';
+import { fill, fromKg, mealForHour, nutritionDay } from '../../nutrition/day';
 import { CARDIO_LABEL, fuelStatus, GOAL_LABEL, ringState } from '../../nutrition/goals';
 import type { FoodEntry, Meal } from '../../nutrition/types';
 import { usePro } from '../../purchases/ProProvider';
@@ -282,7 +282,7 @@ function Nutrition() {
         <View style={{ flex: 1, gap: 2 }}>
           <T variant="subhead" style={{ fontWeight: '600' }}>{goal ? `Goal: ${GOAL_LABEL[goal.goal].label}` : 'Set a goal'}</T>
           <T variant="caption" color={color.textMuted}>
-            {goal ? `${GOAL_LABEL[goal.goal].delta}${goal.targetWeightKg && goal.timelineWeeks ? ` · ${goal.targetWeightKg} kg in ${goal.timelineWeeks} weeks` : ''}` : 'Cut, build, maintain or recomp — or stay on training-based ranges.'}
+            {goal ? `${GOAL_LABEL[goal.goal].delta}${goal.targetWeightKg && goal.timelineWeeks ? ` · ${fromKg(goal.targetWeightKg, data.profile?.units ?? 'kg')} ${data.profile?.units ?? 'kg'} in ${goal.timelineWeeks} weeks` : ''}` : 'Cut, build, maintain or recomp — or stay on training-based ranges.'}
           </T>
         </View>
         {pro ? <Icon name="chevron.right" size={13} color={color.textFaint} weight="bold" /> : <ProBadge />}
