@@ -20,7 +20,7 @@
       "distribution": "store",
       "autoIncrement": true,
       "environment": "production",
-      "env": { "EXPO_PUBLIC_APP_ENV": "production", "EXPO_PUBLIC_PRO_UNLOCKED": "false" }
+      "env": { "EXPO_PUBLIC_APP_ENV": "production", "EXPO_PUBLIC_PRO_UNLOCKED": "false", "EXPO_PUBLIC_OFFER_CODES": "false" }
     }
   },
   "submit": {

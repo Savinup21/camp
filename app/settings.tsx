@@ -173,7 +173,7 @@ export default function Settings() {
       ) : null}
 
       <Group title={`${APP_NAME} Pro`} footer={describePlan(pro, fmtDate)}>
-        <Row icon="ticket.fill" tint={PRO.stops[1]} label="Redeem a code" onPress={redeem} />
+        {FEATURES.OFFER_CODES ? <Row icon="ticket.fill" tint={PRO.stops[1]} label="Redeem a code" onPress={redeem} /> : null}
         <Row icon="arrow.counterclockwise" tint={PRO.stops[1]} label="Restore purchases" onPress={() => { void doRestore(); }} />
         <Row icon="creditcard.fill" tint={PRO.stops[1]} label="Manage subscription" kind="link" onPress={() => { void Linking.openURL(LINKS.manageSubscriptions); }} />
       </Group>

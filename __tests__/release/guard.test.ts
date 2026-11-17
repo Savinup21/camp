@@ -11,6 +11,12 @@ describe('production release guard', () => {
     expect(releaseErrors(prod)).toEqual([]);
     expect(releaseErrors({ ...prod, EAS_BUILD_PROFILE: 'testflight', EXPO_PUBLIC_PRO_UNLOCKED: 'true' })).toEqual([]);
   });
+  it('fails when code redemption is switched on (v1.0 ships without offer codes)', () => {
+    expect(releaseErrors({ ...prod, EXPO_PUBLIC_OFFER_CODES: 'true' })).toEqual([
+      'EXPO_PUBLIC_OFFER_CODES is true in a production build. v1.0 ships without offer codes — remove this check in scripts/releaseGuard.js once codes are set up in App Store Connect.',
+    ]);
+    expect(releaseErrors({ ...prod, EAS_BUILD_PROFILE: 'testflight', EXPO_PUBLIC_OFFER_CODES: 'true' })).toEqual([]);
+  });
   it('fails when Pro is unlocked', () => {
     expect(releaseErrors({ ...prod, EXPO_PUBLIC_PRO_UNLOCKED: 'TRUE' })).toEqual(['EXPO_PUBLIC_PRO_UNLOCKED is true in a production build.']);
   });

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../src/analytics/track';
-import { LAUNCH_OFFER_END, LINKS, PRODUCTS } from '../src/config';
+import { FEATURES, LAUNCH_OFFER_END, LINKS, PRODUCTS } from '../src/config';
 import { addDays, startOfWeek, type PlannedSession, type SportSession } from '../src/engine';
 import type { Sport } from '../src/engine/types';
 import { localToday } from '../src/lib/ids';
@@ -307,8 +307,12 @@ export default function Paywall() {
         <View style={styles.links}>
           <LinkText label="Restore" onPress={doRestore} busy={busy === 'restore'} />
           <T variant="footnote" color={color.textFaint} importantForAccessibility="no" accessibilityElementsHidden>·</T>
-          <LinkText label="Redeem code" onPress={redeem} />
-          <T variant="footnote" color={color.textFaint} importantForAccessibility="no" accessibilityElementsHidden>·</T>
+          {FEATURES.OFFER_CODES ? (
+            <>
+              <LinkText label="Redeem code" onPress={redeem} />
+              <T variant="footnote" color={color.textFaint} importantForAccessibility="no" accessibilityElementsHidden>·</T>
+            </>
+          ) : null}
           <LinkText label="Terms" onPress={() => WebBrowser.openBrowserAsync(LINKS.terms)} />
           <T variant="footnote" color={color.textFaint} importantForAccessibility="no" accessibilityElementsHidden>·</T>
           <LinkText label="Privacy" onPress={() => WebBrowser.openBrowserAsync(LINKS.privacy)} />

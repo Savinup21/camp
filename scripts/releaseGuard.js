@@ -10,6 +10,10 @@ function releaseErrors(env) {
   if (env.EAS_BUILD_PROFILE !== 'production') return [];
   const errors = [];
   if ((env.EXPO_PUBLIC_PRO_UNLOCKED ?? '').toLowerCase() === 'true') errors.push('EXPO_PUBLIC_PRO_UNLOCKED is true in a production build.');
+  // v1.0 ships without Apple offer codes: no "Redeem a code" anywhere. Remove this check once codes exist in ASC.
+  if ((env.EXPO_PUBLIC_OFFER_CODES ?? '').toLowerCase() === 'true') {
+    errors.push('EXPO_PUBLIC_OFFER_CODES is true in a production build. v1.0 ships without offer codes — remove this check in scripts/releaseGuard.js once codes are set up in App Store Connect.');
+  }
   if (env.EXPO_PUBLIC_APP_ENV !== 'production') errors.push(`EXPO_PUBLIC_APP_ENV must be "production" (got "${env.EXPO_PUBLIC_APP_ENV ?? ''}").`);
   for (const key of ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_REVENUECAT_IOS_KEY']) {
     const v = env[key] ?? '';

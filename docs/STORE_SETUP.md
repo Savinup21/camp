@@ -31,7 +31,9 @@ The app shows "Founding price — ends Jan 7" only while this pay-up-front offer
 - Apple allows only one intro offer active per territory at a time — the dates must not overlap. You can create the Jan 8 offer in advance.
 - Nothing to change in the app: the paywall switches to "7 days free, then $29.99/year" automatically, and the trial timeline appears.
 
-## 5. Offer codes
+## 5. Offer codes (not in v1.0)
+v1.0 ships without offer codes: "Redeem a code" is hidden (`FEATURES.OFFER_CODES`, off) and the production release guard fails if it's switched on. When you add codes later: create them below, set `EXPO_PUBLIC_OFFER_CODES=true` in the production profile and remove the check in `scripts/releaseGuard.js`.
+
 ASC → `camp_pro_yearly` → **Offer Codes** → Create:
 - [ ] Choose eligibility (new / lapsed / current subscribers), type (free or discounted), duration.
 - [ ] **One-time-use codes** (unique per person, up to 25k per quarter) for creators, coaches and giveaways, or **custom codes** (e.g. `FIGHTCAMP`) for a shared promo.
@@ -54,5 +56,5 @@ ASC → `camp_pro_yearly` → **Offer Codes** → Create:
 ## 7. Before submitting
 - [ ] Sandbox purchase of each product on a dev build (Settings → App Store → Sandbox Account).
 - [ ] Restore purchases after reinstall.
-- [ ] Redeem a test offer code (ASC lets you generate codes usable in sandbox).
+- [ ] (Not in v1.0) Redeem a test offer code once codes exist.
 - [ ] `EXPO_PUBLIC_PRO_UNLOCKED` is `false` in the production build (the release guard enforces it).

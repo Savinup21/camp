@@ -16,7 +16,8 @@ Measured 2026-11-17: safety, readiness, camp and Pro gating (`purchases/entitlem
 
 ## Money
 - [ ] Paywall shows the right prices and offers from RevenueCat in sandbox — product ids in the app match App Store Connect and the RevenueCat offering.
-- [ ] Restore works. Offer-code redemption works (gym code).
+- [ ] Restore works.
+- [ ] No "Redeem a code" anywhere in the release build (v1.0 ships without offer codes; the release guard enforces it).
 
 ## Store and legal
 - [ ] Privacy, terms and support pages live at `savinup21.github.io/camp-legal/` (privacy.html, terms.html, support.html).

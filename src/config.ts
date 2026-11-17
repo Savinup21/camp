@@ -12,6 +12,11 @@ export const FEATURES = {
    * scripts/check-release-env.js fails the build if it's ever true there.
    */
   PRO_UNLOCKED: process.env.EXPO_PUBLIC_PRO_UNLOCKED === 'true',
+  /**
+   * "Redeem a code" (Apple's offer-code sheet) on the paywall and in Settings. Off unless set: v1.0 releases without
+   * offer codes, and the release guard fails a production build that turns it on.
+   */
+  OFFER_CODES: process.env.EXPO_PUBLIC_OFFER_CODES === 'true',
 } as const;
 
 export const PRODUCTS = {

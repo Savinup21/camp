@@ -2,14 +2,13 @@
 
 ## Before
 1. Submit for review with **manual release** (App Store Connect → Version → "Manually release this version"), so launch day is chosen, not whenever review finishes. Don't pick a Friday.
-2. Have ready: the first launch video, the App Store QR + home-gym offer code flyer, tester codes to hand out.
+2. Have ready: the first launch video and the App Store QR flyer. (v1.0 has no offer codes — no gym or tester codes.)
 
 ## The day
 1. Release in the **morning, US Eastern**.
 2. Same day:
    - post the first launch video on Camp's Instagram and TikTok (App Store link in bio);
-   - swap the front-desk flyer for the App Store QR + home-gym code;
-   - hand out tester codes in person.
+   - swap the front-desk flyer for the App Store QR.
 3. Run the report: `node --env-file=.env scripts/launch-report.ts`.
 
 ## Days 1–3
@@ -18,7 +17,7 @@
 - Requests are evidence, not a to-do list: nothing ships just because it's asked for.
 
 ## Day 7
-Write down in `docs/AUDIT.md` (changes log): installs (App Store Connect), onboarding completion, activation, check-ins, purchases by paywall source and by gym code. What surprised you.
+Write down in `docs/AUDIT.md` (changes log): installs (App Store Connect), onboarding completion, activation, check-ins, purchases by paywall source. What surprised you.
 
 ## Then
 Black Friday → Christmas posts → Jan 1–7 founding-price last call ($19.99 first year ends Jan 7, 2027; switch the offer back to the free trial on Jan 8 — `docs/STORE_SETUP.md` §4).
