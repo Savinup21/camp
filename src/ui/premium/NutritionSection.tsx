@@ -15,7 +15,7 @@ import { useApp } from '../../state/AppData';
 import type { CardioEntry } from '../../db/repos';
 import { Button } from '../Button';
 import { Card, ProgressBar } from '../controls';
-import { haptic } from '../haptics';
+import { haptics } from '../haptics';
 import { Icon } from '../Icon';
 import { longDate } from '../labels';
 import { openPaywall } from '../Locked';
@@ -75,7 +75,7 @@ function Nutrition() {
       await actions.logFood({ ...e, id: newId(), date, meal, loggedAt: nowIso() });
       return true;
     });
-    if (ok) { haptic.commit(); track('food_logged', { source: 'recent', meal }); }
+    if (ok) { haptics.commit(); track('food_logged', { source: 'recent', meal }); }
   };
   const ring = day.budget !== null ? ringState(day.totals.kcal, day.budget) : ringState(day.totals.kcal, 0);
   const target = (macro: 'protein' | 'carbs' | 'fat') => {
@@ -191,7 +191,7 @@ function Nutrition() {
               detail={`${n(e.grams)} g · ${n(e.kcal)} kcal · P ${n(e.proteinG)} · C ${n(e.carbsG)} · F ${n(e.fatG)}${e.source === 'photo' ? ' · photo estimate' : ''}`}
               onRemove={async () => {
                 const ok = await safely('remove that food', async () => { await actions.deleteFood(e.id); return true; });
-                if (ok) { haptic.select(); setRemoved({ kind: 'food', id: e.id, name: e.name }); }
+                if (ok) { haptics.select(); setRemoved({ kind: 'food', id: e.id, name: e.name }); }
               }} />
           ))}
         </View>
@@ -211,7 +211,7 @@ function Nutrition() {
             detail={`${n(c.durationMin)} min · ${c.intensity} · ${n(c.kcal)} kcal${c.manual ? '' : ' (estimate)'}`}
             onRemove={async () => {
               const ok = await safely('remove that cardio', async () => { await actions.deleteCardio(c.id); return true; });
-              if (ok) { haptic.select(); setRemoved({ kind: 'cardio', id: c.id, cardio: c, name: c.type === 'other' ? (c.customName ?? 'Cardio') : CARDIO_LABEL[c.type] }); }
+              if (ok) { haptics.select(); setRemoved({ kind: 'cardio', id: c.id, cardio: c, name: c.type === 'other' ? (c.customName ?? 'Cardio') : CARDIO_LABEL[c.type] }); }
             }} />
         ))}
       </View>

@@ -5,7 +5,7 @@ import { useAudioPlayer } from 'expo-audio';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Button } from '../Button';
-import { haptic } from '../haptics';
+import { haptics } from '../haptics';
 import { T } from '../Text';
 import { color, radius, space, themed } from '../theme';
 
@@ -26,7 +26,7 @@ export function RestTimer({ endsAt, onAdd, onSkip }: { endsAt: number; onAdd: ()
   useEffect(() => {
     if (left !== 0 || buzzed.current) return;
     buzzed.current = true;
-    haptic.success();
+    haptics.restDone();
     try { player.seekTo(0); player.play(); } catch { /* sound is a nicety; the visual + haptic stand alone */ }
   }, [left, player]);
 

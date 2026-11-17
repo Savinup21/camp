@@ -9,7 +9,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { track } from '../../src/analytics/track';
 import { useDraft } from '../../src/state/onboarding';
 import { Card } from '../../src/ui/controls';
-import { haptic } from '../../src/ui/haptics';
+import { haptics } from '../../src/ui/haptics';
 import { Icon } from '../../src/ui/Icon';
 import { OnboardingFrame } from '../../src/ui/OnboardingFrame';
 import { T } from '../../src/ui/Text';
@@ -26,7 +26,7 @@ function HoldToCommit({ onDone }: { onDone: () => void }) {
     if (doneRef.current) return;
     doneRef.current = true;
     setDone(true);
-    haptic.success();
+    haptics.success();
     setTimeout(onDone, 350);
   };
   const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: p.get() }] }));
@@ -38,7 +38,7 @@ function HoldToCommit({ onDone }: { onDone: () => void }) {
       onPress={reduced ? finish : undefined}
       onPressIn={() => {
         if (reduced || doneRef.current) return;
-        haptic.select();
+        haptics.select();
         p.set(withTiming(1, { duration: HOLD_MS, easing: Easing.linear }, (ok) => { if (ok) scheduleOnRN(finish); }));
       }}
       onPressOut={() => { if (!reduced && !doneRef.current) p.set(withTiming(0, { duration: 220, easing: motion.easeOut })); }}

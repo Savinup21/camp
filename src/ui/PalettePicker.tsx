@@ -5,7 +5,7 @@
 // Rows reuse the paywall's plan-card pattern: outlined, radio on the left, accent border when chosen.
 import { View } from 'react-native';
 import { Radio } from './controls';
-import { haptic } from './haptics';
+import { haptics } from './haptics';
 import { paletteSwatches, PALETTE_IDS, PALETTES, type Palette, type PaletteId } from './palettes';
 import { Pressy } from './Pressy';
 import { T } from './Text';
@@ -59,7 +59,7 @@ export function PalettePicker({ value, onChange }: { value: PaletteId; onChange:
         {PALETTE_IDS.map((id) => {
           const on = id === value;
           return (
-            <Pressy key={id} onPress={() => { if (!on) { haptic.select(); onChange(id); } }}
+            <Pressy key={id} onPress={() => { if (!on) { haptics.select(); onChange(id); } }}
               accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={PALETTES[id].name}
               style={[styles.row, on ? styles.rowOn : null]} scaleTo={0.98}>
               <Radio on={on} />

@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { lookupBarcode } from '../src/nutrition/barcode';
 import { Button } from '../src/ui/Button';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { T } from '../src/ui/Text';
 import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
 
@@ -24,7 +24,7 @@ export default function FoodScan() {
   const onScan = async ({ data }: { data: string }) => {
     if (busy.current) return;
     busy.current = true;
-    haptic.select();
+    haptics.select();
     const r = await lookupBarcode(data);
     if ('error' in r) {
       setError(MSG[r.error]);

@@ -12,7 +12,7 @@ import { planWeek } from '../src/state/plan';
 import { Button } from '../src/ui/Button';
 import { Card, Segmented, Stepper } from '../src/ui/controls';
 import { ExercisePicker } from '../src/ui/ExercisePicker';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
 import { longDate } from '../src/ui/labels';
 import { Pressy } from '../src/ui/Pressy';
@@ -51,7 +51,7 @@ export default function WorkoutNew() {
     const w = await safely('start the workout', () => actions.startWorkout(plan, { extra, startedAt }));
     if (!w) { setSaving(false); return; }
     track('workout_custom_started', { extra, backfill, from });
-    haptic.commit();
+    haptics.commit();
     if (backfill) {
       // A past day: record it as finished (1 h by default — editable) and open the editor to add the sets.
       await safely('save the workout', () => actions.finishWorkout(w.id, `${date}T13:00:00.000Z`));
@@ -99,7 +99,7 @@ export default function WorkoutNew() {
         <View style={{ gap: space.sm }}>
           {past.length === 0 ? <T variant="footnote" color={color.textMuted}>No finished sessions yet.</T> : null}
           {past.map((w) => (
-            <Pressy key={w.id} onPress={() => { setList(w.plan.exercises.filter((e) => !e.skipped).map((e) => ({ ...e }))); setFrom('blank'); haptic.select(); }}
+            <Pressy key={w.id} onPress={() => { setList(w.plan.exercises.filter((e) => !e.skipped).map((e) => ({ ...e }))); setFrom('blank'); haptics.select(); }}
               style={styles.row} accessibilityLabel={`Copy ${kindLabel[w.kind]} from ${w.date}`}>
               <T variant="subhead" style={{ flex: 1 }}>{kindLabel[w.kind]} · {longDate(w.date, weekdayOf(w.date))}</T>
               <T variant="caption" color={color.textMuted}>{w.plan.exercises.length} exercises</T>

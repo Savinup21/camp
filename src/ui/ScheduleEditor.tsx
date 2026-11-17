@@ -7,7 +7,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import type { Intensity, Sport, SportSession, Weekday } from '../engine/types';
 import { Button } from './Button';
 import { Segmented } from './controls';
-import { haptic } from './haptics';
+import { haptics } from './haptics';
 import { Icon } from './Icon';
 import { DAY_SHORT, sportLabel } from './labels';
 import { Pressy } from './Pressy';
@@ -37,12 +37,12 @@ export function ScheduleEditor({ sessions, onChange, newId, sport }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const add = (weekday: Weekday) => {
     const s: SportSession = { id: newId(), weekday, intensity: 'varies', timeOfDay: 'pm' };
-    haptic.commit();
+    haptics.commit();
     onChange([...sessions, s]);
     setSelected(s.id);
   };
   const patch = (id: string, p: Partial<SportSession>) => onChange(sessions.map((s) => (s.id === id ? { ...s, ...p } : s)));
-  const remove = (id: string) => { haptic.commit(); onChange(sessions.filter((s) => s.id !== id)); setSelected(null); };
+  const remove = (id: string) => { haptics.commit(); onChange(sessions.filter((s) => s.id !== id)); setSelected(null); };
   const hard = new Set(sessions.filter((s) => s.intensity === 'hard').map((s) => s.weekday)).size;
 
   return (
@@ -63,7 +63,7 @@ export function ScheduleEditor({ sessions, onChange, newId, sport }: Props) {
               <View style={styles.pills}>
                 {today.length === 0 ? <T variant="subhead" color={color.textFaint}>Rest — tap to add</T> : null}
                 {today.map((s) => (
-                  <Pressy key={s.id} onPress={() => { haptic.select(); setSelected(s.id === selected ? null : s.id); }}
+                  <Pressy key={s.id} onPress={() => { haptics.select(); setSelected(s.id === selected ? null : s.id); }}
                     accessibilityLabel={`${sportLabel(s)}. Tap to edit`}
                     style={[styles.pill, { borderColor: intensityColor[s.intensity] }, s.id === selected ? { backgroundColor: intensityColor[s.intensity] } : null]}>
                     <T variant="footnote" color={s.id === selected ? onTint(intensityColor[s.intensity]) : color.text} style={{ fontWeight: '600' }}>{sportLabel(s)}</T>

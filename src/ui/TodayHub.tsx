@@ -18,7 +18,7 @@ import type { CheckIn } from '../engine/types';
 import { lengthOptions, swapOptions, trainingContext, trainingEntry, trainingOn, usualMinutes, type TodayTraining } from '../state/hub';
 import { Button } from './Button';
 import { Card, Chip } from './controls';
-import { haptic } from './haptics';
+import { haptics } from './haptics';
 import { Icon } from './Icon';
 import { SPLITS, sportLabel } from './labels';
 import { Pressy } from './Pressy';
@@ -50,7 +50,7 @@ function TrainingCard({ t, date }: { t: TodayTraining; date: string }) {
     const draft = trainingEntry({ id: newId(), date, session: t.session, sport, result, ...(intensity ? { intensity } : {}), minutes, kcal: 0, loggedAt: nowIso() });
     const entry = { ...draft, kcal: cardioKcal(draft.type, minutes, draft.intensity, data.profile?.bodyweightKg) ?? 0 };
     const ok = await safely('log that training', async () => { await actions.logCardio(entry); return true; });
-    if (ok) { haptic.commit(); track('training_marked', { result }); }
+    if (ok) { haptics.commit(); track('training_marked', { result }); }
   };
   const press = (result: 'done' | 'easier') => (t.session.intensity === 'varies' ? setAskIntensity(result) : void log(result));
   const skip = async () => {
@@ -58,7 +58,7 @@ function TrainingCard({ t, date }: { t: TodayTraining; date: string }) {
       await actions.addWeekOverride({ weekStart: startOfWeek(date), op: 'drop', sportSessionId: t.session.id });
       return true;
     });
-    if (ok) { haptic.select(); track('training_marked', { result: 'skipped' }); }
+    if (ok) { haptics.select(); track('training_marked', { result: 'skipped' }); }
   };
 
   return (
@@ -113,7 +113,7 @@ export function DayControls({ session, date }: { session: PlannedSession; date: 
   const lengths = lengthOptions(p.sessionMinutes);
   const set = (patch: { minutes?: number | null; kind?: SessionKind | null }, type: string) => {
     void safely('change today', async () => { await actions.setDayChoice(date, patch); return true; }).then((ok) => {
-      if (ok) { haptic.select(); track('day_choice', { type }); }
+      if (ok) { haptics.select(); track('day_choice', { type }); }
     });
   };
   const askShort = () => ActionSheetIOS.showActionSheetWithOptions(

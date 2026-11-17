@@ -14,7 +14,7 @@ import { planWeek, useAdjustMode, useWeek, type WeekPlan } from '../src/state/pl
 import { describeWeekChange } from '../src/state/weekChange';
 import { Button } from '../src/ui/Button';
 import { Segmented } from '../src/ui/controls';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { DAY_LETTER, shortDate } from '../src/ui/labels';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
@@ -52,7 +52,7 @@ export default function WeekEdit() {
     if (!ok) { setSaving(false); return; }
     if (message) flash.set(`week:${weekStart}`, message);
     track('week_changed', { type: change });
-    haptic.commit();
+    haptics.commit();
     router.back();
   };
 

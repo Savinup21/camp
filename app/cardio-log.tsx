@@ -11,7 +11,7 @@ import { CARDIO_LABEL, cardioKcal, cardioOrder, INTENSITY_FROM_SCHEDULE, SPORT_C
 import { useApp } from '../src/state/AppData';
 import { Button } from '../src/ui/Button';
 import { Card, Chip, Segmented, Stepper } from '../src/ui/controls';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
 import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
@@ -62,7 +62,7 @@ export default function CardioLog() {
     });
     if (!ok) { setSaving(false); return; }
     track('training_logged', { type, byRounds, burn, edited: !!editing });
-    haptic.commit();
+    haptics.commit();
     router.back();
   };
 

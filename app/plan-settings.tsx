@@ -12,7 +12,7 @@ import { useApp } from '../src/state/AppData';
 import { futurePlan } from '../src/state/planCore';
 import { Button } from '../src/ui/Button';
 import { Card, Chip, Segmented, Stepper } from '../src/ui/controls';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { DAY_SHORT, REBUILD_NOTE, SPLITS, type SplitChoice } from '../src/ui/labels';
 import { DAY_OPTIONS, daysHint } from '../src/ui/liftingDays';
 import { safely } from '../src/ui/safely';
@@ -44,7 +44,7 @@ export default function PlanSettings() {
     const ok = await safely('save your plan', async () => { await actions.updateProfile(draft); return true; });
     if (!ok) { setSaving(false); return; }
     track('plan_settings_saved', { split, days, minutes });
-    haptic.commit();
+    haptics.commit();
     router.back();
   };
 

@@ -10,7 +10,7 @@ import { useApp } from '../src/state/AppData';
 import { Button } from '../src/ui/Button';
 import { campLine } from '../src/ui/campCopy';
 import { Card, Segmented } from '../src/ui/controls';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
 import { color, GUTTER, space, themed } from '../src/ui/theme';
@@ -38,7 +38,7 @@ export default function CampEdit() {
     if (!ok) { setSaving(false); return; }
     if (!existing) track('camp_created', { weeksOut: Math.ceil(daysBetween(today, eventDate) / 7) });
     else track('camp_edited', { weeksOut: Math.ceil(daysBetween(today, eventDate) / 7) });
-    haptic.success();
+    haptics.success();
     router.back();
   };
 

@@ -1,6 +1,6 @@
 // Big single-choice row (radio). 64pt tall, whole row tappable.
 import { View } from 'react-native';
-import { haptic } from './haptics';
+import { haptics } from './haptics';
 import { Icon } from './Icon';
 import { Pressy } from './Pressy';
 import { T } from './Text';
@@ -16,7 +16,7 @@ interface Props {
 export function OptionRow({ label, detail, selected, onPress }: Props) {
   return (
     <Pressy
-      onPress={() => { if (!selected) haptic.select(); onPress(); }}
+      onPress={() => { if (!selected) haptics.select(); onPress(); }}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={detail ? `${label}. ${detail}` : label}

@@ -11,7 +11,7 @@ import { LockedCard } from '../../ui/Locked';
 import { Button } from '../../ui/Button';
 import { countdown, EVENT_LABEL } from '../../ui/campCopy';
 import { Card } from '../../ui/controls';
-import { haptic } from '../../ui/haptics';
+import { haptics } from '../../ui/haptics';
 import { safely } from '../../ui/safely';
 import { Icon } from '../../ui/Icon';
 import { shortDate } from '../../ui/labels';
@@ -69,7 +69,7 @@ export function CampSection() {
       if (!ok) return;
       if (!after) track('camp_ended', { early: true });
       else if (!camp.endedAt) track('camp_ended', { early: false });
-      haptic.commit();
+      haptics.commit();
     } },
   ]);
 
@@ -162,7 +162,7 @@ function PostEvent({ recoveryUntil, early, reflection, onSave }: { recoveryUntil
         </View>
         {flagged ? <T variant="footnote" color={color.warning} accessibilityLiveRegion="polite">{WEIGHT_CUT_MESSAGE}</T> : null}
         <Button label={saved ? 'Saved' : 'Save'} kind="secondary" size="md" disabled={saved || text.trim().length === 0}
-          onPress={async () => { if (await onSave(text.trim())) { haptic.commit(); setSaved(true); } }} />
+          onPress={async () => { if (await onSave(text.trim())) { haptics.commit(); setSaved(true); } }} />
       </Card>
     </>
   );

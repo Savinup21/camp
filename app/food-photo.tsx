@@ -13,7 +13,7 @@ import { MEALS, type Meal } from '../src/nutrition/types';
 import { useApp } from '../src/state/AppData';
 import { Button } from '../src/ui/Button';
 import { Card, Segmented, Stepper } from '../src/ui/controls';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
 import { MEAL_LABEL } from '../src/ui/premium/NutritionSection';
 import { Pressy } from '../src/ui/Pressy';
@@ -49,7 +49,7 @@ export default function FoodPhoto() {
     if (res.items.length === 0) { setError('No food found in that photo. Try again closer up, or search instead.'); setStage('choose'); return; }
     setRows(res.items.map((i, n) => ({ ...i, id: `ing-${n + 1}`, keep: true, original: i })));
     setStage('review');
-    haptic.select();
+    haptics.select();
   };
 
   const patch = (i: number, p: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
@@ -69,7 +69,7 @@ export default function FoodPhoto() {
     const edited = rows.some((r) => !r.keep || r.name !== r.original.name || r.grams !== r.original.grams);
     track('food_photo_estimated', { items: rows.length, logged: kept.length, edited });
     kept.forEach(() => track('food_logged', { source: 'photo', meal }));
-    haptic.commit();
+    haptics.commit();
     router.back();
   };
 

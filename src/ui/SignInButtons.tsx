@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useAuth } from '../auth/AuthProvider';
-import { haptic } from './haptics';
+import { haptics } from './haptics';
 import { T } from './Text';
 import { radius, space } from './theme';
 
@@ -45,7 +45,7 @@ export function SignInButtons({ verb = 'sign_in', onSignedIn }: Props) {
     setBusy(which);
     const r = which === 'apple' ? await auth.signIn() : await auth.signInWithGoogle();
     setBusy(null);
-    if (r.ok) { haptic.success(); onSignedIn?.(); } else if (r.error) Alert.alert('Sign-in didn’t work', r.error);
+    if (r.ok) { haptics.success(); onSignedIn?.(); } else if (r.error) Alert.alert('Sign-in didn’t work', r.error);
   };
   const googleLabel = verb === 'continue' ? 'Continue with Google' : 'Sign in with Google';
 

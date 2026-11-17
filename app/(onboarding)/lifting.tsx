@@ -13,7 +13,7 @@ import {
   togglePriorDay, togglePriorHeavy,
 } from '../../src/state/priorLifting';
 import { Segmented } from '../../src/ui/controls';
-import { haptic } from '../../src/ui/haptics';
+import { haptics } from '../../src/ui/haptics';
 import { Icon } from '../../src/ui/Icon';
 import { DAY_SHORT } from '../../src/ui/labels';
 import { OnboardingFrame } from '../../src/ui/OnboardingFrame';
@@ -55,7 +55,7 @@ export default function LiftingStep() {
             <Animated.View key={label} layout={layout} style={[styles.row, entry ? styles.rowOn : null]}>
               <View style={styles.rowHead}>
                 <Pressy
-                  onPress={() => { haptic.commit(); update({ priorLifting: togglePriorDay(prior, day) }); }}
+                  onPress={() => { haptics.commit(); update({ priorLifting: togglePriorDay(prior, day) }); }}
                   accessibilityRole="button"
                   accessibilityLabel={priorRowLabel(label, entry)}
                   style={styles.dayPress}
@@ -72,7 +72,7 @@ export default function LiftingStep() {
                 {entry ? (
                   <Animated.View entering={FadeIn.duration(motion.small).easing(motion.easeOut)} exiting={FadeOut.duration(120)}>
                     <Pressy
-                      onPress={() => { haptic.select(); update({ priorLifting: togglePriorHeavy(prior, day) }); }}
+                      onPress={() => { haptics.select(); update({ priorLifting: togglePriorHeavy(prior, day) }); }}
                       accessibilityRole="switch"
                       accessibilityState={{ checked: entry.heavy }}
                       accessibilityLabel={`Heavy on ${label}`}

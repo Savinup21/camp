@@ -4,9 +4,10 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { newId } from '../src/lib/ids';
 import { useLocalDate } from '../src/lib/useLocalDate';
 import { useApp } from '../src/state/AppData';
+import { checkInFeedback } from '../src/state/checkInFeedback';
 import { Button } from '../src/ui/Button';
 import { CheckInCard } from '../src/ui/CheckInCard';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { T } from '../src/ui/Text';
 import { useCheckIn } from '../src/ui/TodayHub';
 import { color, GUTTER, space, themed } from '../src/ui/theme';
@@ -16,7 +17,12 @@ export default function CheckInScreen() {
   const { data } = useApp();
   const { ctx, checkIn, save, report, sport } = useCheckIn(date);
   const started = data.workouts.some((w) => w.date === date && !w.extra);
-  const done = () => { report(); haptic.success(); router.back(); };
+  const done = () => {
+    report();
+    // Medium for a normal check-in; the Warning only when today turns into recovery — once, on submit.
+    if (checkIn && checkInFeedback(checkIn) === 'stop') haptics.stop(); else haptics.checkInSubmitted();
+    router.back();
+  };
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

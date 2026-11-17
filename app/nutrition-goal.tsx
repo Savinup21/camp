@@ -9,7 +9,7 @@ import { ACTIVITY_LABEL, cmToFtIn, ftInToCm, GOAL_LABEL, goalTargets, type Activ
 import { useApp } from '../src/state/AppData';
 import { Button } from '../src/ui/Button';
 import { Card, Segmented } from '../src/ui/controls';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { OptionRow } from '../src/ui/OptionRow';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
@@ -68,7 +68,7 @@ export default function NutritionGoalScreen() {
     setSaving(true);
     const ok = await safely('save your goal', async () => { await actions.saveNutritionGoal(next); return true; });
     if (!ok) { setSaving(false); return; }
-    haptic.commit();
+    haptics.commit();
     router.back();
   };
   const input = (value: string, set: (s: string) => void, label: string, unit: string) => (

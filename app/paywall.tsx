@@ -21,7 +21,7 @@ import { useApp } from '../src/state/AppData';
 import { planWeek } from '../src/state/plan';
 import { Button } from '../src/ui/Button';
 import { Card, Radio } from '../src/ui/controls';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
 import { DAY_LETTER, shortDate } from '../src/ui/labels';
 import { Pressy } from '../src/ui/Pressy';
@@ -216,7 +216,7 @@ export default function Paywall() {
     if (option.intro?.kind === 'free_trial') track('trial_started', { product: option.productId });
     track('purchase_completed', { product: option.productId });
     await pro.refresh(res.info);
-    haptic.success();
+    haptics.success();
     router.back();
   };
 
@@ -294,7 +294,7 @@ export default function Paywall() {
               {options.map((o) => (
                 <PlanCard key={o.productId} o={o} on={picked === o.productId}
                   tag={o.productId === PRODUCTS.yearly ? yearlyTag : null}
-                  onPress={() => { haptic.select(); setPicked(o.productId); }} />
+                  onPress={() => { haptics.select(); setPicked(o.productId); }} />
               ))}
             </View>
 

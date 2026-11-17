@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cubicBezier } from 'react-native-reanimated';
-import { haptic } from './haptics';
+import { haptics } from './haptics';
 import { Icon } from './Icon';
 import { Pressy } from './Pressy';
 import { T } from './Text';
@@ -18,7 +18,7 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 export function Chip({ label, selected, onPress, tint = color.accent }: { label: string; selected: boolean; onPress: () => void; tint?: string }) {
   return (
     <Pressy
-      onPress={() => { haptic.select(); onPress(); }}
+      onPress={() => { haptics.select(); onPress(); }}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
@@ -49,7 +49,7 @@ export function Segmented<V extends string | number>({
         return (
           <Pressy
             key={String(o.value)}
-            onPress={() => { if (!on) haptic.select(); onChange(o.value); }}
+            onPress={() => { if (!on) haptics.select(); onChange(o.value); }}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
             accessibilityLabel={o.a11yLabel ?? o.label}
@@ -72,7 +72,7 @@ export function Stepper({
 }: { value: number; onChange: (v: number) => void; step: number; min?: number; max?: number; format?: (v: number) => string; label: string }) {
   const set = (v: number) => {
     const next = Math.min(max, Math.max(min, Math.round(v * 100) / 100));
-    if (next !== value) { haptic.select(); onChange(next); }
+    if (next !== value) { haptics.select(); onChange(next); }
   };
   return (
     <View style={styles.stepper} accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: format(value) }}

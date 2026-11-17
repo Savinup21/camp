@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Modal, ScrollView, TextInput, View } from 'react-native';
 import { findExercises, type Profile } from '../engine';
 import { Button } from './Button';
-import { haptic } from './haptics';
+import { haptics } from './haptics';
 import { Icon } from './Icon';
 import { Pressy } from './Pressy';
 import { T } from './Text';
@@ -30,7 +30,7 @@ export function ExercisePicker({ visible, profile, exclude = [], onPick, onClose
         <ScrollView contentContainerStyle={{ gap: space.sm, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
           {list.length === 0 ? <T variant="callout" color={color.textMuted}>Nothing matches with your equipment.</T> : null}
           {list.map((e) => (
-            <Pressy key={e.id} onPress={() => { haptic.select(); setQuery(''); onPick(e.id); }} style={styles.row}
+            <Pressy key={e.id} onPress={() => { haptics.select(); setQuery(''); onPick(e.id); }} style={styles.row}
               pressedStyle={{ backgroundColor: color.surfacePressed }} accessibilityLabel={`Add ${e.name}`}>
               <T variant="headline" style={{ flex: 1 }}>{e.name}</T>
               <Icon name="plus.circle" size={20} color={color.accent} />

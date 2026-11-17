@@ -17,7 +17,7 @@ import { usePro } from '../src/purchases/ProProvider';
 import { openPaywall } from '../src/ui/Locked';
 import { Button } from '../src/ui/Button';
 import { Card, Chip, Segmented, Stepper } from '../src/ui/controls';
-import { haptic } from '../src/ui/haptics';
+import { haptics } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
 import { MEAL_LABEL } from '../src/ui/premium/NutritionSection';
 import { Pressy } from '../src/ui/Pressy';
@@ -104,7 +104,7 @@ function SearchStep({ onPick, onCustom }: { onPick: (f: Food) => void; onCustom:
           {results ? 'Nothing found. Try fewer words, or add it as a custom food.' : 'Search for a food — the ones you log show up here next time.'}
         </T>
       ) : list.map((f) => (
-        <Pressy key={f.key} onPress={() => { haptic.select(); onPick(f); }} style={styles.row} pressedStyle={{ backgroundColor: color.surfacePressed }}
+        <Pressy key={f.key} onPress={() => { haptics.select(); onPick(f); }} style={styles.row} pressedStyle={{ backgroundColor: color.surfacePressed }}
           accessibilityLabel={`${f.name}${f.brand ? `, ${f.brand}` : ''}, ${f.per100.kcal} calories per 100 grams`}>
           <View style={{ flex: 1, gap: 2 }}>
             <T variant="subhead" numberOfLines={2}>{f.name}</T>
@@ -141,7 +141,7 @@ function useLog(date: string, meal: Meal) {
     if (!ok) { setSaving(false); return; }
     if (food) void getDb().then((db) => touchFood(db, food)).catch(() => undefined);
     track('food_logged', { source: e.source, meal });
-    haptic.commit();
+    haptics.commit();
     router.back();
   };
   return { log, saving };

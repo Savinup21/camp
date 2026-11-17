@@ -11,7 +11,7 @@ import { localToday, newId } from '../lib/ids';
 import { useApp } from '../state/AppData';
 import { Button } from './Button';
 import { Card, Stepper } from './controls';
-import { haptic } from './haptics';
+import { haptics } from './haptics';
 import { Icon } from './Icon';
 import { ExercisePicker } from './ExercisePicker';
 import { Pressy } from './Pressy';
@@ -73,7 +73,7 @@ export function SessionEditor({ w, profile, onDone }: { w: Workout; profile: Pro
                     <Stepper label={profile.units} value={s.load} step={step} min={0} max={500} onChange={(load) => { void changed(() => actions.logSet({ ...s, load })); }} />
                   ) : null}
                 </View>
-                <Pressy onPress={() => { void changed(() => actions.deleteSet(s.id)); setRemoved(s); haptic.select(); }} accessibilityLabel={`Remove set ${i + 1}`} style={styles.icon}>
+                <Pressy onPress={() => { void changed(() => actions.deleteSet(s.id)); setRemoved(s); haptics.select(); }} accessibilityLabel={`Remove set ${i + 1}`} style={styles.icon}>
                   <Icon name="trash" size={16} color={color.textFaint} />
                 </Pressy>
               </View>

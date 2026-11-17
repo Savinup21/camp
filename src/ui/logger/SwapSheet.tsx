@@ -3,7 +3,7 @@
 import { Modal, ScrollView, View } from 'react-native';
 import { alternatives, getExercise, type BodyRegion, type Profile } from '../../engine';
 import { Button } from '../Button';
-import { haptic } from '../haptics';
+import { haptics } from '../haptics';
 import { Pressy } from '../Pressy';
 import { T } from '../Text';
 import { color, GUTTER, radius, space, themed } from '../theme';
@@ -36,7 +36,7 @@ export function SwapSheet({ visible, exerciseId, profile, exclude, avoidRegions 
           {options.length === 0 ? (
             <T variant="callout" color={color.textMuted}>No other option fits your equipment for this movement.</T>
           ) : options.map((o) => (
-            <Pressy key={o.id} onPress={() => { haptic.commit(); onPick(o.id); }} style={styles.option}
+            <Pressy key={o.id} onPress={() => { haptics.commit(); onPick(o.id); }} style={styles.option}
               pressedStyle={{ backgroundColor: color.surfacePressed }} accessibilityLabel={`Swap to ${o.name}`}>
               <T variant="headline">{o.name}</T>
               {o.cues.map((c) => <T key={c} variant="footnote" color={color.textMuted}>• {c}</T>)}

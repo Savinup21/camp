@@ -1,6 +1,7 @@
 import type { SFSymbol } from 'expo-symbols';
 import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
+import { haptics } from '../../src/ui/haptics';
 import { Icon } from '../../src/ui/Icon';
 import { color } from '../../src/ui/theme';
 
@@ -13,6 +14,8 @@ const tab = (title: string, icon: SFSymbol) => ({
 export default function TabsLayout() {
   return (
     <Tabs
+      // A light tick when switching tabs — not when re-tapping the current one.
+      screenListeners={({ navigation }) => ({ tabPress: () => { if (!navigation.isFocused()) haptics.tab(); } })}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: color.accent,

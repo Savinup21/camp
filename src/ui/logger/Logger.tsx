@@ -17,7 +17,7 @@ import { newId } from '../../lib/ids';
 import { useApp } from '../../state/AppData';
 import { Button } from '../Button';
 import { ProgressBar, Segmented, Stepper } from '../controls';
-import { haptic } from '../haptics';
+import { haptics } from '../haptics';
 import { Icon } from '../Icon';
 import { Pressy } from '../Pressy';
 import { T } from '../Text';
@@ -110,7 +110,7 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
     };
     const ok = await safely('save that set', async () => { await actions.logSet(set); return true; });
     if (!ok) return;
-    haptic.commit(); // after the write, so the tick means "saved"
+    haptics.setLogged(); // after the write, so the tick means "saved"
     const moreToCome = done.length + 1 < pe.sets || !isLast;
     setRestEndsAt(moreToCome && pe.restSec > 0 ? Date.now() + pe.restSec * 1000 : null);
   };
@@ -132,7 +132,7 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
     const w = await safely('finish the session', () => actions.finishWorkout(plan.id));
     if (!w) { setBusy(false); return; }
     track('session_completed', { kind: plan.kind, phase: plan.phase, durationMin: w.durationMin ?? null, setsLogged: w.setsLogged });
-    haptic.success();
+    haptics.sessionDone();
     router.replace({ pathname: '/summary/[id]', params: { id: plan.id } });
   };
 
@@ -141,7 +141,7 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
     setAddOpen(false);
     const next = { ...plan, exercises: [...plan.exercises, customExercise(id)] };
     const ok = await safely('add the exercise', async () => { await actions.saveWorkoutPlan(plan.id, next); return true; });
-    if (ok) { haptic.select(); go(next.exercises.length - 1); }
+    if (ok) { haptics.select(); go(next.exercises.length - 1); }
   };
 
   const swap = async (id: string) => {
@@ -187,7 +187,7 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
                   Set {i + 1} · {s.reps}{spec.unit === 'sec' ? 's' : ''}{s.load !== undefined ? ` × ${s.load} ${profile.units}` : ''}{s.rir !== undefined ? ` · RIR ${s.rir === 4 ? '4+' : s.rir}` : ''}
                 </T>
                 {i === done.length - 1 ? (
-                  <Pressy onPress={() => { haptic.select(); void safely('undo that set', async () => { await actions.deleteSet(s.id); track('set_undone'); return true; }); }} accessibilityLabel="Undo last set" style={styles.undo}>
+                  <Pressy onPress={() => { haptics.undo(); void safely('undo that set', async () => { await actions.deleteSet(s.id); track('set_undone'); return true; }); }} accessibilityLabel="Undo last set" style={styles.undo}>
                     <T variant="footnote" color={color.textMuted}>Undo</T>
                   </Pressy>
                 ) : null}
