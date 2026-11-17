@@ -1,13 +1,13 @@
-import type { SFSymbol } from 'expo-symbols';
 import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 import { haptics } from '../../src/ui/haptics';
-import { Icon } from '../../src/ui/Icon';
+import { TAB_ICONS } from '../../src/ui/icons';
+import { TabIcon } from '../../src/ui/TabIcon';
 import { color } from '../../src/ui/theme';
 
-const tab = (title: string, icon: SFSymbol) => ({
+const tab = (title: string, icon: keyof typeof TAB_ICONS) => ({
   title,
-  tabBarIcon: ({ color: c }: { color: ColorValue }) => <Icon name={icon} size={22} color={c} />,
+  tabBarIcon: ({ color: c, focused }: { color: ColorValue; focused: boolean }) => <TabIcon tab={icon} focused={focused} color={c} />,
 });
 
 /** Tabs are peers: no transition animation (default). */
@@ -24,11 +24,11 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: color.bg },
       }}
     >
-      <Tabs.Screen name="today" options={tab('Today', 'flame.fill')} />
-      <Tabs.Screen name="week" options={tab('Week', 'calendar')} />
-      <Tabs.Screen name="camp" options={tab('Camp', 'flag.checkered')} />
-      <Tabs.Screen name="fuel" options={tab('Fuel', 'fork.knife')} />
-      <Tabs.Screen name="log" options={tab('Log', 'list.bullet.rectangle')} />
+      <Tabs.Screen name="today" options={tab('Today', 'today')} />
+      <Tabs.Screen name="week" options={tab('Week', 'week')} />
+      <Tabs.Screen name="camp" options={tab('Camp', 'camp')} />
+      <Tabs.Screen name="fuel" options={tab('Fuel', 'fuel')} />
+      <Tabs.Screen name="log" options={tab('Log', 'log')} />
     </Tabs>
   );
 }

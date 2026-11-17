@@ -6,7 +6,6 @@
 //    itself the first time it's read after a palette change. Inline `color.x` in render is live already.
 //  - app/_layout.tsx re-keys the screen tree on change, so everything renders again with the new colours.
 import { StyleSheet } from 'react-native';
-import { Easing } from 'react-native-reanimated';
 import { Storage } from 'expo-sqlite/kv-store';
 import type { Intensity, Phase, SessionKind } from '../engine/types';
 import { DEFAULT_PALETTE, isPaletteId, PALETTES, readableOn, type Palette, type PaletteId } from './palettes';
@@ -84,12 +83,8 @@ export const type = {
   number: { fontSize: 44, lineHeight: 50, fontWeight: '700', letterSpacing: -0.5 },
 } as const;
 
-export const motion = {
-  easeOut: Easing.bezier(0.23, 1, 0.32, 1),
-  easeInOut: Easing.bezier(0.77, 0, 0.175, 1),
-  press: 120,
-  small: 180,
-} as const;
+/** Shared motion lives in motion.ts; re-exported here so existing imports keep working. */
+export { motion } from './motion';
 
 // ---------- palette switching ----------
 const KEY = 'camp_palette';
