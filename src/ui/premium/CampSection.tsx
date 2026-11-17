@@ -11,6 +11,8 @@ import { LockedCard } from '../../ui/Locked';
 import { Button } from '../../ui/Button';
 import { countdown, EVENT_LABEL } from '../../ui/campCopy';
 import { Card } from '../../ui/controls';
+import { EmptyState } from '../../ui/EmptyState';
+import { noFightLine } from '../../ui/emptyCopy';
 import { haptics } from '../../ui/haptics';
 import { safely } from '../../ui/safely';
 import { Icon } from '../../ui/Icon';
@@ -43,13 +45,10 @@ export function CampSection() {
   if (!camp) {
     return (
       <>
-        <Card style={{ gap: space.md, alignItems: 'flex-start' }}>
-          <Icon name="flag.checkered" size={28} color={color.accent} />
-          <T variant="title3">Got a fight coming up?</T>
-          <T variant="callout" color={color.textMuted}>
-            Set the date and your lifting builds toward it: strength first, then power, then a taper so you show up fresh.
-          </T>
-          <Button label="Start a camp" icon="plus" onPress={() => router.push('/camp-edit')} style={{ alignSelf: 'stretch' }} />
+        <Card>
+          <EmptyState illustration="noFight" line={noFightLine(profile.sport)}
+            action={{ label: 'Add date', onPress: () => router.push('/camp-edit'), kind: 'primary' }} />
+          <T variant="footnote" color={color.textMuted} center>Strength first, then power, then a taper so you show up fresh.</T>
         </Card>
       </>
     );

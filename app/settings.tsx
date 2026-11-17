@@ -29,6 +29,8 @@ import { openPaywall } from '../src/ui/Locked';
 import { Pressy } from '../src/ui/Pressy';
 import { safely } from '../src/ui/safely';
 import { PaletteSummary } from '../src/ui/PalettePicker';
+import { EmptyState } from '../src/ui/EmptyState';
+import { EMPTY } from '../src/ui/emptyCopy';
 import { Screen } from '../src/ui/Screen';
 import { SignInButtons } from '../src/ui/SignInButtons';
 import { T } from '../src/ui/Text';
@@ -182,8 +184,15 @@ export default function Settings() {
               <T variant="callout">Signed in with {auth.provider === 'google' ? 'Google' : 'Apple'}</T>
               {auth.email ? <T variant="footnote" color={color.textMuted} selectable>{auth.email}</T> : null}
             </View>
-            {syncLine ? (
-              <T variant="footnote" color={syncLine.tone === 'warn' ? color.warning : color.textMuted} accessibilityLiveRegion="polite">{syncLine.text}</T>
+            {syncLine?.tone === 'warn' ? (
+              // Backup failed: reassure first (nothing is lost), then one way to retry. The detail stays underneath.
+              <View accessibilityLiveRegion="polite" style={{ gap: space.xs }}>
+                <EmptyState illustration="syncError" line={EMPTY.syncError.line} compact
+                  action={{ label: EMPTY.syncError.action, onPress: () => { void backUpNow(); } }} />
+                <T variant="caption" color={color.textFaint} center>{syncLine.text}</T>
+              </View>
+            ) : syncLine ? (
+              <T variant="footnote" color={color.textMuted} accessibilityLiveRegion="polite">{syncLine.text}</T>
             ) : null}
             <View style={styles.row}>
               <Button label="Back up now" kind="secondary" size="md" icon="arrow.clockwise" onPress={backUpNow} loading={backingUp} style={{ flex: 1 }} />

@@ -24,6 +24,7 @@ import { Icon } from '../../src/ui/Icon';
 import { DAY_SHORT, longDate } from '../../src/ui/labels';
 import { Screen } from '../../src/ui/Screen';
 import { SessionCard } from '../../src/ui/SessionCard';
+import { EmptyState } from '../../src/ui/EmptyState';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { DURATION, EASE } from '../../src/ui/motion';
 import { T } from '../../src/ui/Text';
@@ -178,11 +179,18 @@ function RestDay({ reason, beforeStart }: { reason: string; beforeStart: boolean
   const upcoming = nextSession(data, today, today);
   return (
     <Card style={{ gap: space.md }}>
-      <View style={styles.restHead}>
-        <Icon name={beforeStart ? 'calendar' : 'moon.zzz.fill'} size={22} color={color.textMuted} />
-        <T variant="title2">{beforeStart ? 'Almost time' : 'Rest day'}</T>
-      </View>
-      <T variant="callout">{reason}</T>
+      {beforeStart ? (
+        <>
+          <View style={styles.restHead}>
+            <Icon name="calendar" size={22} color={color.textMuted} />
+            <T variant="title2">Almost time</T>
+          </View>
+          <T variant="callout">{reason}</T>
+        </>
+      ) : (
+        // The line is the real rest-day reason from the engine (sport word included).
+        <EmptyState illustration="restDay" title="Rest day" line={reason} />
+      )}
       {upcoming ? (
         <T variant="footnote" color={color.textMuted}>Next lift: {kindLabel[upcoming.kind]} on {DAY_SHORT[weekdayOf(upcoming.date)]}.</T>
       ) : null}

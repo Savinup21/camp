@@ -4,6 +4,8 @@
 // 2 series (identity never by color alone: the e1RM line is also dashed). Palette validated on the dark
 // surface (orange #F5512C / blue #3F8EE6: lightness band, CVD ΔE 26, contrast ≥ 3:1).
 // Tap a point = the mobile hover: the readout shows its values. The session list below is the table view.
+import { EmptyState } from './EmptyState';
+import { EMPTY } from './emptyCopy';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
@@ -33,7 +35,7 @@ export function LiftChart({ points, units, showE1rm }: { points: LiftPoint[]; un
   const [w, setW] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   if (points.length < 2) {
-    return <T variant="callout" color={color.textMuted}>Log this lift in two sessions and your trend shows up here.</T>;
+    return <EmptyState illustration="chart" line={EMPTY.chart.line} compact />;
   }
   const e1 = showE1rm && points.every((p) => p.e1rm !== undefined);
   const { lo, hi, ticks } = yScale(points.flatMap((p) => (e1 ? [p.load, p.e1rm!] : [p.load])));

@@ -1,6 +1,8 @@
 // Log (D14): History (month strip + filters, lifting and training together) | Lifts (search → chart) | Bests.
 // Log off-plan workouts and training from here. Tabs-level switch doesn't animate (used constantly).
 import { router } from 'expo-router';
+import { EmptyState } from '../../src/ui/EmptyState';
+import { EMPTY } from '../../src/ui/emptyCopy';
 import { useMemo, useState } from 'react';
 import { ActionSheetIOS, TextInput, View } from 'react-native';
 import { addDays, getExercise, PHASE_LABEL, weekdayOf } from '../../src/engine';
@@ -124,10 +126,14 @@ function History() {
       ) : null}
 
       {shown.length === 0 ? (
-        <Card style={{ gap: space.sm, alignItems: 'center', paddingVertical: space.xl }}>
-          <Icon name="list.bullet.rectangle" size={28} color={color.textFaint} />
-          <T variant="headline" center>Nothing logged{day ? ' that day' : ' this month'}</T>
-          <T variant="footnote" color={color.textMuted} center>Finished sessions, your own workouts and training you log show up here.</T>
+        <Card>
+          {data.workouts.length === 0 && data.cardio.length === 0 ? (
+            <EmptyState illustration="noSessions" line={EMPTY.noSessions.line}
+              action={{ label: EMPTY.noSessions.action, onPress: () => router.navigate('/today'), kind: 'primary' }} />
+          ) : (
+            <EmptyState illustration="noSessions" title={`Nothing logged${day ? ' that day' : ' this month'}`}
+              line="Finished sessions, your own workouts and training you log show up here." />
+          )}
         </Card>
       ) : shown.map((g) => (
         <View key={g.date} style={{ gap: space.sm }}>

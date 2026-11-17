@@ -85,7 +85,7 @@ export default function Week() {
         <ShadowSection week={week} prevSessions={prevWeek?.sessions ?? []} sport={data.profile.sport} weekStart={weekStart} reduced={reduced} />
       ) : null}
       {locked ? (
-        <BlurLock title="Your plan keeps going" body="Week 1 was free. Pro plans every week after it around your training." source="week">
+        <BlurLock title="Your free week’s done" body="Pro keeps the plan moving — every week built around your training." source="week" illustration="freeWeekDone">
           <WeekView weekStart={weekStart} sessions={week.sessions} sport={week.sport} profile={data.profile} today={today} />
         </BlurLock>
       ) : (
