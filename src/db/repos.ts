@@ -464,6 +464,14 @@ export async function takePaywallHook(db: Db): Promise<boolean> {
   return true;
 }
 
+/** True the first time it's called for `key` on this install, false after. For once-only events and prompts. */
+export async function markOnce(db: Db, key: string): Promise<boolean> {
+  const k = `once:${key}`;
+  if ((await kvGet(db, k)) !== null) return false;
+  await kvSet(db, k, nowIso());
+  return true;
+}
+
 // ---------- nutrition ----------
 interface FoodEntryRow {
   id: string; date: string; meal: string; name: string; source: string; source_id: string | null; grams: number; kcal: number;

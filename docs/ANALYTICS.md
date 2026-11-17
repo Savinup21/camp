@@ -38,6 +38,7 @@ The list lives in `src/analytics/queue.ts` (`EVENT_NAMES`). The server CHECK con
 | `account_deleted` | `signedIn` |
 | `nutrition_viewed` | `hasRange` |
 | `food_logged` | `source` (usda / photo / custom), `meal` |
+| `free_week_ended` | — (once per install: Today first shows the Pro lock after week 1) |
 | `food_photo_estimated` | `items, logged, edited` |
 | `workout_custom_started` | `extra, backfill, from` |
 | `session_edited` | `kind` |

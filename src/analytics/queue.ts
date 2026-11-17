@@ -20,6 +20,8 @@ export const EVENT_NAMES = [
   'palette_chosen',
   // Shadow timeline
   'onboarding_prior_lifting', 'reveal_shown', 'reveal_interacted', 'week_shadow_viewed',
+  // Launch metrics
+  'free_week_ended',
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 

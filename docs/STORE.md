@@ -15,7 +15,9 @@
 > Camp plans your lifting around your sparring. Heavy days land away from hard sessions, and a 10-second check-in adjusts today. No weight-cut advice.
 
 **Keywords (≤ 100):**
-`boxing,mma,bjj,muay thai,wrestling,kickboxing,sparring,strength,workout,planner,gym,macros,fighter`
+`boxing,mma,bjj,muay thai,wrestling,kickboxing,strength,workout,planner,gym,fighter,fight camp,macros` (100)
+
+No word repeats the name or subtitle (Apple already indexes those, so "sparring" and "lifting" are covered), no competitor names, no spaces after commas.
 
 **Description:**
 ```
@@ -45,7 +47,7 @@ Pro (monthly or yearly subscription): your plan every week, fight-camp mode, the
 General fitness guidance, not medical advice. Stop and see a professional if you're injured.
 ```
 
-**Support URL:** `https://savinup21.github.io/camp-legal/`
+**Support URL:** `https://savinup21.github.io/camp-legal/support.html`
 **Privacy Policy URL:** `https://savinup21.github.io/camp-legal/privacy.html`
 **EULA / Terms:** add the hosted `docs/legal/terms.html` link to the description's last line, or use Apple's standard EULA plus a link.
 
@@ -66,14 +68,16 @@ Two sizes, captured from the simulator or a device on a Pro-unlocked dev build. 
 - **6.9" / 6.7":** 1320 × 2868 or 1290 × 2796.
 - **6.1":** 1179 × 2556.
 
-| # | Screen | Caption |
+| # | Screen | Caption (real app copy) |
 |---|---|---|
-| 1 | Week (boxer, hard sparring Tue/Thu/Sat) | Heavy days land away from hard sparring |
-| 2 | Today: check-in done, sparring ✓, today's lift | One tap a day: check in, tick off training, lift |
-| 3 | Camp: countdown, phase timeline | Strength → power → taper to your date |
-| 4 | Logger mid-set, rest timer | Built for one hand between rounds |
-| 5 | Fuel: ring, macros, hard-day range | More fuel on hard sparring days |
-| 6 | Log → Bests / lift chart | See every lift move |
+| 1 | Week: boxer, hard sparring Tue/Thu/Sat, lifting placed between | Plans your lifting around your sparring. |
+| 2 | Today: session card with its reason line | "Sparring tomorrow — keeping legs light today." |
+| 3 | Today: daily check-in | A 10-second check-in adjusts today. |
+| 4 | Logger mid-set, rest timer running | Every set saves the moment you log it. |
+| 5 | Camp: countdown and phase timeline | Strength, then power, then a taper to your date. |
+| 6 | Safety: age band in onboarding + the weight-cut line | No weight-cut advice. Safety limits by age. |
+
+Shot 2 is the engine's `light_before_hard` reason (sport word from `HARD_WORD`): capture it live, don't type it. Shot 6 quotes the app: "Weight cutting is outside what this app does — talk to your coach or a medical professional."
 
 Rules for the shots: real UI only, short captions in the coach voice, no medical or weight-loss claims, no "AI".
 
@@ -88,18 +92,20 @@ Rules for the shots: real UI only, short captions in the coach voice, no medical
 - [ ] In-app purchases attached to the version, with review screenshots of the paywall.
 - [ ] Production build made with `eas build --profile production`; the release guard must pass.
 
-## Screenshots (captions)
-1. **"Plans your lifting around your sparring."** — Week view: heavy day placed away from the hard sessions.
-2. **A real reason line** — Today with the session card showing e.g. "Hard sparring tomorrow — heavy legs swapped out so you're fresh for it."
-3. "A 10-second check-in adjusts today."
-4. "Fight camp: strength → power → taper to your date."
-5. "Fuel sized to your training."
-
 ## Custom product pages (per sport)
-| Page | Subtitle | First caption |
-|---|---|---|
-| Boxing / Muay Thai / Kickboxing / MMA | Lifting around your sparring | Plans your lifting around your sparring. |
-| BJJ | Lifting around your rolling | Plans your lifting around your rolling. |
-| Wrestling | Lifting around your wrestling | Plans your lifting around your wrestling. |
+Same app and build; each page swaps the captions and gets its own link for that sport's videos and gym flyers.
 
+| Page | First caption | Shot 2 reason line (as the app prints it) | Promotional text |
+|---|---|---|---|
+| MMA | Plans your lifting around your sparring. | Sparring tomorrow — keeping legs light today. | Lifting that fits around sparring, wrestling and pads. A 10-second check-in adjusts today. No weight-cut advice. |
+| BJJ | Plans your lifting around your rolling. | Hard rolling tomorrow — keeping legs light today. | Lifting that fits around hard rolls. Grip and pulling stay fresh for class. No weight-cut advice. |
+| Muay Thai | Plans your lifting around your sparring. | Sparring tomorrow — keeping legs light today. | Heavy legs land away from hard sparring. Builds toward your fight date. No weight-cut advice. |
+| Wrestling | Plans your lifting around your wrestling. | Live wrestling tomorrow — keeping legs light today. | Lifting that fits around live goes and practice. Builds toward your match. No weight-cut advice. |
+| Kickboxing | Plans your lifting around your sparring. | Sparring tomorrow — keeping legs light today. | Heavy days land away from hard sparring. A 10-second check-in adjusts today. No weight-cut advice. |
+
+Search keywords per page (Search Ads): the sport's own words, e.g. BJJ `bjj,jiu jitsu,grappling,rolling,strength,gym`; wrestling `wrestling,wrestler,strength,gym,match`.
 Trust points on every page: no weight-cut advice; safety limits by age; sharp pain → mobility only.
+
+## Privacy answers vs the app
+Launch prep collects nothing new: no waitlist, no marketing email, and the feedback board is a plain link with no SDK. `docs/PRIVACY_LABEL.md` and the privacy manifest in `app.config.ts` stand as they are. Re-check both if the email opt-in drafted in `docs/EMAILS.md` is ever built.
+

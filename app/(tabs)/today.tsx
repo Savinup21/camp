@@ -4,7 +4,7 @@ import { useLocalDate } from '../../src/lib/useLocalDate';
 import { track } from '../../src/analytics/track';
 import { usePro } from '../../src/purchases/ProProvider';
 import { getDb } from '../../src/db/client';
-import { takePaywallHook } from '../../src/db/repos';
+import { markOnce, takePaywallHook } from '../../src/db/repos';
 import { LockedCard, openPaywall } from '../../src/ui/Locked';
 import { Pressy } from '../../src/ui/Pressy';
 import { ActionSheetIOS, View } from 'react-native';
@@ -43,8 +43,13 @@ export default function Today() {
     // Persisted hook: survives the app being killed between onboarding and Today; shown once ever.
     void getDb().then(takePaywallHook).then((show) => { if (show && !pro) requestAnimationFrame(() => openPaywall('onboarding')); });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const freeWeekOver = !!data.profile && !pro && !isFreeWeek(data.profile, startOfWeek(today));
+  useEffect(() => {
+    // Launch metric: the first time Today shows the lock after week 1 (once per install).
+    if (freeWeekOver) void getDb().then((db) => markOnce(db, 'free_week_ended')).then((first) => { if (first) track('free_week_ended', {}); });
+  }, [freeWeekOver]);
   if (!plan || !data.profile) return null;
-  const locked = !pro && !isFreeWeek(data.profile, startOfWeek(today));
+  const locked = freeWeekOver;
 
   const { session, original, checkIn } = plan;
   const workout = session ? data.workouts.find((w) => w.id === session.id) : undefined;

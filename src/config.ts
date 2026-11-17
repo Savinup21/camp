@@ -34,6 +34,8 @@ export const LINKS = {
   terms: 'https://savinup21.github.io/camp-legal/terms.html',
   support: 'mailto:savinu083@gmail.com',
   manageSubscriptions: 'https://apps.apple.com/account/subscriptions',
+  /** Public feedback board (Canny / UserJot free tier). Link only: no SDK, no user id passed. Empty = row hidden. */
+  feedbackBoard: '',
 } as const;
 
 export { DISCLAIMER, WEIGHT_CUT_MESSAGE } from './engine/safety';

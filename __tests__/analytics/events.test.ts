@@ -19,6 +19,7 @@ describe('analytics event list', () => {
       'onboarding_pains', 'onboarding_source', 'reminder_permission', 'onboarding_committed', 'review_prompted',
       'offer_code_redeemed', 'weekly_recap_viewed', 'weekly_recap_dismissed', 'palette_chosen',
       'onboarding_prior_lifting', 'reveal_shown', 'reveal_interacted', 'week_shadow_viewed',
+      'free_week_ended',
     ].sort());
   });
   it.each(EVENT_NAMES)('server accepts %s', (name) => expect(check).toContain(`'${name}'`));

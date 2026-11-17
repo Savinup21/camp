@@ -247,6 +247,10 @@ export default function Settings() {
 
       <Group title="About" footer={DISCLAIMER}>
         <Row icon="bubble.left.fill" tint={color.success} label="Send feedback" onPress={() => { void sendFeedback(pro.pro); }} />
+        {LINKS.feedbackBoard ? (
+          <Row icon="lightbulb.fill" tint={color.success} label="Request a feature / report a bug" kind="link"
+            onPress={() => { void WebBrowser.openBrowserAsync(LINKS.feedbackBoard); }} />
+        ) : null}
         <Row icon="envelope.fill" tint={color.success} label="Email support" kind="link" onPress={() => { void Linking.openURL(LINKS.support); }} />
         <Row icon="hand.raised.fill" tint={color.textMuted} label="Privacy policy" kind="link" onPress={() => { void WebBrowser.openBrowserAsync(LINKS.privacy); }} />
         <Row icon="doc.text.fill" tint={color.textMuted} label="Terms" kind="link" onPress={() => { void WebBrowser.openBrowserAsync(LINKS.terms); }} />

@@ -15,4 +15,13 @@ describe('proDetails', () => {
     expect(proDetails(null, true).plan).toBe('unlocked');
     expect(describePlan(proDetails(null, false), fmt)).toMatch(/^Free/);
   });
+  it('every plan line: monthly, trial ending, no date, unknown product', () => {
+    expect(describePlan(proDetails(sub({ productIdentifier: 'camp_monthly' }), false), fmt)).toBe('Monthly — renews 2027-11-09.');
+    expect(describePlan(proDetails(sub({ periodType: 'TRIAL', willRenew: false }), false), fmt)).toBe('Yearly — free trial, ends 2027-11-09.');
+    expect(describePlan(proDetails(sub({ periodType: 'TRIAL', expirationDate: null }), false), fmt)).toBe('Yearly — free trial.');
+    expect(describePlan(proDetails(sub({ expirationDate: null }), false), fmt)).toBe('Yearly.');
+    expect(describePlan(proDetails(null, true), fmt)).toBe('Pro unlocked for testing.');
+    // An unknown product id still counts as Pro (RevenueCat granted the entitlement); it's described as monthly.
+    expect(proDetails(sub({ productIdentifier: 'something_else' }), false)).toMatchObject({ pro: true, plan: 'monthly' });
+  });
 });

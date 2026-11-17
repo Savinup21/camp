@@ -85,3 +85,13 @@ describe('start date (final screen)', () => {
     expect(draftToResult({ ...full, startDate: '2026-11-02' }, '2026-11-09').profile.planStartDate).toBe('2026-11-09');
   });
 });
+
+describe('once-per-install markers', () => {
+  it('first call wins; later calls (and other keys) are independent', async () => {
+    const db = await memoryDb();
+    await migrate(db);
+    expect(await repo.markOnce(db, 'free_week_ended')).toBe(true);
+    expect(await repo.markOnce(db, 'free_week_ended')).toBe(false);
+    expect(await repo.markOnce(db, 'something_else')).toBe(true);
+  });
+});
