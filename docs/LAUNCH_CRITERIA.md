@@ -8,6 +8,8 @@ Measured 2026-11-17: safety, readiness, camp and Pro gating (`purchases/entitlem
       `npx jest --coverage --collectCoverageFrom=src/engine/safety.ts --collectCoverageFrom=src/engine/readiness.ts --collectCoverageFrom=src/engine/camp.ts --collectCoverageFrom=src/purchases/entitlement.ts`
 - [ ] Production build guard passes (`eas build --profile production` runs `scripts/check-release-env.js`): Pro not unlocked, no staging keys.
 
+- [ ] Every Supabase migration is pushed (`supabase migration list` shows local = remote) **before** any build that uses it reaches testers. Backup stops at the first row the server rejects, so a build ahead of the server breaks backup (e.g. `profile.layout`, push/pull swaps, the 20,000 kcal food limit).
+
 ## Testers
 - [ ] At least **10 TestFlight users at the home gym** have used Camp for **7+ days**.
 - [ ] At least **5** of them completed **2+ sessions**.

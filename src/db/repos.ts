@@ -515,7 +515,8 @@ export async function saveFoodEntry(db: Db, e: FoodEntry, at = nowIso()): Promis
      ON CONFLICT(id) DO UPDATE SET date = excluded.date, meal = excluded.meal, name = excluded.name, grams = excluded.grams,
        kcal = excluded.kcal, protein_g = excluded.protein_g, carbs_g = excluded.carbs_g, fat_g = excluded.fat_g,
        note = excluded.note, updated_at = excluded.updated_at, deleted_at = NULL`,
-    [e.id, e.date, e.meal, e.name, e.source, e.sourceId ?? null, e.grams, e.kcal, e.proteinG, e.carbsG, e.fatG, e.note ?? null, e.loggedAt, at, at],
+    // Names from USDA / barcode data can be long; the server takes 200 characters.
+    [e.id, e.date, e.meal, e.name.slice(0, 200), e.source, e.sourceId ?? null, e.grams, e.kcal, e.proteinG, e.carbsG, e.fatG, e.note ?? null, e.loggedAt, at, at],
   );
 }
 

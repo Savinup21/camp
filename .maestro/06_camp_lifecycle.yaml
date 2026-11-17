@@ -4,7 +4,7 @@ appId: ${APP_ID}
 ---
 - runFlow: _onboard.yaml
 - tapOn: "Camp"
-- tapOn: "Start a camp"
+- tapOn: "Add date"                  # Camp empty state (polish Part 4)
 - tapOn: "Start camp"
 - assertVisible: "Countdown"
 - tapOn: "Edit camp"
