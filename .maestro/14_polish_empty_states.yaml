@@ -1,0 +1,23 @@
+# Design polish (Part 4/5): empty states render with their line and action on a brand-new account, and the tab
+# bar keeps working after the tab icons became outline→filled pairs (Maestro can't see the fill itself — check that
+# by eye per docs/DEVICE_TEST.md).
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+# Log, nothing ever logged → the first-session empty state with its action back to Today.
+- tapOn: "Log"
+- assertVisible: "Your first session shows up here."
+- tapOn: "Go to Today"
+- assertVisible: "Today"
+# Camp with no event booked (dev / TestFlight builds have Pro unlocked; a locked build shows the Pro card instead).
+- tapOn: "Camp"
+- runFlow:
+    when:
+      visible: "No fight booked. Add a date and Camp builds toward it."
+    commands:
+      - assertVisible: "Add date"
+# Every tab still switches.
+- tapOn: "Week"
+- tapOn: "Fuel"
+- tapOn: "Today"
+- assertVisible: "Today"

@@ -80,3 +80,18 @@ Mark each step ✅ / ❌, and add a screenshot for anything that's ❌.
 - [ ] Check-in "Hard training later today?" = yes on an upper day: pressing goes light, pulling stays.
 - [ ] A week where every day is blocked shows "No clean slot for heavy … this week — kept it light."
 - [ ] Reveal and Week timeline: lifting blocks show LEG / PRS / PUL / MIX / FUL labels at normal text size.
+
+## Design polish (motion, haptics, icons, empty states)
+Record the screen (QuickTime / Control Center → Screen Recording) for each flow and note any stutter:
+- [ ] Onboarding → first week. Check-in → session: submitting slides today's card up; its reason line lands last.
+- [ ] Log 3 sets with one undo: the button flashes "Logged" with a check (the next tap is never blocked), each row slides in, the rest ring drains smoothly; undo slides the row out and clears its rest. +30s springs the ring back.
+- [ ] Lock the phone mid-rest for 20 s and come back: the ring and the digits agree with the real time.
+- [ ] Finish a session with a new best: the stats count up, the "New best" card pulses once, one heavy tap. Reopen the same summary from Log: no count-up, no pulse, no tap.
+- [ ] Week tab: add a one-week hard session: the heavy blocks slide to their new days, then the "what changed" line fades in.
+- [ ] Tabs: the selected tab's icon is filled and pops slightly; the others are outlines. One light tap when switching, none when re-tapping the current tab.
+- [ ] Haptics feel right: light (set, tab, small saves), medium (check-in), soft (undo), heavy (new best), success (rest done, session done), warning only for a red / sharp-pain check-in.
+- [ ] Empty states: rest day, Log on a new account ("Your first session shows up here." → Go to Today), a lift with one session, Camp with no date, Week after the free week, a failed backup (airplane mode → Back up now) — each shows its drawing and line.
+- [ ] Reduce Motion on (Settings › Accessibility › Motion): nothing slides or springs; everything still appears (fades / cuts) and nothing is missing.
+- [ ] VoiceOver on: the rest timer reads "Resting, N seconds left"; tab icons aren't read twice; illustrations are skipped; empty-state buttons read their label.
+- [ ] Largest text size: empty-state lines wrap, drawings shrink, nothing clips.
+- [ ] Cold start < 1.5 s (iPhone 12 or similar), cold → Today visible.
