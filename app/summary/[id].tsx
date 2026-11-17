@@ -12,6 +12,8 @@ import { nextSession } from '../../src/state/plan';
 import { summarize } from '../../src/state/sessionLogic';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/controls';
+import { ProNudge } from '../../src/ui/Locked';
+import { usePro } from '../../src/purchases/ProProvider';
 import { Icon } from '../../src/ui/Icon';
 import { DAY_SHORT, longDate } from '../../src/ui/labels';
 import { Screen } from '../../src/ui/Screen';
@@ -28,6 +30,7 @@ export default function Summary() {
   const justFinished = fresh === '1';
   const [editing, setEditing] = useState(edit === '1');
   const { data } = useApp();
+  const { pro } = usePro();
   const reduced = useReducedMotion();
   const w = data.workouts.find((x) => x.id === id);
   const completed = data.workouts.filter((x) => x.status === 'finished').length;
@@ -63,6 +66,9 @@ export default function Summary() {
   const byExercise = w.plan.exercises
     .map((pe) => ({ pe, sets: sets.filter((s) => s.exerciseId === pe.exerciseId) }))
     .filter((g) => g.sets.length > 0);
+  // The first loaded lift (the main one comes first in the plan): what Pro would chart.
+  const chartable = byExercise.map(({ pe, sets: s }) => ({ pe, top: s.reduce((b, x) => ((x.load ?? 0) > (b.load ?? 0) ? x : b), s[0]) }))
+    .find((x) => x.top.load !== undefined && x.top.load > 0);
 
   return (
     <Screen
@@ -121,6 +127,10 @@ export default function Summary() {
           </Card>
         );
       })}
+      {!pro && chartable ? (
+        <ProNudge source="summary" title={`Watch your ${getExercise(chartable.pe.exerciseId).name.toLowerCase()} climb`}
+          body={`Today’s top set: ${chartable.top.load} ${units} × ${chartable.top.reps}. Pro charts your top set every session, for every lift.`} />
+      ) : null}
       {next ? (
         <Card style={{ gap: 4 }}>
           <T variant="eyebrow" color={color.textMuted}>Next · {DAY_SHORT[weekdayOf(next.date)]}</T>

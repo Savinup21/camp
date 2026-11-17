@@ -96,3 +96,10 @@ Record the screen (QuickTime / Control Center → Screen Recording) for each flo
 - [ ] VoiceOver on: the rest timer reads "Resting, N seconds left"; tab icons aren't read twice; illustrations are skipped; empty-state buttons read their label.
 - [ ] Largest text size: empty-state lines wrap, drawings shrink, nothing clips.
 - [ ] Cold start < 1.5 s (iPhone 12 or similar), cold → Today visible.
+
+## Fuel redesign and Pro mentions
+- [ ] Fuel: day switcher shows a coloured load chip (Hard day red, Training day amber, Light day blue, Rest grey). Ring, Eaten / Budget / Burned tiles, coloured macro bars. All four meals always show; each "+" opens Add food on that meal. Barcode and camera buttons next to Add food. Recent foods scroll sideways.
+- [ ] Fuel (free, body weight set): gold "Your budget for a hard sparring day" card with the real number blurred → taps open the paywall. Camera button has a PRO badge.
+- [ ] Today (free week, Thursday–Sunday): one gold "Next week, planned around your training" card near the bottom. Not shown Monday–Wednesday, not shown to Pro.
+- [ ] Week (free week, this week): gold "Next week is already planned" card above "Change my usual week".
+- [ ] Summary after a lifting session (free): gold "Watch your … climb" card with today's top set. Paywall opens with source "summary".

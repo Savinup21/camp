@@ -5,7 +5,8 @@ import { track } from '../../src/analytics/track';
 import { usePro } from '../../src/purchases/ProProvider';
 import { getDb } from '../../src/db/client';
 import { markOnce, takePaywallHook } from '../../src/db/repos';
-import { LockedCard, openPaywall } from '../../src/ui/Locked';
+import { LockedCard, openPaywall, ProNudge } from '../../src/ui/Locked';
+import { sessionWord } from '../../src/ui/sportCopy';
 import { Pressy } from '../../src/ui/Pressy';
 import { ActionSheetIOS, View } from 'react-native';
 import { startOfWeek, weekdayOf, type PlannedSession } from '../../src/engine';
@@ -115,6 +116,11 @@ export default function Today() {
       ) : (
         <RestDay reason={plan.restReason} beforeStart={!started} />
       )}
+      {/* Free week, from Thursday: next week is where Pro starts. A plain fact, no countdown (spec §4). */}
+      {!pro && !freeWeekOver && weekdayOf(today) >= 3 ? (
+        <ProNudge source="today" title="Next week, planned around your training"
+          body={`Week 1 is free. Pro builds every week after it around your ${sessionWord(data.profile.sport)}, your check-ins and your fight.`} />
+      ) : null}
       <HowCampWorks />
     </Screen>
   );

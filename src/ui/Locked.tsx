@@ -6,11 +6,13 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { DURATION } from './motion';
 import { Illustration, type IllustrationName } from './illustrations';
-import { ProBadge, ProButton, ProSurface } from './pro';
+import { Icon } from './Icon';
+import { PRO, ProBadge, ProButton, ProSurface } from './pro';
+import { Pressy } from './Pressy';
 import { T } from './Text';
 import { color, radius, space } from './theme';
 
-export type PaywallSource = 'onboarding' | 'week' | 'today' | 'camp' | 'history' | 'settings' | 'nutrition' | 'food_photo';
+export type PaywallSource = 'onboarding' | 'week' | 'today' | 'camp' | 'history' | 'settings' | 'nutrition' | 'food_photo' | 'summary';
 
 export const openPaywall = (source: PaywallSource) => router.push({ pathname: '/paywall', params: { source } });
 
@@ -46,5 +48,25 @@ const styles = StyleSheet.create({
   solid: { backgroundColor: color.surface },
   wrap: { borderRadius: radius.lg, overflow: 'hidden' },
   blur: { borderRadius: radius.lg },
+  nudge: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   over: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', padding: space.md },
 });
+
+/**
+ * A quiet, specific Pro mention: one per screen, only where Pro adds to what's on screen, opens only on tap.
+ * Never a countdown or fake scarcity (spec §4).
+ */
+export function ProNudge({ title, body, source }: { title: string; body: string; source: PaywallSource }) {
+  return (
+    <Pressy onPress={() => openPaywall(source)} accessibilityRole="button" accessibilityLabel={`${title}. ${body}`} accessibilityHint="Opens Camp Pro" scaleTo={0.98}>
+      <ProSurface style={styles.nudge}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <ProBadge />
+          <T variant="headline">{title}</T>
+          <T variant="footnote" color={color.textMuted}>{body}</T>
+        </View>
+        <Icon name="chevron.right" size={13} color={PRO.text} weight="bold" />
+      </ProSurface>
+    </Pressy>
+  );
+}

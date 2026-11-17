@@ -14,7 +14,7 @@ import { revealHeadline } from '../../src/state/reveal';
 import { say } from '../../src/engine';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { ShadowTimeline, type ShadowSide } from '../../src/ui/ShadowTimeline';
-import { BlurLock } from '../../src/ui/Locked';
+import { BlurLock, ProNudge } from '../../src/ui/Locked';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/controls';
 import { Icon } from '../../src/ui/Icon';
@@ -109,6 +109,10 @@ export default function Week() {
           onAddSport={(d) => router.push({ pathname: '/week-edit', params: { weekStart, weekday: String(d) } })}
         />
       )}
+      {!pro && isFreeWeek(data.profile, weekStart) && weekStart === startOfWeek(today) ? (
+        <ProNudge source="week" title="Next week is already planned"
+          body="See it with Pro — every week after this one is built around your training, and re-plans when it changes." />
+      ) : null}
       <Pressy onPress={() => router.push('/schedule')} style={styles.link} accessibilityRole="link" accessibilityLabel="Change my usual week">
         <Icon name="calendar" size={16} color={color.accent} />
         <T variant="subhead" color={color.accent}>Change my usual week</T>
