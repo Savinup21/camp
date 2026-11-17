@@ -11,7 +11,7 @@ import { nowIso } from '../../db/driver';
 import { addDays, say, weekdayOf, type DayLoad } from '../../engine';
 import { localToday, newId } from '../../lib/ids';
 import { fill, mealForHour, nutritionDay } from '../../nutrition/day';
-import { CARDIO_LABEL, GOAL_LABEL, ringState } from '../../nutrition/goals';
+import { CARDIO_LABEL, fuelStatus, GOAL_LABEL, ringState } from '../../nutrition/goals';
 import type { FoodEntry, Meal } from '../../nutrition/types';
 import { usePro } from '../../purchases/ProProvider';
 import { useApp } from '../../state/AppData';
@@ -36,6 +36,7 @@ const LOAD_LABEL: Record<DayLoad, string> = { rest: 'Rest day', light: 'Light da
 // Read at render so they follow the palette.
 const LOAD_COLOR = (): Record<DayLoad, string> => ({ rest: color.textFaint, light: intensityColor.technical, moderate: intensityColor.moderate, hard: color.danger });
 const MACRO_COLOR = () => ({ protein: color.chartLine2, carbs: color.warning, fat: color.success });
+const TONE = () => ({ accent: color.accent, warning: color.warning, danger: color.danger });
 const n = (v: number) => Math.round(v).toLocaleString();
 
 /** D15: logging is free for everyone; the training-sized budget, ranges, goal and photo estimate are Pro. */
@@ -88,6 +89,7 @@ function Nutrition() {
     if (ok) { haptics.commit(); track('food_logged', { source: 'recent', meal }); }
   };
   const ring = day.budget !== null ? ringState(day.totals.kcal, day.budget) : ringState(day.totals.kcal, 0);
+  const status = fuelStatus(day.totals.kcal, day.budget);
   const ringLabel = ring.label.startsWith('+') ? `+${n(Number(ring.label.slice(1)))}` : n(Number(ring.label));
   const target = (macro: 'protein' | 'carbs' | 'fat') => {
     if (day.targets) return { value: macro === 'protein' ? day.targets.proteinG : macro === 'carbs' ? day.targets.carbsG : day.targets.fatG, range: null };
@@ -123,23 +125,44 @@ function Nutrition() {
         </Pressy>
       </View>
 
-      {/* Hero: the ring, the day's numbers, macros. */}
+      {/* Hero (FormX's budget card): ring left, macros stacked right, status pill and a footer line. */}
       <View style={styles.hero}>
-        <View style={{ alignItems: 'center' }}>
-          <Ring fraction={ring.fraction} label={ringLabel} sub={ring.sub} size={184} stroke={14}
-            tint={day.goalMet ? color.success : ring.sub === 'over' ? color.warning : color.accent}
+        <View style={styles.heroHead}>
+          <T variant="eyebrow" color={color.textMuted}>{day.budget !== null ? 'Daily budget' : 'Eaten today'}</T>
+          {pro ? (
+            <Pressy onPress={() => router.push('/nutrition-goal')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Edit target">
+              <T variant="footnote" color={color.accent} style={{ fontWeight: '600' }}>Edit target</T>
+            </Pressy>
+          ) : null}
+        </View>
+        <View style={styles.ringRow}>
+          <Ring fraction={ring.fraction} label={ringLabel} sub={ring.sub === 'over' ? 'over budget' : ring.sub} size={160} stroke={12}
+            tint={TONE()[status.tone]}
             accessibilityLabel={`${n(day.totals.kcal)} calories eaten${day.budget !== null ? ` of ${n(day.budget)}` : ''}`} />
+          <View style={styles.ringMacros}>
+            <MacroCol label="Protein" tint={macro.protein} value={day.totals.protein} target={target('protein')} />
+            <MacroCol label="Carbs" tint={macro.carbs} value={day.totals.carbs} target={target('carbs')} />
+            <MacroCol label="Fat" tint={macro.fat} value={day.totals.fat} target={target('fat')} />
+          </View>
         </View>
-        <View style={styles.stats}>
-          <Stat icon="fork.knife" label="Eaten" value={n(day.totals.kcal)} />
-          {day.budget !== null ? <Stat icon="target" label="Budget" value={n(day.budget)} /> : null}
-          <Stat icon="flame.fill" label="Burned" value={day.burned > 0 ? `+${n(day.burned)}` : '0'} />
+        <View style={styles.footer}>
+          <T variant="footnote" color={color.textMuted} tabular style={{ flex: 1 }}
+            accessibilityLabel={day.budget !== null ? `Budget ${n(day.budget)} calories, ${n(day.totals.kcal)} eaten` : `${n(day.totals.kcal)} calories eaten`}>
+            {day.budget !== null ? `${n(day.totals.kcal)} / ${n(day.budget)} kcal consumed` : `${n(day.totals.kcal)} kcal eaten`}
+            {day.burned > 0 ? `  ·  +${n(day.burned)} from training` : ''}
+          </T>
+          {status.label ? (
+            <View style={[styles.statusPill, { backgroundColor: `${TONE()[status.tone]}26` }]}>
+              <T variant="caption" color={TONE()[status.tone]} style={{ fontWeight: '700' }}>{status.label}</T>
+            </View>
+          ) : null}
         </View>
-        <View style={styles.macros}>
-          <MacroCol label="Protein" tint={macro.protein} value={day.totals.protein} target={target('protein')} />
-          <MacroCol label="Carbs" tint={macro.carbs} value={day.totals.carbs} target={target('carbs')} />
-          <MacroCol label="Fat" tint={macro.fat} value={day.totals.fat} target={target('fat')} />
-        </View>
+        {status.nailed ? (
+          <View style={styles.nailed} accessibilityLiveRegion="polite">
+            <Icon name="checkmark.circle.fill" size={14} color={color.success} />
+            <T variant="footnote" color={color.success} style={{ fontWeight: '600' }}>You’ve nailed today’s target</T>
+          </View>
+        ) : null}
         {day.range ? (
           <View style={styles.why}>
             <Icon name="info.circle" size={14} color={color.textMuted} />
@@ -295,31 +318,17 @@ function BudgetTeaser({ budget, load, word }: { budget: number | null; load: Day
   );
 }
 
-function Stat({ icon, label, value }: { icon: SFSymbol; label: string; value: string }) {
-  return (
-    <View style={styles.stat} accessible accessibilityLabel={`${label} ${value} calories`}>
-      <View style={styles.inline}>
-        <Icon name={icon} size={12} color={color.textMuted} />
-        <T variant="caption" color={color.textMuted}>{label}</T>
-      </View>
-      <T variant="headline" tabular>{value}</T>
-    </View>
-  );
-}
-
 function MacroCol({ label, tint, value, target }: {
   label: string; tint: string; value: number; target: { value: number; range: { min: number; max: number } | null } | null;
 }) {
   return (
-    <View style={{ flex: 1, gap: 6 }} accessible
+    <View style={{ gap: 4 }} accessible
       accessibilityLabel={`${label} ${n(value)} grams${target ? (target.range ? `, range ${target.range.min} to ${target.range.max}` : `, target ${target.value}`) : ''}`}>
-      <View style={styles.inline}>
-        <View style={[styles.macroDot, { backgroundColor: tint }]} />
-        <T variant="caption" color={color.textMuted}>{label}</T>
-      </View>
-      <T variant="headline" tabular>{n(value)}<T variant="caption" color={color.textMuted}> g</T></T>
+      <T variant="headline" tabular color={tint} style={styles.macroValue}>{n(value)}<T variant="caption" color={color.textFaint}>g</T></T>
       <ProgressBar progress={target ? fill(value, { min: 0, max: target.value }) : 0} tint={tint} />
-      {target ? <T variant="caption" color={color.textFaint} tabular>{target.range ? `${target.range.min}–${target.range.max} g` : `of ${target.value} g`}</T> : null}
+      <T variant="caption" color={color.textFaint} style={styles.macroLabel}>
+        {label}{target ? <T variant="caption" color={color.textFaint} style={{ fontWeight: '400', textTransform: 'none' }}> / {target.range ? `${target.range.min}–${target.range.max}` : target.value}g</T> : null}
+      </T>
     </View>
   );
 }
@@ -351,11 +360,15 @@ const styles = themed(() => ({
   loadChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, borderWidth: 1 },
   loadDot: { width: 7, height: 7, borderRadius: 4 },
   hero: { gap: space.lg, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.surface },
-  stats: { flexDirection: 'row', gap: space.sm },
-  stat: { flex: 1, gap: 2, padding: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised },
+  heroHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  ringRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  ringMacros: { flex: 1, gap: space.md },
+  macroValue: { fontWeight: '800', letterSpacing: -0.5 },
+  macroLabel: { fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
+  statusPill: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  nailed: { flexDirection: 'row', alignItems: 'center', gap: space.xs, padding: space.sm, borderRadius: radius.md, backgroundColor: `${color.success}1F` },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  macros: { flexDirection: 'row', gap: space.md },
-  macroDot: { width: 8, height: 8, borderRadius: 4 },
   why: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   teaser: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   blurWrap: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, overflow: 'hidden', minWidth: 88 },

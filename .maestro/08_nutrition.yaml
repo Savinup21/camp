@@ -11,7 +11,7 @@ appId: ${APP_ID}
 - tapOn: "Body weight"
 - tapOn: "Back"
 - tapOn: "Fuel"
-- assertVisible: "Budget .* calories"          # Pro budget tile appears once body weight is set
+- assertVisible: "Budget .* calories.*"        # Pro budget line appears once body weight is set
 - tapOn: "Add food"
 - tapOn: "Add a custom food"
 - tapOn: "Food name"

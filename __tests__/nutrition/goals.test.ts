@@ -1,4 +1,4 @@
-import { bmr, burnAdjusted, calorieFloor, cardioKcal, goalTargets, isGoalMet, ringState, type NutritionGoal } from '../../src/nutrition/goals';
+import { bmr, burnAdjusted, calorieFloor, cardioKcal, goalTargets, isGoalMet, fuelStatus, ringState, type NutritionGoal } from '../../src/nutrition/goals';
 
 const g: NutritionGoal = { goal: 'maintain', sex: 'male', ageYears: 25, heightCm: 178, activity: 'active' };
 
@@ -105,5 +105,16 @@ describe('cut lock — last 3 weeks before an event', () => {
     expect(inCutLock({ ...camp, endedAt: '2026-11-20' }, '2026-11-25')).toBe(false);
     expect(inCutLock({ ...camp, active: false }, '2026-11-25')).toBe(false);
     expect(inCutLock(null, '2026-11-25')).toBe(false);
+  });
+});
+
+describe('fuelStatus (FormX ring states)', () => {
+  it('accent until 85%, warning above, danger once over; no budget → neutral', () => {
+    expect(fuelStatus(1000, 2000)).toEqual({ tone: 'accent', label: null, nailed: false });
+    expect(fuelStatus(1600, 2000)).toEqual({ tone: 'accent', label: '400 kcal left', nailed: false });
+    expect(fuelStatus(1800, 2000)).toEqual({ tone: 'warning', label: 'On target', nailed: true });
+    expect(fuelStatus(2050, 2000)).toEqual({ tone: 'danger', label: 'On target', nailed: true });
+    expect(fuelStatus(2200, 2000)).toEqual({ tone: 'danger', label: 'Over budget', nailed: false });
+    expect(fuelStatus(1500, null)).toEqual({ tone: 'accent', label: null, nailed: false });
   });
 });

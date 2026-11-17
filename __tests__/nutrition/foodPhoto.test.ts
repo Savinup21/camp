@@ -1,5 +1,5 @@
 import { rescale } from '../../src/nutrition/photoLogic';
-import { base64Bytes, dayWindow, MAX_ITEMS, parsePhotoEstimate, PHOTO_SCHEMA, rcHasPro } from '../../supabase/functions/_shared/foodPhoto';
+import { base64Bytes, cleanHint, dayWindow, isTester, MAX_ITEMS, parsePhotoEstimate, photoPrompt, PHOTO_SCHEMA, rcHasPro } from '../../supabase/functions/_shared/foodPhoto';
 
 const item = (o: Record<string, unknown> = {}) => ({ name: 'Rice', grams: 200, kcal: 260, protein_g: 5, carbs_g: 56, fat_g: 1, confidence: 'high', ...o });
 
@@ -64,5 +64,26 @@ describe('rescale (athlete corrects the portion)', () => {
     const it0 = { name: 'Rice', grams: 200, kcal: 260, proteinG: 5, carbsG: 56, fatG: 1, confidence: 'high' as const };
     expect(rescale(it0, 100)).toEqual({ ...it0, grams: 100, kcal: 130, proteinG: 2.5, carbsG: 28, fatG: 0.5 });
     expect(rescale({ ...it0, grams: 0 }, 50).kcal).toBe(0);
+  });
+});
+
+describe('describe your food + testers', () => {
+  it('cleans the athlete’s description: trimmed, single spaces, max 300, non-strings → empty', () => {
+    expect(cleanHint('  chicken   burrito,\n no cheese ')).toBe('chicken burrito, no cheese');
+    expect(cleanHint('x'.repeat(400))).toHaveLength(300);
+    expect(cleanHint(42)).toBe('');
+    expect(cleanHint(undefined)).toBe('');
+  });
+  it('the prompt carries the description only when there is one', () => {
+    expect(photoPrompt('')).toBe('Estimate the food in this photo.');
+    const p = photoPrompt('large bowl, white rice and two eggs');
+    expect(p).toContain('"large bowl, white rice and two eggs"');
+    expect(p).toContain('Estimate the food in this photo.');
+  });
+  it('tester list: exact ids, comma separated, spaces ignored; empty list → nobody', () => {
+    expect(isTester('u2', ' u1, u2 ,u3')).toBe(true);
+    expect(isTester('u', 'u1,u2')).toBe(false);
+    expect(isTester('u1', undefined)).toBe(false);
+    expect(isTester('', ',')).toBe(false);
   });
 });

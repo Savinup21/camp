@@ -8,7 +8,8 @@ import { useAuth } from '../src/auth/AuthProvider';
 import { nowIso } from '../src/db/driver';
 import { localToday, newId } from '../src/lib/ids';
 import { mealForHour } from '../src/nutrition/day';
-import { estimatePhoto, givePhotoConsent, hasPhotoConsent, PHOTO_ERROR_COPY, rescale, takePhoto, type PhotoItem } from '../src/nutrition/photo';
+import { FEATURES } from '../src/config';
+import { estimatePhoto, givePhotoConsent, hasPhotoConsent, PHOTO_ERROR_COPY, photoErrorCopy, rescale, takePhoto, type PhotoItem } from '../src/nutrition/photo';
 import { MEALS, type Meal } from '../src/nutrition/types';
 import { useApp } from '../src/state/AppData';
 import { Button } from '../src/ui/Button';
@@ -36,16 +37,18 @@ export default function FoodPhoto() {
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [saving, setSaving] = useState(false);
+  // Optional "describe your food" (from FormX): helps name foods and size portions.
+  const [hint, setHint] = useState('');
 
   useEffect(() => { void hasPhotoConsent().then((ok) => setStage(ok ? 'choose' : 'consent')); }, []);
 
   const shoot = async (from: 'camera' | 'library') => {
     setError(null);
     const photo = await takePhoto(from);
-    if ('error' in photo) { if (photo.error !== 'cancelled') setError(PHOTO_ERROR_COPY[photo.error]); return; }
+    if ('error' in photo) { if (photo.error !== 'cancelled') setError(photoErrorCopy(photo.error, FEATURES.PRO_UNLOCKED)); return; }
     setStage('working');
-    const res = await estimatePhoto(photo.base64);
-    if ('error' in res) { setError(PHOTO_ERROR_COPY[res.error]); setStage('choose'); return; }
+    const res = await estimatePhoto(photo.base64, hint);
+    if ('error' in res) { setError(photoErrorCopy(res.error, FEATURES.PRO_UNLOCKED)); setStage('choose'); return; }
     if (res.items.length === 0) { setError('No food found in that photo. Try again closer up, or search instead.'); setStage('choose'); return; }
     setRows(res.items.map((i, n) => ({ ...i, id: `ing-${n + 1}`, keep: true, original: i })));
     setStage('review');
@@ -104,6 +107,12 @@ export default function FoodPhoto() {
             </Card>
           ) : (
             <>
+              <View style={styles.hintBox}>
+                <T variant="subhead" style={{ fontWeight: '600' }}>Describe your food <T variant="footnote" color={color.textMuted}>(optional)</T></T>
+                <TextInput value={hint} onChangeText={setHint} placeholder="e.g. chicken burrito, no cheese, large" placeholderTextColor={color.textFaint}
+                  maxLength={300} multiline style={styles.hint} accessibilityLabel="Describe your food, optional" />
+                <T variant="caption" color={color.textMuted}>What's in it, how it's cooked, how big — the estimate gets more accurate.</T>
+              </View>
               <Button label="Take a photo" icon="camera" onPress={() => shoot('camera')} />
               <Button label="Choose from library" kind="secondary" icon="photo" onPress={() => shoot('library')} />
             </>
@@ -149,6 +158,8 @@ export default function FoodPhoto() {
 }
 
 const styles = themed(() => ({
+  hintBox: { gap: space.xs, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface },
+  hint: { minHeight: 64, color: color.text, fontSize: 16, paddingTop: space.xs, textAlignVertical: 'top' },
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.lg, paddingBottom: space.xxl, gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center' },

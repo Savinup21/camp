@@ -95,6 +95,19 @@ export function ringState(consumed: number, budget: number): { fraction: number;
   return { fraction: c / b, label: String(Math.round(b - c)), sub: 'kcal left' };
 }
 
+/**
+ * FormX's ring states: the colour (accent → warning past 85% → danger once over), a short status, and whether
+ * today's target is nailed (90–105%). No budget (free) → neutral.
+ */
+export function fuelStatus(eaten: number, budget: number | null): { tone: 'accent' | 'warning' | 'danger'; label: string | null; nailed: boolean } {
+  if (!budget || budget <= 0) return { tone: 'accent', label: null, nailed: false };
+  const pct = eaten / budget;
+  const tone = pct > 1 ? 'danger' : pct > 0.85 ? 'warning' : 'accent';
+  const nailed = pct >= 0.9 && pct <= 1.05;
+  const label = nailed ? 'On target' : pct > 1.05 ? 'Over budget' : pct >= 0.75 ? `${Math.round(budget - eaten)} kcal left` : null;
+  return { tone, label, nailed };
+}
+
 // ---------- cardio ----------
 export type CardioType =
   | 'boxing_bag' | 'boxing_sparring' | 'kickboxing' | 'grappling' | 'wrestling' | 'mma'

@@ -1,22 +1,24 @@
 // Food-photo estimate (D8): the ONLY LLM call in the app. Signed-in Pro users, 30 photos/day.
 // POST { image: <base64 JPEG ≤ ~1.5 MB> } → { items: PhotoItem[] }. The photo is never stored or logged.
 // Env: OPENAI_API_KEY, OPENAI_MODEL (default gpt-5.6-terra), OPENAI_FALLBACK_MODEL (default gpt-5.6-luna),
-//      REVENUECAT_SECRET_KEY, PHOTO_PRO_BYPASS=true on the staging project only (TestFlight has Pro unlocked).
+//      REVENUECAT_SECRET_KEY, PHOTO_PRO_BYPASS=true on a staging project only. TestFlight uses production, so
+//      testers are listed in PHOTO_TESTER_IDS (comma-separated Supabase user ids) instead.
 // gpt-5.6 models reject max_tokens/temperature → max_completion_tokens, default temperature.
 import { admin, callerId, cors, json } from '../_shared/auth.ts';
 import {
-  base64Bytes, dayWindow, MAX_IMAGE_BYTES, parsePhotoEstimate, PHOTO_INSTRUCTIONS, PHOTO_SCHEMA, PHOTOS_PER_DAY, rcHasPro,
+  base64Bytes, cleanHint, dayWindow, isTester, MAX_IMAGE_BYTES, parsePhotoEstimate, photoPrompt, PHOTO_INSTRUCTIONS, PHOTO_SCHEMA, PHOTOS_PER_DAY, rcHasPro,
 } from '../_shared/foodPhoto.ts';
 
 async function isPro(userId: string): Promise<boolean> {
   if (Deno.env.get('PHOTO_PRO_BYPASS') === 'true') return true;
+  if (isTester(userId, Deno.env.get('PHOTO_TESTER_IDS'))) return true;
   const rc = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
     headers: { Authorization: `Bearer ${Deno.env.get('REVENUECAT_SECRET_KEY')}` }, signal: AbortSignal.timeout(8000),
   }).catch(() => null);
   return !!rc?.ok && rcHasPro(await rc.json());
 }
 
-async function estimate(model: string, image: string, timeoutMs: number): Promise<unknown> {
+async function estimate(model: string, image: string, hint: string, timeoutMs: number): Promise<unknown> {
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${Deno.env.get('OPENAI_API_KEY')}`, 'Content-Type': 'application/json' },
@@ -29,7 +31,7 @@ async function estimate(model: string, image: string, timeoutMs: number): Promis
           role: 'user',
           content: [
             { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${image}`, detail: 'low' } },
-            { type: 'text', text: 'Estimate the food in this photo.' },
+            { type: 'text', text: photoPrompt(hint) },
           ],
         },
       ],
@@ -49,7 +51,8 @@ Deno.serve(async (req) => {
   const userId = await callerId(req);
   if (!userId) return json({ error: 'sign_in_required' }, 401);
 
-  const body = await req.json().catch(() => null) as { image?: unknown } | null;
+  const body = await req.json().catch(() => null) as { image?: unknown; hint?: unknown } | null;
+  const hint = cleanHint(body?.hint);
   const image = typeof body?.image === 'string' ? body.image.replace(/^data:image\/\w+;base64,/, '') : '';
   if (!image || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return json({ error: 'bad_image' }, 400);
   if (base64Bytes(image) > MAX_IMAGE_BYTES) return json({ error: 'image_too_large' }, 413);
@@ -62,9 +65,9 @@ Deno.serve(async (req) => {
   const fallback = Deno.env.get('OPENAI_FALLBACK_MODEL') || 'gpt-5.6-luna';
   let raw: unknown;
   try {
-    raw = await estimate(primary, image, 25_000);
+    raw = await estimate(primary, image, hint, 25_000);
   } catch {
-    try { raw = await estimate(fallback, image, 15_000); } catch { return json({ error: 'estimate_failed' }, 502); }
+    try { raw = await estimate(fallback, image, hint, 15_000); } catch { return json({ error: 'estimate_failed' }, 502); }
   }
   const items = parsePhotoEstimate(raw);
   if (items === null) return json({ error: 'estimate_failed' }, 502);

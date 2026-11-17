@@ -30,9 +30,10 @@ export async function takePhoto(from: 'camera' | 'library'): Promise<{ base64: s
 
 const STATUS: Record<number, PhotoError> = { 401: 'sign_in_required', 403: 'pro_required', 429: 'daily_limit', 503: 'not_configured' };
 
-export async function estimatePhoto(base64: string): Promise<{ items: PhotoItem[] } | { error: PhotoError }> {
+/** `hint`: the athlete's optional description ("chicken burrito, no cheese"); the server tidies and caps it. */
+export async function estimatePhoto(base64: string, hint = ''): Promise<{ items: PhotoItem[] } | { error: PhotoError }> {
   if (!supabase) return { error: 'not_configured' };
-  const { data, error } = await supabase.functions.invoke('food-photo', { method: 'POST', body: { image: base64 } });
+  const { data, error } = await supabase.functions.invoke('food-photo', { method: 'POST', body: { image: base64, ...(hint.trim() ? { hint: hint.trim() } : {}) } });
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
     if (status && STATUS[status]) return { error: STATUS[status] };
@@ -52,3 +53,11 @@ export const PHOTO_ERROR_COPY: Record<PhotoError, string> = {
   permission: 'Allow camera or photo access in iPhone Settings to use this.',
   cancelled: '',
 };
+
+/** Error text. In a test build Pro is unlocked only in the app; the server still checks a real subscription. */
+export function photoErrorCopy(e: PhotoError, testBuild: boolean): string {
+  if (e === 'pro_required' && testBuild) {
+    return 'Test builds unlock Pro in the app, but photo estimates check a real subscription on the server. Your account needs to be on the tester list.';
+  }
+  return PHOTO_ERROR_COPY[e];
+}

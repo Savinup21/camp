@@ -106,3 +106,23 @@ export const dayWindow = (now: number = Date.now()): string => new Date(Math.flo
 /** Rough base64 → bytes; rejects oversize uploads before they reach OpenAI. */
 export const base64Bytes = (b64: string): number => Math.floor((b64.length * 3) / 4);
 export const MAX_IMAGE_BYTES = 1_500_000;
+
+/** The athlete's optional "describe your food" text: a string, single-spaced, at most 300 characters. */
+export function cleanHint(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ').slice(0, 300) : '';
+}
+
+/** The text sent with the photo. A description helps name foods and size portions; the photo stays the source. */
+export function photoPrompt(hint: string): string {
+  if (!hint) return 'Estimate the food in this photo.';
+  return `Estimate the food in this photo. The athlete describes it as: "${hint}". Use that to name the foods and size the portions, but only list what the photo and description support.`;
+}
+
+/**
+ * TestFlight builds unlock Pro in the app only; the server checks the real subscription. PHOTO_TESTER_IDS
+ * (comma-separated Supabase user ids) lets named testers use photo estimates without a subscription.
+ */
+export function isTester(userId: string, list: string | undefined): boolean {
+  if (!userId || !list) return false;
+  return list.split(',').map((s) => s.trim()).filter(Boolean).includes(userId);
+}
