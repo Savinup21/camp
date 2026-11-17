@@ -54,7 +54,8 @@ export function ShadowTimeline({ weekStart, sportSessions, sport, before, after,
   const p = useSharedValue(before && phase === 'before' ? 0 : 1);
   useEffect(() => {
     const target = !before || phase === 'after' ? 1 : 0;
-    p.value = reducedMotion ? target : withTiming(target, { duration: SLIDE_MS, easing: Easing.inOut(Easing.cubic) });
+    // Only before→after slides; entering 'before' jumps (so a re-armed slide never plays backwards).
+    p.value = reducedMotion || target === 0 ? target : withTiming(target, { duration: SLIDE_MS, easing: Easing.inOut(Easing.cubic) });
   }, [phase, before, reducedMotion, p]);
 
   const tracks = useMemo(

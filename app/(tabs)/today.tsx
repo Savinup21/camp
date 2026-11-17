@@ -24,6 +24,8 @@ import { Icon } from '../../src/ui/Icon';
 import { DAY_SHORT, longDate } from '../../src/ui/labels';
 import { Screen } from '../../src/ui/Screen';
 import { SessionCard } from '../../src/ui/SessionCard';
+import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import { DURATION, EASE } from '../../src/ui/motion';
 import { T } from '../../src/ui/Text';
 import { color, kindLabel, space, themed } from '../../src/ui/theme';
 
@@ -33,6 +35,8 @@ export default function Today() {
   const plan = useToday(today);
   const { data, actions } = useApp();
   const { pro } = usePro();
+  const reduced = useReducedMotion();
+  const cardIn = (reduced ? FadeIn : FadeInDown).duration(DURATION.medium).easing(EASE.out);
   useEffect(() => {
     // First launch after onboarding → show the paywall once (it's dismissible).
     // Persisted hook: survives the app being killed between onboarding and Today; shown once ever.
@@ -83,6 +87,8 @@ export default function Today() {
             <LockedCard title="Today’s session is ready" source="today"
               body={`Week 1 was free. Pro keeps building your plan around your training — today is ${kindLabel[session.kind].toLowerCase()}.`} />
           ) : (
+          // Re-keyed by the check-in result: submitting a check-in slides the (possibly changed) session up into place.
+          <Animated.View key={`${session.id}|${checkIn?.id ?? 'none'}|${(session.adjustedBy ?? []).join(',')}`} entering={cardIn}>
           <SessionCard session={workout?.plan ?? session}>
             <SessionActions session={session} workoutId={workout?.id} completed={!!workout?.completedAt}
               setsLogged={workout?.setsLogged ?? 0} duration={workout?.durationMin} />
@@ -97,6 +103,7 @@ export default function Today() {
               <T variant="footnote" color={color.textMuted}>You started before checking in, so this session stays as it was.</T>
             ) : null}
           </SessionCard>
+          </Animated.View>
           )}
         </>
       ) : (

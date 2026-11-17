@@ -2,7 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState, useEffect } from 'react';
 import { SessionEditor } from '../../src/ui/SessionEditor';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, useReducedMotion, FadeIn } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, FadeIn } from 'react-native-reanimated';
+import { CountUp } from '../../src/ui/CountUp';
+import { haptics } from '../../src/ui/haptics';
+import { SPRING } from '../../src/ui/motion';
 import { getExercise, weekdayOf } from '../../src/engine';
 import { useApp } from '../../src/state/AppData';
 import { nextSession } from '../../src/state/plan';
@@ -16,14 +19,28 @@ import { T } from '../../src/ui/Text';
 import { color, kindLabel, motion, space } from '../../src/ui/theme';
 import { maybeAskForReview } from '../../src/lib/review';
 
+/** The PR pulse waits for the stats to land first. */
+const DURATION_PR_DELAY = 420;
+
 export default function Summary() {
-  const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
+  // fresh = arrived straight from finishing: the stats count up and a new best gets its one highlight + haptic.
+  const { id, edit, fresh } = useLocalSearchParams<{ id: string; edit?: string; fresh?: string }>();
+  const justFinished = fresh === '1';
   const [editing, setEditing] = useState(edit === '1');
   const { data } = useApp();
   const reduced = useReducedMotion();
   const w = data.workouts.find((x) => x.id === id);
   const completed = data.workouts.filter((x) => x.status === 'finished').length;
   useEffect(() => { if (w?.status === 'finished' && !edit) void maybeAskForReview(completed); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // One short highlight for a new best: a single pulse and one heavy tap — never repeated, never blocking Done.
+  const prPulse = useSharedValue(1);
+  const prStyle = useAnimatedStyle(() => ({ transform: [{ scale: prPulse.value }] }));
+  const hasPr = !!data.profile && !!w && summarize(w.plan, data.logs.filter((s) => s.sessionId === w.id), data.logs).prs.length > 0;
+  useEffect(() => {
+    if (!justFinished || !hasPr) return;
+    haptics.pr();
+    if (!reduced) prPulse.value = withDelay(DURATION_PR_DELAY, withSequence(withTiming(1.04, { duration: 140 }), withSpring(1, SPRING.snappy)));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!data.profile) return null;
   if (!w) {
     return (
@@ -61,14 +78,15 @@ export default function Summary() {
       {/* Rare moment → small delight: the check pops in once. */}
       <Animated.View entering={(reduced ? FadeIn : FadeInDown).duration(260).easing(motion.easeOut)} style={styles.stats}>
         <Icon name="checkmark.seal.fill" size={36} color={color.success} />
-        <View style={styles.stat}><T variant="title" tabular>{w.durationMin ?? '—'}</T><T variant="caption" color={color.textMuted}>MINUTES</T></View>
-        <View style={styles.stat}><T variant="title" tabular>{sets.length}</T><T variant="caption" color={color.textMuted}>SETS</T></View>
+        <View style={styles.stat}>{w.durationMin != null ? <CountUp value={w.durationMin} animate={justFinished} /> : <T variant="title" tabular>—</T>}<T variant="caption" color={color.textMuted}>MINUTES</T></View>
+        <View style={styles.stat}><CountUp value={sets.length} animate={justFinished} /><T variant="caption" color={color.textMuted}>SETS</T></View>
       </Animated.View>
       {w.extra || w.plan.origin === 'custom' ? (
         <T variant="footnote" color={color.textMuted}>{w.plan.origin === 'custom' ? 'Your own workout' : 'Planned session'}{w.extra ? ' · extra, on top of the plan' : ''}</T>
       ) : null}
       {w.note ? <Card><T variant="footnote">{w.note}</T></Card> : null}
       {sum.prs.length > 0 ? (
+        <Animated.View style={prStyle}>
         <Card style={{ gap: space.xs, borderColor: color.accent }}>
           <View style={styles.row}>
             <Icon name="trophy.fill" size={18} color={color.accent} />
@@ -80,6 +98,7 @@ export default function Summary() {
             </T>
           ))}
         </Card>
+        </Animated.View>
       ) : null}
       {sum.skipped > 0 ? (
         <T variant="footnote" color={color.textMuted}>{sum.skipped} exercise{sum.skipped === 1 ? '' : 's'} skipped — only logged sets count toward progress.</T>

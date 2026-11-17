@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { track } from '../../src/analytics/track';
 import { safely } from '../../src/ui/safely';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { addDays, startOfWeek, type PlannedSession, type Sport } from '../../src/engine';
 import { localToday } from '../../src/lib/ids';
@@ -12,8 +12,8 @@ import { isFreeWeek, useWeek } from '../../src/state/plan';
 import { weekShadow } from '../../src/state/weekShadow';
 import { revealHeadline } from '../../src/state/reveal';
 import { say } from '../../src/engine';
-import { useReducedMotion } from 'react-native-reanimated';
-import { ShadowTimeline } from '../../src/ui/ShadowTimeline';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { ShadowTimeline, type ShadowSide } from '../../src/ui/ShadowTimeline';
 import { BlurLock } from '../../src/ui/Locked';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/controls';
@@ -67,7 +67,9 @@ export default function Week() {
       ) : week.overridden ? (
         <Card style={styles.banner}>
           <View style={{ flex: 1, gap: 2 }}>
-            <T variant="footnote" style={{ fontWeight: '600' }} accessibilityLiveRegion="polite">{changed ?? 'Training changed for this week only.'}</T>
+            <Animated.View key={changed ?? 'changed'} entering={FadeIn.delay(reduced ? 0 : 500).duration(260)}>
+              <T variant="footnote" style={{ fontWeight: '600' }} accessibilityLiveRegion="polite">{changed ?? 'Training changed for this week only.'}</T>
+            </Animated.View>
             <T variant="caption" color={color.textMuted}>This week only — your usual week stays the same.</T>
           </View>
           <Button label="Reset" kind="secondary" size="md" onPress={() => {
@@ -125,11 +127,25 @@ function ShadowSection({ week, prevSessions, sport, weekStart, reduced }: {
   useEffect(() => {
     if (visible) track('week_shadow_viewed', { conflicts: a.conflicts.length, hardShadowed: a.hardSessionsShadowed });
   }, [weekStart, visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The plan adapting is the core value (design polish Part 1): when this week's plan changes (a one-week change
+  // moved training), the heavy blocks slide from where they were to their new days, then the "what changed" line fades in.
+  const sig = ws.side.lifts.map((l) => `${l.date}:${l.heavy.join('+')}`).join('|');
+  const prev = useRef<{ weekStart: string; sig: string; side: ShadowSide } | null>(null);
+  const [slide, setSlide] = useState<{ before: ShadowSide; phase: 'before' | 'after' } | null>(null);
+  useEffect(() => {
+    const p = prev.current;
+    prev.current = { weekStart, sig, side: ws.side };
+    if (!p || p.weekStart !== weekStart || p.sig === sig) return;
+    setSlide({ before: p.side, phase: 'before' });
+    const t = requestAnimationFrame(() => setSlide({ before: p.side, phase: 'after' }));
+    return () => cancelAnimationFrame(t);
+  }, [weekStart, sig]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!visible) return null;
   return (
     <Card style={{ gap: space.sm, padding: space.md }}>
-      <T variant="eyebrow" color={color.textMuted}>Heavy legs vs. your training</T>
-      <ShadowTimeline weekStart={weekStart} sportSessions={week.sport} sport={sport} before={null} after={ws.side} phase="after"
+      <T variant="eyebrow" color={color.textMuted}>Heavy work vs. your training</T>
+      <ShadowTimeline weekStart={weekStart} sportSessions={week.sport} sport={sport} before={slide?.before ?? null} after={ws.side}
+        phase={slide?.phase ?? 'after'}
         reducedMotion={reduced} summary={`This week. ${revealHeadline(a.hardSessionsShadowed, a.hardSessionsTotal, sport)}`} />
       {ws.line ? <T variant="footnote" color={color.textMuted}>{say(ws.line)}</T> : null}
     </Card>

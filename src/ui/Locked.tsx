@@ -3,6 +3,8 @@ import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { DURATION } from './motion';
 import { Button } from './Button';
 import { Card } from './controls';
 import { Icon } from './Icon';
@@ -32,8 +34,12 @@ export function BlurLock({ children, title, body, source }: { children: ReactNod
   return (
     <View style={styles.wrap}>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{children}</View>
-      <BlurView intensity={28} tint="dark" style={[StyleSheet.absoluteFill, styles.blur]} />
-      <View style={styles.over}><LockedCard title={title} body={body} source={source} /></View>
+      <Animated.View entering={FadeIn.duration(DURATION.medium)} style={StyleSheet.absoluteFill}>
+        <BlurView intensity={28} tint="dark" style={[StyleSheet.absoluteFill, styles.blur]} />
+      </Animated.View>
+      <Animated.View entering={FadeIn.delay(DURATION.small).duration(DURATION.medium)} style={styles.over}>
+        <LockedCard title={title} body={body} source={source} />
+      </Animated.View>
     </View>
   );
 }

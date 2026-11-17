@@ -1,4 +1,6 @@
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { DURATION, EASE } from './motion';
 import { getExercise, PHASE_LABEL, type PlannedSession } from '../engine';
 import { Card, Pill } from './controls';
 import { sessionTitle } from './labels';
@@ -7,6 +9,7 @@ import { color, kindColor, space, themed } from './theme';
 
 /** Compact summary of a planned session: kind, why, and the exercise list. */
 export function SessionCard({ session, children }: { session: PlannedSession; children?: React.ReactNode }) {
+  const reduced = useReducedMotion();
   return (
     <Card style={{ gap: space.md }}>
       <View style={styles.head}>
@@ -21,7 +24,10 @@ export function SessionCard({ session, children }: { session: PlannedSession; ch
           </T>
         </View>
       </View>
-      <T variant="callout">{session.why}</T>
+      {/* The reason line lands last, after the card itself (design polish Part 1). */}
+      <Animated.View entering={FadeIn.delay(reduced ? 0 : DURATION.medium).duration(DURATION.small).easing(EASE.out)}>
+        <T variant="callout">{session.why}</T>
+      </Animated.View>
       {session.notes.map((n) => (
         <T key={n} variant="footnote" color={color.textMuted}>{n}</T>
       ))}

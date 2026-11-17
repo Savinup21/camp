@@ -1,6 +1,7 @@
 // One exercise at a time. Big targets, prefilled from the plan, rest timer auto-starts after each set.
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutUp, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getExercise, loadHint, type LoggedSet, type PlannedExercise, type PlannedSession, type Profile } from '../../engine';
@@ -22,6 +23,7 @@ import { Icon } from '../Icon';
 import { Pressy } from '../Pressy';
 import { T } from '../Text';
 import { color, GUTTER, radius, space, themed } from '../theme';
+import { DURATION, EASE } from '../motion';
 import { safely } from '../safely';
 import { RestTimer } from './RestTimer';
 import { SwapSheet } from './SwapSheet';
@@ -74,6 +76,14 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
   // Crash / force-quit resume: reopen on the first unfinished exercise, with any running rest timer.
   const [idx, setIdx] = useState(() => resumeIndex(plan, sets));
   const [restEndsAt, setRestState] = useState<number | null>(null);
+  // "Log set" → a checkmark for a moment after a save (never blocks the next tap). Reduce Motion: fades only.
+  const [justLogged, setJustLogged] = useState(false);
+  const loggedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (loggedTimer.current) clearTimeout(loggedTimer.current); }, []);
+  const reduced = useReducedMotion();
+  const rowIn = (reduced ? FadeIn : FadeInDown).duration(DURATION.medium).easing(EASE.out);
+  const rowOut = (reduced ? FadeOut : FadeOutUp).duration(DURATION.small);
+  const rowLayout = reduced ? undefined : LinearTransition.duration(DURATION.medium).easing(EASE.out);
   useEffect(() => {
     void getDb().then((db) => kvGet(db, REST_KEY)).then((raw) => setRestState(parseRest(raw, plan.id, Date.now()))).catch(() => undefined);
   }, [plan.id]);
@@ -111,6 +121,9 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
     const ok = await safely('save that set', async () => { await actions.logSet(set); return true; });
     if (!ok) return;
     haptics.setLogged(); // after the write, so the tick means "saved"
+    setJustLogged(true);
+    if (loggedTimer.current) clearTimeout(loggedTimer.current);
+    loggedTimer.current = setTimeout(() => setJustLogged(false), 700);
     const moreToCome = done.length + 1 < pe.sets || !isLast;
     setRestEndsAt(moreToCome && pe.restSec > 0 ? Date.now() + pe.restSec * 1000 : null);
   };
@@ -133,7 +146,7 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
     if (!w) { setBusy(false); return; }
     track('session_completed', { kind: plan.kind, phase: plan.phase, durationMin: w.durationMin ?? null, setsLogged: w.setsLogged });
     haptics.sessionDone();
-    router.replace({ pathname: '/summary/[id]', params: { id: plan.id } });
+    router.replace({ pathname: '/summary/[id]', params: { id: plan.id, fresh: '1' } });
   };
 
   // D14: add any exercise mid-session (planned or off-plan). Progression picks the sets up by exercise id.
@@ -179,25 +192,31 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
         </View>
 
         {done.length > 0 ? (
-          <View style={styles.doneList}>
+          <Animated.View style={styles.doneList} layout={rowLayout}>
             {done.map((s, i) => (
-              <View key={s.id} style={styles.doneRow}>
+              <Animated.View key={s.id} style={styles.doneRow} entering={rowIn} exiting={rowOut} layout={rowLayout}>
                 <Icon name="checkmark.circle.fill" size={18} color={color.success} />
                 <T variant="subhead" tabular style={{ flex: 1 }}>
                   Set {i + 1} · {s.reps}{spec.unit === 'sec' ? 's' : ''}{s.load !== undefined ? ` × ${s.load} ${profile.units}` : ''}{s.rir !== undefined ? ` · RIR ${s.rir === 4 ? '4+' : s.rir}` : ''}
                 </T>
                 {i === done.length - 1 ? (
-                  <Pressy onPress={() => { haptics.undo(); void safely('undo that set', async () => { await actions.deleteSet(s.id); track('set_undone'); return true; }); }} accessibilityLabel="Undo last set" style={styles.undo}>
+                  <Pressy onPress={() => {
+                    haptics.undo();
+                    // Undo reverses the whole step: the row leaves and its rest timer goes with it.
+                    void safely('undo that set', async () => { await actions.deleteSet(s.id); setRestEndsAt(null); track('set_undone'); return true; });
+                  }} accessibilityLabel="Undo last set" style={styles.undo}>
                     <T variant="footnote" color={color.textMuted}>Undo</T>
                   </Pressy>
                 ) : null}
-              </View>
+              </Animated.View>
             ))}
-          </View>
+          </Animated.View>
         ) : null}
 
         {restEndsAt ? (
-          <RestTimer endsAt={restEndsAt} onAdd={() => setRestEndsAt(extendRest(restEndsAt, Date.now()))} onSkip={() => setRestEndsAt(null)} />
+          <Animated.View entering={rowIn} exiting={rowOut} layout={rowLayout}>
+            <RestTimer endsAt={restEndsAt} onAdd={() => setRestEndsAt(extendRest(restEndsAt, Date.now()))} onSkip={() => setRestEndsAt(null)} />
+          </Animated.View>
         ) : null}
 
         {!allDone ? (
@@ -225,7 +244,7 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
 
       <View style={styles.footer}>
         {!allDone ? (
-          <Button label={`Log set ${done.length + 1}`} onPress={log} />
+          <Button label={justLogged ? 'Logged' : `Log set ${done.length + 1}`} icon={justLogged ? 'checkmark' : undefined} onPress={log} />
         ) : isLast ? (
           <Button label="Finish session" icon="checkmark" onPress={finish} loading={busy} />
         ) : (

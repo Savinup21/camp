@@ -1,6 +1,7 @@
 // Pressable with press-in feedback: scale 0.97 over 120ms, strong ease-out.
 // A Reanimated CSS transition (state-driven, no gesture) — cheapest correct tool.
 // Reduced motion: no scale, a gentle opacity dip instead.
+import { PRESS_SCALE } from './motion';
 import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
@@ -16,7 +17,7 @@ interface Props extends Omit<PressableProps, 'style' | 'children'> {
   children: ReactNode;
 }
 
-export function Pressy({ style, pressedStyle, scaleTo = 0.97, children, hitSlop = 8, ...rest }: Props) {
+export function Pressy({ style, pressedStyle, scaleTo = PRESS_SCALE, children, hitSlop = 8, ...rest }: Props) {
   const reduced = useReducedMotion();
   return (
     <Pressable hitSlop={hitSlop} pressRetentionOffset={16} {...rest}>
