@@ -44,6 +44,11 @@ One-handed logging with big buttons, rest timer, swaps and undo. Every set saves
 Free: your first week, check-ins, the logger, training log, food logging and your history.
 Pro (monthly or yearly subscription): your plan every week, fight-camp mode, the fuel budget and goals, photo food estimates, progress charts.
 
+Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel any time in your App Store account settings.
+
+Terms of Use: https://savinup21.github.io/camp-legal/terms.html
+Privacy Policy: https://savinup21.github.io/camp-legal/privacy.html
+
 General fitness guidance, not medical advice. Stop and see a professional if you're injured.
 ```
 
@@ -56,11 +61,11 @@ General fitness guidance, not medical advice. Stop and see a professional if you
 Thanks for reviewing Camp.
 
 • No account is needed. All core features work signed out. Signing in is optional (it backs up data): Sign in with Apple, or Continue with Google — Apple is always offered alongside Google.
-• To see Pro features during review, use the sandbox purchase on the paywall (yearly has a 7-day free trial), or restore purchases.
+• To see Pro features during review, buy either plan with a sandbox account on the paywall (Settings → See Pro, or any gold Pro card). Yearly currently has an introductory offer: $19.99 paid up front for the first year, then $29.99/year. Restore purchases is in Settings and on the paywall.
 • Account deletion: Settings → Delete account and data (type DELETE). It deletes all server data, revokes the Sign in with Apple token and Camp's Google access.
 • Photo food estimate: on first use the app asks for explicit permission before a meal photo is sent to OpenAI (through our server) for an estimate. The photo isn't stored, and every estimate is editable before it's logged.
 • Age: the app is for ages 13+ and stops onboarding for under-13s. Nutrition goals can't drive larger deficits in the 3 weeks before a fight. The app never gives weight-cut, dehydration or weigh-in advice and shows "talk to your coach" guidance.
-• No HealthKit, no push notifications, no ads, no tracking.
+• No HealthKit, no ads, no tracking. The only notifications are an optional local reminder on lifting days (off until the user turns it on).
 ```
 
 ## Screenshots
