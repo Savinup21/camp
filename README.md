@@ -63,8 +63,8 @@ mismatch rolls the whole thing back. Proven by `__tests__/db/migration.test.ts` 
 
 ## RevenueCat + App Store Connect
 
-- App Store Connect products (one subscription group, "Camp Pro"): `camp_monthly` ($4.99/mo auto-renew),
-  `camp_yearly` ($29.99/yr; intro offer per docs/STORE_SETUP.md). No Fight Pass (removed, D23).
+- App Store Connect products (one subscription group, "Camp Pro"): `camp_pro_monthly` ($4.99/mo auto-renew),
+  `camp_pro_yearly` ($29.99/yr; intro offer per docs/STORE_SETUP.md). No Fight Pass (removed, D23).
 - RevenueCat: entitlement `pro` attached to both; a *current* offering with the monthly and annual packages.
 - App user id = Supabase user id (`Purchases.logIn` on sign-in). Sign-in is optional; Restore purchases works
   through the Apple ID either way.

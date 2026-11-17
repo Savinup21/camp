@@ -15,8 +15,8 @@ export const FEATURES = {
 } as const;
 
 export const PRODUCTS = {
-  monthly: 'camp_monthly',
-  yearly: 'camp_yearly',
+  monthly: 'camp_pro_monthly',
+  yearly: 'camp_pro_yearly',
 } as const;
 export const ENTITLEMENT_PRO = 'pro';
 

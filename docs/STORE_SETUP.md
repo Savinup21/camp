@@ -12,27 +12,27 @@ One subscription group: **Camp Pro**.
 
 | Product ID | Duration | Price (USA) |
 |---|---|---|
-| `camp_monthly` | 1 month | $4.99 |
-| `camp_yearly` | 1 year | $29.99 |
+| `camp_pro_monthly` | 1 month | $4.99 |
+| `camp_pro_yearly` | 1 year | $29.99 |
 
 - [ ] Both products: display name, description, review screenshot (the paywall), **Ready to Submit**.
 - [ ] Let ASC fill other countries from the USA price (or set them yourself).
 - [ ] Attach both to the first app version when you submit it.
 
-## 3. Launch offer on `camp_yearly` (through Jan 7, 2027)
-ASC → `camp_yearly` → Subscription Prices → **Introductory Offers** → Create:
+## 3. Launch offer on `camp_pro_yearly` (through Jan 7, 2027)
+ASC → `camp_pro_yearly` → Subscription Prices → **Introductory Offers** → Create:
 - [ ] Type **Pay up front**, duration **1 year**, price **$19.99**, eligibility **new subscribers**.
 - [ ] Start: launch day. **End: January 7, 2027.**
 
 The app shows "Founding price — ends Jan 7" only while this pay-up-front offer is live *and* it's on or before Jan 7 in New York (`LAUNCH_OFFER_END` in `src/config.ts`). If you end it early or extend it, change `LAUNCH_OFFER_END` too (banner copy says "Jan 7").
 
 ## 4. Switch back to the free trial (January 8, 2027)
-- [ ] Create a new Introductory Offer on `camp_yearly`: **Free trial, 1 week**, new subscribers, **start Jan 8, 2027**, no end date.
+- [ ] Create a new Introductory Offer on `camp_pro_yearly`: **Free trial, 1 week**, new subscribers, **start Jan 8, 2027**, no end date.
 - Apple allows only one intro offer active per territory at a time — the dates must not overlap. You can create the Jan 8 offer in advance.
 - Nothing to change in the app: the paywall switches to "7 days free, then $29.99/year" automatically, and the trial timeline appears.
 
 ## 5. Offer codes
-ASC → `camp_yearly` → **Offer Codes** → Create:
+ASC → `camp_pro_yearly` → **Offer Codes** → Create:
 - [ ] Choose eligibility (new / lapsed / current subscribers), type (free or discounted), duration.
 - [ ] **One-time-use codes** (unique per person, up to 25k per quarter) for creators, coaches and giveaways, or **custom codes** (e.g. `FIGHTCAMP`) for a shared promo.
 - Users redeem in **Settings → Pro → Have a code?** or on the paywall. The app opens Apple's sheet; Apple handles the code. We only record that a redemption happened (`offer_code_redeemed`), never the code.
@@ -44,7 +44,7 @@ ASC → `camp_yearly` → **Offer Codes** → Create:
 
 ## 6. RevenueCat
 - [ ] iOS app added; App Store Connect **In-App Purchase key** (.p8) uploaded.
-- [ ] Products `camp_monthly`, `camp_yearly` imported.
+- [ ] Products `camp_pro_monthly`, `camp_pro_yearly` imported.
 - [ ] Entitlement **`pro`** — both products attached.
 - [ ] Offering marked **Current** with packages **Monthly** (`$rc_monthly`) and **Annual** (`$rc_annual`).
 - [ ] Public iOS key (`appl_…`) → `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (done: `.env` + EAS).
