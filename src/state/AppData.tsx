@@ -5,7 +5,7 @@ import type { Db } from '../db/driver';
 import * as repo from '../db/repos';
 import { ALL_TABLES } from '../db/schema';
 import { onSynced, requestSync } from '../sync/runner';
-import type { Camp, CheckIn, LoggedSet, PlannedSession, PriorLiftingDay, SessionKind, SportSession, WeekOverride } from '../engine/types';
+import type { Camp, CheckIn, LoggedSet, PlannedSession, PriorLiftingDay, SessionKind, SportSession, Variant, WeekOverride } from '../engine/types';
 import { localToday } from '../lib/ids';
 import type { FoodEntry } from '../nutrition/types';
 import type { NutritionGoal } from '../nutrition/goals';
@@ -67,7 +67,7 @@ interface Actions {
   restoreFood(id: string): Promise<void>;
   saveNutritionGoal(g: NutritionGoal | null): Promise<void>;
   /** "Short on time?" / "Swap" for one day (D17). null clears that part. */
-  setDayChoice(date: string, patch: { minutes?: number | null; kind?: SessionKind | null }): Promise<void>;
+  setDayChoice(date: string, patch: { minutes?: number | null; kind?: SessionKind | null; variant?: Variant | null }): Promise<void>;
   deleteWeekOverride(id: string): Promise<void>;
   logCardio(c: repo.CardioEntry): Promise<void>;
   deleteCardio(id: string): Promise<void>;

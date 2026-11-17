@@ -1,7 +1,7 @@
 // Typed repositories over the Db surface. Soft deletes only (sync needs tombstones).
 import type {
   AgeBand, BodyRegion, Camp, CheckIn, Equipment, Experience, Goal, Intensity, LiftingDays, LoggedSet, PlannedSession, Profile,
-  SessionKind, Phase, Split, Sport, SportSession, Units, Weekday, WeekOverride, DayChoice, PriorDayType, PriorLiftingDay,
+  SessionKind, Phase, Split, Sport, SportSession, Units, Variant, Weekday, WeekOverride, DayChoice, PriorDayType, PriorLiftingDay,
 } from '../engine/types';
 import { normalizeGoal, normalizeIntensity, normalizeSplit } from '../engine/legacy';
 import { readPlanned, writePlanned, type PlannedExerciseRow, type PlannedSessionRow } from './planRows';
@@ -625,16 +625,24 @@ export async function getDayChoices(db: Db): Promise<DayChoice[]> {
   return rows.flatMap((x) => {
     if (seen.has(x.date)) return [];
     seen.add(x.date);
-    return [{ date: x.date, ...(x.minutes !== null ? { minutes: x.minutes } : {}), ...(x.kind ? { kind: x.kind as SessionKind } : {}) }];
+    // kind is "upper" or, for a push/pull swap, "upper:pull" (variant in the same column — no schema change).
+    const [kind, variant] = (x.kind ?? '').split(':');
+    return [{
+      date: x.date, ...(x.minutes !== null ? { minutes: x.minutes } : {}),
+      ...(kind ? { kind: kind as SessionKind } : {}), ...(kind && variant ? { variant: variant as Variant } : {}),
+    }];
   });
 }
 /** Set (merge) the choice for a date; passing null for a field clears it. Empty choice = cleared row. */
-export async function setDayChoice(db: Db, date: string, patch: { minutes?: number | null; kind?: SessionKind | null }, at = nowIso(), newRowId: () => string = newId): Promise<void> {
+export async function setDayChoice(
+  db: Db, date: string, patch: { minutes?: number | null; kind?: SessionKind | null; variant?: Variant | null }, at = nowIso(), newRowId: () => string = newId,
+): Promise<void> {
   const cur = await db.getFirstAsync<{ id: string; minutes: number | null; kind: string | null }>(
     'SELECT id, minutes, kind FROM day_choices WHERE date = ? AND deleted_at IS NULL ORDER BY updated_at DESC, id DESC LIMIT 1', [date],
   );
   const minutes = patch.minutes === undefined ? cur?.minutes ?? null : patch.minutes;
-  const kind = patch.kind === undefined ? cur?.kind ?? null : patch.kind;
+  // A new kind replaces the stored "kind[:variant]" whole; no variant given with it means none.
+  const kind = patch.kind === undefined ? cur?.kind ?? null : patch.kind === null ? null : patch.variant ? `${patch.kind}:${patch.variant}` : patch.kind;
   if (minutes === null && kind === null) {
     if (cur) await db.runAsync('UPDATE day_choices SET deleted_at = ?, updated_at = ? WHERE id = ?', [at, at, cur.id]);
     return;

@@ -22,6 +22,8 @@ const pushHeader = () => ({
   headerTintColor: color.text,
   headerShadowVisible: false,
   headerLargeStyle: { backgroundColor: color.bg },
+  // Chevron only: the screen behind is the tab group, whose route name "(tabs)" would otherwise show as the back title.
+  headerBackButtonDisplayMode: 'minimal',
 } as const);
 
 /** After a palette switch re-mounts the screens, put the athlete back where they were (e.g. Settings). */
@@ -68,9 +70,9 @@ function Gate() {
         <Stack.Screen name="camp-edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="settings" options={{ ...pushHeader(), title: 'Settings', headerLargeTitleEnabled: true }} />
-        <Stack.Screen name="exercise/[id]" options={{ ...pushHeader(), title: '', headerBackTitle: 'Log' }} />
+        <Stack.Screen name="exercise/[id]" options={{ ...pushHeader(), title: '', headerBackTitle: 'Log', headerBackButtonDisplayMode: 'default' }} />
         <Stack.Screen name="schedule" options={{ ...pushHeader(), title: 'Your usual week' }} />
-        <Stack.Screen name="colours" options={{ ...pushHeader(), title: 'Colours' }} />
+        <Stack.Screen name="appearance" options={{ ...pushHeader(), title: 'Colours' }} />
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
         <Stack.Screen name="food-photo" options={{ presentation: 'modal' }} />
         <Stack.Screen name="food-scan" options={{ presentation: 'fullScreenModal' }} />

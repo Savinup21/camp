@@ -1,4 +1,5 @@
-// Settings → Colours. Pick with a live preview; "Use these colours" applies once and returns to Settings.
+// Settings → Colours (route /appearance — /colours is the onboarding step). Pick with a live preview;
+// "Use these colours" applies once and returns to Settings.
 // (Applying re-mounts the screen tree so every screen redraws; PaletteReturn puts the athlete back on Settings.)
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -15,7 +16,9 @@ export default function Colours() {
   const apply = () => {
     if (!changed) { router.back(); return; }
     track('palette_chosen', { palette: picked, where: 'settings' });
-    setPalette(picked, '/settings');
+    // Back to Settings first, then re-colour: the screen tree re-mounts on Settings itself, never on this route.
+    router.back();
+    requestAnimationFrame(() => setPalette(picked, '/settings'));
   };
   return (
     <Screen edges={['bottom']} footer={<Button label={changed ? 'Use these colours' : 'Done'} kind={changed ? 'primary' : 'secondary'} onPress={apply} />}>

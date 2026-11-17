@@ -6,9 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { DURATION } from './motion';
 import { Illustration, type IllustrationName } from './illustrations';
-import { Button } from './Button';
-import { Card } from './controls';
-import { Icon } from './Icon';
+import { ProBadge, ProButton, ProSurface } from './pro';
 import { T } from './Text';
 import { color, radius, space } from './theme';
 
@@ -18,16 +16,13 @@ export const openPaywall = (source: PaywallSource) => router.push({ pathname: '/
 
 export function LockedCard({ title, body, source, illustration }: { title: string; body: string; source: PaywallSource; illustration?: IllustrationName }) {
   return (
-    <Card style={{ gap: space.md }}>
+    <ProSurface style={[{ gap: space.md }, styles.solid]}>
       {illustration ? <View style={{ alignItems: 'center' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><Illustration name={illustration} size={88} /></View> : null}
-      <View style={styles.row}>
-        <Icon name="lock.fill" size={16} color={color.accent} />
-        <T variant="eyebrow" color={color.accent}>Pro</T>
-      </View>
+      <ProBadge size="md" />
       <T variant="title3">{title}</T>
       <T variant="callout" color={color.textMuted}>{body}</T>
-      <Button label="See Pro" onPress={() => openPaywall(source)} />
-    </Card>
+      <ProButton label="See Pro" onPress={() => openPaywall(source)} />
+    </ProSurface>
   );
 }
 
@@ -47,7 +42,8 @@ export function BlurLock({ children, title, body, source, illustration }: { chil
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  // Over a blur the gold wash alone is too see-through: sit it on the app surface.
+  solid: { backgroundColor: color.surface },
   wrap: { borderRadius: radius.lg, overflow: 'hidden' },
   blur: { borderRadius: radius.lg },
   over: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', padding: space.md },

@@ -58,8 +58,8 @@ export const phaseColor: Record<Phase, string> = {
 
 /** 4-pt grid. */
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
-/** Style B (D30): sharp, outlined. "pill" is a small tag radius now, not a full pill. */
-export const radius = { sm: 4, md: 6, lg: 6, pill: 4 } as const;
+/** Rounded, Apple-style corners (back from D30's sharp Style B at the owner's request, 2026-11-16). */
+export const radius = { sm: 10, md: 14, lg: 20, pill: 999 } as const;
 /** Outline weight for cards, chips and secondary buttons. */
 export const LINE = 1.5;
 /** HIG minimum tap target. */

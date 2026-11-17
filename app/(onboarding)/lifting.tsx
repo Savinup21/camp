@@ -105,7 +105,7 @@ export default function LiftingStep() {
 }
 
 const styles = themed(() => ({
-  row: { borderRadius: radius.md, borderWidth: LINE, borderColor: color.borderStrong, overflow: 'hidden' },
+  row: { borderRadius: radius.md, borderWidth: LINE, borderColor: 'transparent', backgroundColor: color.surface, overflow: 'hidden' },
   rowOn: { borderColor: color.accent, backgroundColor: color.surface },
   rowHead: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingRight: space.sm, gap: space.sm },
   dayPress: { flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: space.lg },

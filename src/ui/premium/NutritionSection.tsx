@@ -19,6 +19,7 @@ import { haptics } from '../haptics';
 import { Icon } from '../Icon';
 import { longDate } from '../labels';
 import { openPaywall } from '../Locked';
+import { PRO, ProBadge } from '../pro';
 import { Pressy } from '../Pressy';
 import { safely } from '../safely';
 import { T } from '../Text';
@@ -67,7 +68,9 @@ function Nutrition() {
     return () => clearTimeout(t);
   }, [removed]);
 
-  const label = date === today ? 'Today' : date === addDays(today, -1) ? 'Yesterday' : longDate(date, weekdayOf(date));
+  // Logging runs up to tomorrow (plan meals ahead); history goes back as far as you like.
+  const last = addDays(today, 1);
+  const label = date === today ? 'Today' : date === last ? 'Tomorrow' : date === addDays(today, -1) ? 'Yesterday' : longDate(date, weekdayOf(date));
   const add = (meal?: Meal) => router.push({ pathname: '/food-add', params: { date, ...(meal ? { meal } : {}) } });
   const relog = async (e: FoodEntry) => {
     const meal = date === today ? mealForHour(new Date().getHours()) : e.meal;
@@ -94,7 +97,7 @@ function Nutrition() {
           <T variant="headline">{label}</T>
           <T variant="footnote" color={color.textMuted}>{LOAD_LABEL[day.load]}</T>
         </View>
-        <Pressy onPress={() => setDate(addDays(date, 1))} disabled={date >= today} accessibilityLabel="Next day" style={[styles.navBtn, date >= today ? { opacity: 0.3 } : null]}>
+        <Pressy onPress={() => setDate(addDays(date, 1))} disabled={date >= last} accessibilityLabel="Next day" style={[styles.navBtn, date >= last ? { opacity: 0.3 } : null]}>
           <Icon name="chevron.right" size={18} color={color.textMuted} />
         </Pressy>
       </View>
@@ -121,9 +124,9 @@ function Nutrition() {
         {!pro ? (
           <Pressy onPress={() => openPaywall('nutrition')} style={styles.upsell} accessibilityRole="button"
             accessibilityLabel="Pro: a daily budget sized to your training. See Pro">
-            <Icon name="lock.fill" size={14} color={color.accent} />
+            <ProBadge />
             <T variant="footnote" style={{ flex: 1 }}>Pro sizes a daily budget to your training — more fuel on hard {sessionWord(data.profile?.sport)} days.</T>
-            <T variant="footnote" color={color.accent} style={{ fontWeight: '600' }}>See Pro</T>
+            <Icon name="chevron.right" size={12} color={PRO.text} weight="bold" />
           </Pressy>
         ) : !data.profile?.bodyweightKg ? (
           <View style={{ gap: space.sm }}>
@@ -271,5 +274,5 @@ const styles = themed(() => ({
   entry: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.md, paddingVertical: space.xs, borderRadius: radius.md, backgroundColor: color.surface },
   trash: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   undo: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
-  upsell: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised, minHeight: 48 },
+  upsell: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: PRO.glow, borderWidth: 1, borderColor: PRO.line, minHeight: 48 },
 }));

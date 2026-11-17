@@ -7,7 +7,7 @@ import { track } from '../analytics/track';
 import { getDb } from '../db/client';
 import { nowIso } from '../db/driver';
 import { kvGet, kvSet } from '../db/repos';
-import { recommendSplit, startOfWeek, type Intensity, type PlannedSession, type SessionKind } from '../engine';
+import { recommendSplit, startOfWeek, type Intensity, type PlannedSession, type SessionKind, type Variant } from '../engine';
 import { HARD_WORD } from '../engine/copy';
 import { newId } from '../lib/ids';
 import { cardioKcal } from '../nutrition/goals';
@@ -24,7 +24,7 @@ import { SPLITS, sportLabel } from './labels';
 import { Pressy } from './Pressy';
 import { safely } from './safely';
 import { T } from './Text';
-import { color, intensityColor, kindLabel, radius, space, themed } from './theme';
+import { color, intensityColor, radius, space, themed } from './theme';
 
 // ---------- training today ----------
 export function TrainingToday({ date }: { date: string }) {
@@ -111,7 +111,7 @@ export function DayControls({ session, date }: { session: PlannedSession; date: 
   if (!p) return null;
   const choice = data.dayChoices?.find((c) => c.date === date);
   const lengths = lengthOptions(p.sessionMinutes);
-  const set = (patch: { minutes?: number | null; kind?: SessionKind | null }, type: string) => {
+  const set = (patch: { minutes?: number | null; kind?: SessionKind | null; variant?: Variant | null }, type: string) => {
     void safely('change today', async () => { await actions.setDayChoice(date, patch); return true; }).then((ok) => {
       if (ok) { haptics.select(); track('day_choice', { type }); }
     });
@@ -120,22 +120,24 @@ export function DayControls({ session, date }: { session: PlannedSession; date: 
     { title: 'How long have you got today?', message: `Your plan is ${p.sessionMinutes} min. Less time drops accessories first; more time adds sets to the main lifts. Your plan stays the same.`, options: ['Cancel', ...lengths.map((m) => `${m} min${m < p.sessionMinutes ? ' (less)' : ' (more)'}`)], cancelButtonIndex: 0 },
     (i) => { if (i > 0) set({ minutes: lengths[i - 1] }, lengths[i - 1] < p.sessionMinutes ? 'short' : 'long'); },
   );
-  const kinds = swapOptions(data, date, session.kind);
+  // Tailored to the athlete's split (their override, else the recommended one).
+  const split = p.split ?? recommendSplit(p.goal ?? 'all_round', p.liftingDaysPerWeek).split;
+  const kinds = swapOptions(data, date, { kind: session.kind, ...(session.variant ? { variant: session.variant } : {}) }, split);
   // Swap → then "how long have you got?" (usual length, or shorter). Both are saved together.
   const askSwap = () => ActionSheetIOS.showActionSheetWithOptions(
-    { title: 'Do something else today', message: 'The rest of your week re-plans around it.', options: ['Cancel', ...kinds.map((k) => kindLabel[k])], cancelButtonIndex: 0 },
+    { title: 'Do something else today', message: 'The rest of your week re-plans around it.', options: ['Cancel', ...kinds.map((k) => k.label)], cancelButtonIndex: 0 },
     (i) => {
       if (i === 0) return;
-      const kind = kinds[i - 1];
+      const pick = kinds[i - 1];
       const lengths = lengthOptions(p.sessionMinutes);
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          title: 'How long have you got?', message: `${kindLabel[kind]} today. Less time drops accessories first; more time adds sets.`,
+          title: 'How long have you got?', message: `${pick.label} today. Less time drops accessories first; more time adds sets.`,
           options: ['Cancel', `Usual (${p.sessionMinutes} min)`, ...lengths.map((m) => `${m} min`)], cancelButtonIndex: 0,
         },
         (j) => {
           if (j === 0) return;
-          set({ kind, minutes: j === 1 ? null : lengths[j - 2] }, j === 1 ? 'swap' : 'swap_time');
+          set({ kind: pick.kind, variant: pick.variant ?? null, minutes: j === 1 ? null : lengths[j - 2] }, j === 1 ? 'swap' : 'swap_time');
         },
       );
     },

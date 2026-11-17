@@ -108,10 +108,33 @@ describe('training today', () => {
 });
 
 describe('swap + short on time', () => {
-  it('no heavy legs next to hard sparring', () => {
-    expect(swapOptions(base(), WEEK_START, 'upper')).toEqual(['power', 'recovery']); // Tue hard tomorrow
-    expect(swapOptions(base(), addDays(WEEK_START, 4), 'upper')).toEqual(['power', 'recovery']); // Sat hard tomorrow
-    expect(swapOptions(base({ sport: [] }), WEEK_START, 'upper')).toEqual(['lower', 'full_body', 'power', 'recovery']);
+  const labels = (o: ReturnType<typeof swapOptions>) => o.map((x) => x.label);
+
+  it('tailored to the split: full body', () => {
+    expect(labels(swapOptions(base({ sport: [] }), WEEK_START, { kind: 'full_body', variant: 'A' }, 'full_body'))).toEqual(['Power', 'Recovery']);
+    expect(labels(swapOptions(base({ sport: [] }), WEEK_START, { kind: 'power' }, 'full_body'))).toEqual(['Full body', 'Recovery']);
+  });
+
+  it('tailored to the split: upper / lower', () => {
+    expect(labels(swapOptions(base({ sport: [] }), WEEK_START, { kind: 'upper' }, 'upper_lower'))).toEqual(['Lower', 'Light legs', 'Power', 'Recovery']);
+  });
+
+  it('tailored to the split: push / pull / legs (push and pull are their own options)', () => {
+    const o = swapOptions(base({ sport: [] }), WEEK_START, { kind: 'upper', variant: 'push' }, 'ppl');
+    expect(labels(o)).toEqual(['Pull', 'Legs', 'Recovery']);
+    expect(o[0]).toEqual({ kind: 'upper', variant: 'pull', label: 'Pull' });
+  });
+
+  it('no heavy legs next to hard sparring, whatever the split', () => {
+    expect(labels(swapOptions(base(), WEEK_START, { kind: 'upper' }, 'upper_lower'))).toEqual(['Light legs', 'Power', 'Recovery']); // Tue hard tomorrow
+    expect(labels(swapOptions(base(), addDays(WEEK_START, 4), { kind: 'power' }, 'full_body'))).toEqual(['Recovery']); // Sat hard tomorrow
+    expect(labels(swapOptions(base(), WEEK_START, { kind: 'upper', variant: 'pull' }, 'ppl'))).toEqual(['Push', 'Recovery']);
+  });
+
+  it('a swapped push / pull day is planned as that variant', () => {
+    const tueDate = addDays(WEEK_START, 1);
+    const plan = generatePlan(input({ recurringSchedule: [], profile: { ...BOXER, liftingDaysPerWeek: 3, split: 'ppl' }, dayChoices: [{ date: tueDate, kind: 'upper', variant: 'pull' }] }));
+    expect(plan.find((x) => x.date === tueDate)).toMatchObject({ kind: 'upper', variant: 'pull' });
   });
   it('any other length is offered, shorter or longer', () => {
     expect(lengthOptions(45)).toEqual([20, 30, 60, 75, 90]);
@@ -125,6 +148,11 @@ describe('v9 storage', () => {
     await migrate(db);
     await repo.setDayChoice(db, tue, { minutes: 30 }, '2026-11-09T10:00:00.000Z', () => 'd1');
     await repo.setDayChoice(db, tue, { kind: 'upper' }, '2026-11-09T11:00:00.000Z', () => 'd2');
+    expect(await repo.getDayChoices(db)).toEqual([{ date: tue, minutes: 30, kind: 'upper' }]);
+    // A push/pull swap keeps its variant (stored as "upper:pull" in the same column — no schema change).
+    await repo.setDayChoice(db, tue, { kind: 'upper', variant: 'pull' }, '2026-11-09T11:30:00.000Z', () => 'd3');
+    expect(await repo.getDayChoices(db)).toEqual([{ date: tue, minutes: 30, kind: 'upper', variant: 'pull' }]);
+    await repo.setDayChoice(db, tue, { kind: 'upper', variant: null }, '2026-11-09T11:40:00.000Z', () => 'd4');
     expect(await repo.getDayChoices(db)).toEqual([{ date: tue, minutes: 30, kind: 'upper' }]);
     await repo.setDayChoice(db, tue, { minutes: null });
     expect(await repo.getDayChoices(db)).toEqual([{ date: tue, kind: 'upper' }]);

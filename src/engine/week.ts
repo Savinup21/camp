@@ -166,10 +166,11 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
   const choices = (input.dayChoices ?? []).filter((c) => startOfWeek(c.date) === weekStart && openDays.includes(weekdayOf(c.date)));
   const chosen = choices.filter((c) => c.kind && !fixed.some((f) => f.weekday === weekdayOf(c.date)));
   const placed = placeSessions(schedule, profile, phase, {
-    fixed: [...fixed, ...chosen.map((c) => ({ weekday: weekdayOf(c.date), slot: { kind: c.kind! } }))], openDays, blockedFromLastWeek: lastSunday.length > 0 ? { 0: lastSunday } : {}, nextMonday, prevSunday, nextWeek,
+    fixed: [...fixed, ...chosen.map((c) => ({ weekday: weekdayOf(c.date), slot: { kind: c.kind!, ...(c.variant ? { variant: c.variant } : {}) } }))], openDays, blockedFromLastWeek: lastSunday.length > 0 ? { 0: lastSunday } : {}, nextMonday, prevSunday, nextWeek,
   });
   const extra: Placement[] = chosen.map((c) => ({
-    weekday: weekdayOf(c.date), kind: c.kind!, why: reason('chosen_today', { what: CHOICE_WORD[c.kind!] }), notes: [], conflict: false, lightened: false,
+    weekday: weekdayOf(c.date), kind: c.kind!, ...(c.variant ? { variant: c.variant } : {}),
+    why: reason('chosen_today', { what: c.variant === 'push' ? 'push' : c.variant === 'pull' ? 'pull' : CHOICE_WORD[c.kind!] }), notes: [], conflict: false, lightened: false,
   }));
   const all = extra.length ? [...placed, ...extra].sort((x, y) => x.weekday - y.weekday) : placed;
   const minutesOn = (date: string) => choices.find((c) => c.date === date && c.minutes)?.minutes;

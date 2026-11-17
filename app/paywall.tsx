@@ -20,6 +20,7 @@ import { usePro } from '../src/purchases/ProProvider';
 import { useApp } from '../src/state/AppData';
 import { planWeek } from '../src/state/plan';
 import { Button } from '../src/ui/Button';
+import { PRO, ProBadge, ProButton } from '../src/ui/pro';
 import { Card, Radio } from '../src/ui/controls';
 import { haptics } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
@@ -63,10 +64,7 @@ function NextWeek({ weekStart, sessions, sport }: { weekStart: string; sessions:
     <Card style={{ gap: space.md }}>
       <View style={styles.cardHead}>
         <T variant="eyebrow" color={color.textMuted}>Week of {shortDate(weekStart)}</T>
-        <View style={styles.lockTag}>
-          <Icon name="lock.fill" size={10} color={color.accent} />
-          <T variant="caption" color={color.accent} style={styles.tagText}>Pro</T>
-        </View>
+        <ProBadge icon="lock.fill" />
       </View>
       <View style={styles.strip} accessible accessibilityLabel={`Your week of ${shortDate(weekStart)}: ${summary}. Unlocks with Pro.`}>
         {days.map(({ d, lift, hard: isHard }) => (
@@ -100,7 +98,7 @@ function FreeVsPro({ sport }: { sport: Sport | null | undefined }) {
       <View style={styles.row}>
         <T variant="eyebrow" color={color.textMuted} style={{ flex: 1 }}>What you get</T>
         <T variant="eyebrow" color={color.textMuted} style={styles.col}>Free</T>
-        <T variant="eyebrow" color={color.accent} style={styles.col}>Pro</T>
+        <T variant="eyebrow" color={PRO.text} style={styles.col}>Pro</T>
       </View>
       {compare(sport).map((r) => (
         <View key={r.label} style={[styles.row, styles.divided]} accessible accessibilityLabel={`${r.label}: Free, ${CELL_SAY[r.free]}; Pro, included`}>
@@ -249,10 +247,7 @@ export default function Paywall() {
         {pro.pro ? (
           <>
             <View style={styles.hero}>
-              <View style={styles.brand}>
-                <Icon name="checkmark.seal.fill" size={14} color={color.onAccent} />
-                <T variant="eyebrow" color={color.onAccent}>Camp Pro</T>
-              </View>
+              <ProBadge size="md" label="Camp Pro" icon="checkmark.seal.fill" />
               <T variant="largeTitle">You’re Pro</T>
               <T variant="callout" color={color.textMuted}>{describePlan(pro, (iso) => shortDate(iso.slice(0, 10)))}</T>
             </View>
@@ -269,10 +264,7 @@ export default function Paywall() {
         ) : (
           <>
             <View style={styles.hero}>
-              <View style={styles.brand}>
-                <Icon name="bolt.fill" size={12} color={color.onAccent} />
-                <T variant="eyebrow" color={color.onAccent}>Camp Pro</T>
-              </View>
+              <ProBadge size="md" label="Camp Pro" />
               <T variant="largeTitle">{paywallHeadline(data.profile?.sport)}</T>
               <T variant="callout" color={color.textMuted}>Week 1 is on us. Pro builds every week after it around your training, your check-ins and your fight.</T>
             </View>
@@ -307,7 +299,7 @@ export default function Paywall() {
       <View style={styles.footer}>
         {pro.pro ? null : (
           <>
-            <Button label={cta} onPress={purchase} disabled={!option?.pkg} loading={busy === 'buy'} />
+            <ProButton label={cta} onPress={purchase} disabled={!option?.pkg} loading={busy === 'buy'} icon={null} />
             <T variant="caption" color={color.textMuted} center>Cancel anytime in Settings › Apple ID › Subscriptions.</T>
           </>
         )}
@@ -348,7 +340,7 @@ const styles = themed(() => ({
   center: { textAlign: 'center' },
   option: {
     flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.lg,
-    borderRadius: radius.md, borderWidth: LINE, borderColor: color.borderStrong,
+    borderRadius: radius.md, borderWidth: LINE, borderColor: 'transparent', backgroundColor: color.surface,
   },
   optionOn: { borderColor: color.accent, borderWidth: 2.5, backgroundColor: color.surface },
   optionTag: {

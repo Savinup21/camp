@@ -93,7 +93,7 @@ const styles = themed(() => ({
   fill: { width: '62%', height: '100%', borderRadius: 2 },
   cta: { minHeight: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   ctaText: { fontWeight: '800', fontSize: 14, letterSpacing: 1, textTransform: 'uppercase' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 56, borderRadius: radius.md, borderWidth: LINE, borderColor: color.borderStrong },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 56, borderRadius: radius.md, borderWidth: LINE, borderColor: 'transparent', backgroundColor: color.surface },
   rowOn: { borderColor: color.accent, borderWidth: 2.5, backgroundColor: color.surface },
   swatches: { flexDirection: 'row', gap: 4 },
   swatch: { width: 16, height: 16, borderRadius: 3 },

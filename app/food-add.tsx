@@ -15,6 +15,7 @@ import { MEALS, type Food, type FoodEntry, type Meal } from '../src/nutrition/ty
 import { useApp } from '../src/state/AppData';
 import { usePro } from '../src/purchases/ProProvider';
 import { openPaywall } from '../src/ui/Locked';
+import { PRO, ProBadge } from '../src/ui/pro';
 import { Button } from '../src/ui/Button';
 import { Card, Chip, Segmented, Stepper } from '../src/ui/controls';
 import { haptics } from '../src/ui/haptics';
@@ -51,8 +52,12 @@ export default function FoodAdd() {
           <>
             <View style={{ flexDirection: 'row', gap: space.sm }}>
               <Button label="Scan barcode" kind="secondary" icon="barcode.viewfinder" style={{ flex: 1 }} onPress={() => router.replace({ pathname: '/food-scan', params: { date, meal } })} />
-              <Button label={pro ? 'Photo' : 'Photo · Pro'} kind="secondary" icon="camera" style={{ flex: 1 }}
-                onPress={() => (pro ? router.replace({ pathname: '/food-photo', params: { date, meal } }) : openPaywall('food_photo'))} />
+              <View style={{ flex: 1 }}>
+                <Button label="Photo" kind="secondary" icon="camera" style={[{ flex: 1 }, pro ? null : { borderWidth: 1, borderColor: PRO.line }]}
+                  accessibilityHint={pro ? undefined : 'Pro feature. Opens Camp Pro.'}
+                  onPress={() => (pro ? router.replace({ pathname: '/food-photo', params: { date, meal } }) : openPaywall('food_photo'))} />
+                {pro ? null : <View style={{ position: 'absolute', top: -7, right: -4 }} pointerEvents="none"><ProBadge /></View>}
+              </View>
             </View>
             <SearchStep onPick={setPicked} onCustom={() => setCustom(true)} />
           </>

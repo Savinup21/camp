@@ -1,6 +1,6 @@
 // Today as the hub (D17): one place that reads the schedule, the check-ins and the training log together.
 // Pure → tested. "Do" lives on Today; Week plans; Log records.
-import { addDays, applyOverrides, dayIntensity, startOfWeek, weekdayOf, type Intensity, type SessionKind, type SportSession } from '../engine';
+import { addDays, applyOverrides, dayIntensity, startOfWeek, weekdayOf, type Intensity, type SessionKind, type Split, type SportSession, type Variant } from '../engine';
 import { HARD_WORD } from '../engine/copy';
 import type { CardioEntry } from '../db/repos';
 import { INTENSITY_FROM_SCHEDULE, SPORT_CARDIO, type CardioIntensity, type CardioType } from '../nutrition/goals';
@@ -76,14 +76,34 @@ export function usualMinutes(cardio: readonly CardioEntry[], sportSessionId: str
 }
 
 // ---------- today's lift: swap + short on time ----------
-const SWAPS: SessionKind[] = ['upper', 'lower', 'full_body', 'power', 'recovery'];
+export interface SwapOption { kind: SessionKind; variant?: Variant; label: string }
+
+/** What a swap can turn today into, per split — the same menu the athlete's plan is built from. */
+const SPLIT_SWAPS: Record<Split, SwapOption[]> = {
+  full_body: [{ kind: 'full_body', label: 'Full body' }, { kind: 'power', label: 'Power' }, { kind: 'recovery', label: 'Recovery' }],
+  upper_lower: [
+    { kind: 'upper', label: 'Upper' }, { kind: 'lower', label: 'Lower' }, { kind: 'lower_light', label: 'Light legs' },
+    { kind: 'power', label: 'Power' }, { kind: 'recovery', label: 'Recovery' },
+  ],
+  ppl: [
+    { kind: 'upper', variant: 'push', label: 'Push' }, { kind: 'upper', variant: 'pull', label: 'Pull' },
+    { kind: 'lower', label: 'Legs' }, { kind: 'recovery', label: 'Recovery' },
+  ],
+};
 const HEAVY: SessionKind[] = ['lower', 'full_body'];
 
-/** Kinds the athlete can switch to. Heavy legs only when there's no hard training today or tomorrow (planner rule). */
-export function swapOptions(data: Pick<PlanData, 'sport' | 'overrides'>, date: string, current: SessionKind): SessionKind[] {
+/**
+ * Sessions the athlete can switch today to, tailored to their split (full body / upper-lower / push-pull-legs),
+ * minus today's own session. Heavy legs only when there's no hard training today or tomorrow (planner rule);
+ * anything else heavy is kept light by the planner's fatigue-group step.
+ */
+export function swapOptions(
+  data: Pick<PlanData, 'sport' | 'overrides'>, date: string, current: { kind: SessionKind; variant?: Variant }, split: Split,
+): SwapOption[] {
   const hard = (d: string) => dayIntensity(applyOverrides(data.sport, data.overrides, startOfWeek(d)), weekdayOf(d)) === 'hard';
   const hardNear = hard(date) || hard(addDays(date, 1));
-  return SWAPS.filter((k) => k !== current && !(hardNear && HEAVY.includes(k)));
+  const same = (o: SwapOption) => o.kind === current.kind && (split !== 'ppl' || o.kind !== 'upper' || o.variant === current.variant);
+  return SPLIT_SWAPS[split].filter((o) => !same(o) && !(hardNear && HEAVY.includes(o.kind)));
 }
 
 /** Time options for today: any other length, shorter (trims) or longer (adds sets). */

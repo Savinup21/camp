@@ -231,7 +231,7 @@ export interface PlannedSession {
 
 /** A session the athlete started (history). Immutable to the engine. */
 /** The athlete's call for one day (D17): a shorter session and/or a different session type. */
-export interface DayChoice { date: string; minutes?: number; kind?: SessionKind }
+export interface DayChoice { date: string; minutes?: number; kind?: SessionKind; /** push / pull for a push-pull-legs swap. */ variant?: Variant }
 
 export interface PastSession {
   id: string;

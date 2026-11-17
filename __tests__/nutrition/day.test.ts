@@ -28,6 +28,14 @@ describe('nutritionDay', () => {
     expect(quiet.range!.carbs.max).toBeLessThan(hard.range!.carbs.max);
     expect(nutritionDay({ ...base, profile: { ...base.profile!, bodyweightKg: undefined } }, fri, WEEK_START).range).toBeNull();
   });
+  it('tomorrow can be logged ahead, even when it is next week (Sunday → Monday)', () => {
+    const sun = addDays(WEEK_START, 6);
+    const mon = addDays(WEEK_START, 7);
+    const d = nutritionDay({ ...base, food: [e('ahead', mon, 'breakfast', 450)] }, mon, sun);
+    expect(d.totals.kcal).toBe(450);
+    expect(d.meals[0].entries.map((x) => x.id)).toEqual(['ahead']);
+    expect(d.range).not.toBeNull();
+  });
 });
 
 describe('helpers', () => {

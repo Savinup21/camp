@@ -5,7 +5,7 @@ appId: ${APP_ID}
 - runFlow: _onboard.yaml
 - tapOn: "Settings"
 - assertVisible: "Corner orange"          # current palette on the Settings row
-- tapOn: "Change app colours"
+- tapOn: "Colours, .*"
 - assertVisible: "Preview of Corner orange"
 - tapOn: "Blue corner"
 - assertVisible: "Preview of Blue corner" # preview follows the tap; the app hasn't re-coloured yet
@@ -20,7 +20,7 @@ appId: ${APP_ID}
 - tapOn: "Settings"
 - assertVisible: "Blue corner"
 # Put it back.
-- tapOn: "Change app colours"
+- tapOn: "Colours, .*"
 - tapOn: "Corner orange"
 - tapOn: "Use these colours"
 - extendedWaitUntil:

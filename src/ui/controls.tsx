@@ -1,12 +1,12 @@
 // Small selection controls: Chip, Segmented, Stepper, ProgressBar, Card, Pill, Radio.
 import type { ReactNode } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cubicBezier } from 'react-native-reanimated';
 import { haptics } from './haptics';
 import { Icon } from './Icon';
 import { Pressy } from './Pressy';
 import { T } from './Text';
-import { color, radius, space, TAP, themed, LINE, onTint } from './theme';
+import { color, radius, space, TAP, themed, onTint } from './theme';
 
 const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1);
 
@@ -43,9 +43,9 @@ export function Segmented<V extends string | number>({
     <View style={styles.seg} accessibilityRole="radiogroup">
       {options.map((o) => {
         const on = o.value === value;
-        // Style B: the "on" segment is solid text colour (or the option's own tint, e.g. intensity).
-        const tint = o.tint ?? color.text;
-        const onText = o.tint ? onTint(o.tint) : color.bg;
+        // The "on" segment is filled with the accent (or the option's own tint, e.g. intensity).
+        const tint = o.tint ?? color.accent;
+        const onText = onTint(tint);
         return (
           <Pressy
             key={String(o.value)}
@@ -56,7 +56,7 @@ export function Segmented<V extends string | number>({
             hitSlop={0}
             style={[styles.segItem, { minHeight: size === 'lg' ? 56 : TAP }, on ? { backgroundColor: tint } : null]}
           >
-            <T variant={size === 'lg' ? 'headline' : 'subhead'} color={on ? onText : color.textMuted} style={{ fontWeight: '600' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            <T variant={size === 'lg' ? 'headline' : 'subhead'} color={on ? onText : color.text} style={{ fontWeight: '600' }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {o.label}
             </T>
           </Pressy>
@@ -116,17 +116,17 @@ export function Pill({ label, tint, filled = false }: { label: string; tint: str
 }
 
 const styles = themed(() => ({
-  // Style B (D30): outlines instead of grey filled boxes.
-  card: { backgroundColor: 'transparent', borderRadius: radius.lg, padding: space.lg, borderWidth: LINE, borderColor: color.borderStrong },
-  chip: { minHeight: TAP, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: LINE, borderColor: color.borderStrong, justifyContent: 'center' },
-  seg: { flexDirection: 'row', backgroundColor: 'transparent', borderWidth: LINE, borderColor: color.borderStrong, borderRadius: radius.md, padding: 3, gap: 3 },
+  // Rounded Apple style: filled grouped surfaces with a hairline edge, full pills for chips.
+  card: { backgroundColor: color.surface, borderRadius: radius.lg, padding: space.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.border },
+  chip: { minHeight: TAP, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: color.borderStrong, justifyContent: 'center' },
+  seg: { flexDirection: 'row', backgroundColor: color.surface, borderRadius: radius.md, padding: 3, gap: 3 },
   segItem: { flex: 1, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm },
-  stepper: { flexDirection: 'row', alignItems: 'center', borderWidth: LINE, borderColor: color.borderStrong, borderRadius: radius.lg, padding: space.sm },
+  stepper: { flexDirection: 'row', alignItems: 'center', backgroundColor: color.surface, borderRadius: radius.lg, padding: space.sm },
   stepBtn: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: color.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   stepValue: { flex: 1, paddingHorizontal: space.sm },
   track: { height: 4, borderRadius: 2, backgroundColor: color.surfaceRaised, overflow: 'hidden' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2 },
-  pill: { paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.pill, borderWidth: LINE, alignSelf: 'flex-start' },
+  pill: { paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.pill, borderWidth: 1, alignSelf: 'flex-start' },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.textFaint, alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: color.accent },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent },

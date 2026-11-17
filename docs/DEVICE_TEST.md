@@ -55,7 +55,7 @@ Mark each step ✅ / ❌, and add a screenshot for anything that's ❌.
 - [ ] Your plan (from Today, Week icon and Settings): change split / days / minutes and watch the 7-day preview; Save rebuilds from today.
 
 ## 7. Account
-- [ ] Sign in with Apple, then "Back up now". Sign out, then Continue with Google: Settings says "Signed in with Google" (once the Google client ids are set).
+- [ ] Sign in with Apple, then "Back up now". Sign out, then Continue with Google: the Settings header shows your email and "Google · backed up" (once the Google client ids are set).
 - [ ] Delete account (type DELETE): you land on Welcome with the subscriptions note.
 
 ## Timing (iPhone 12 or similar)
