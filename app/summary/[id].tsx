@@ -15,10 +15,10 @@ import { Card } from '../../src/ui/controls';
 import { ProNudge } from '../../src/ui/Locked';
 import { usePro } from '../../src/purchases/ProProvider';
 import { Icon } from '../../src/ui/Icon';
-import { DAY_SHORT, longDate } from '../../src/ui/labels';
+import { DAY_SHORT, longDate, sessionTitle } from '../../src/ui/labels';
 import { Screen } from '../../src/ui/Screen';
 import { T } from '../../src/ui/Text';
-import { color, kindLabel, motion, space } from '../../src/ui/theme';
+import { color, motion, space } from '../../src/ui/theme';
 import { maybeAskForReview } from '../../src/lib/review';
 
 /** The PR pulse waits for the stats to land first. */
@@ -54,7 +54,7 @@ export default function Summary() {
   }
   if (editing) {
     return (
-      <Screen title="Edit session" subtitle={`${kindLabel[w.kind]} · ${longDate(w.date, weekdayOf(w.date))}`}>
+      <Screen title="Edit session" subtitle={`${sessionTitle(w.plan)} · ${longDate(w.date, weekdayOf(w.date))}`}>
         <SessionEditor w={w} profile={data.profile} onDone={() => setEditing(false)} />
       </Screen>
     );
@@ -73,7 +73,7 @@ export default function Summary() {
   return (
     <Screen
       title={w.completedAt ? 'Session done' : 'Session'}
-      subtitle={`${kindLabel[w.kind]} · ${longDate(w.date, weekdayOf(w.date))}`}
+      subtitle={`${sessionTitle(w.plan)} · ${longDate(w.date, weekdayOf(w.date))}`}
       footer={(
         <View style={{ gap: space.xs }}>
           <Button label="Done" onPress={() => router.back()} />
@@ -134,7 +134,7 @@ export default function Summary() {
       {next ? (
         <Card style={{ gap: 4 }}>
           <T variant="eyebrow" color={color.textMuted}>Next · {DAY_SHORT[weekdayOf(next.date)]}</T>
-          <T variant="headline">{kindLabel[next.kind]}</T>
+          <T variant="headline">{sessionTitle(next)}</T>
           <T variant="subhead" color={color.textMuted}>{next.why}</T>
         </Card>
       ) : null}

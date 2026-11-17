@@ -17,11 +17,11 @@ import { chooseOne, Group, Row } from '../src/ui/SettingsList';
 import { Button } from '../src/ui/Button';
 import { Card, Chip, Segmented, Stepper } from '../src/ui/controls';
 import { haptics } from '../src/ui/haptics';
-import { DAY_SHORT, REBUILD_NOTE, SPLITS, type SplitChoice } from '../src/ui/labels';
+import { DAY_SHORT, REBUILD_NOTE, sessionTitle, SPLITS, type SplitChoice } from '../src/ui/labels';
 import { DAY_OPTIONS, daysHint } from '../src/ui/liftingDays';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, kindColor, kindLabel, radius, space, themed } from '../src/ui/theme';
+import { color, GUTTER, kindColor, radius, space, themed } from '../src/ui/theme';
 
 export default function PlanSettings() {
   const { data, actions } = useApp();
@@ -126,7 +126,7 @@ export default function PlanSettings() {
           <View key={s.id} style={styles.prev}>
             <T variant="footnote" color={color.textMuted} style={{ width: 36 }}>{DAY_SHORT[weekdayOf(s.date)]}</T>
             <View style={[styles.bar, { backgroundColor: kindColor[s.kind] }]} />
-            <T variant="subhead" style={{ flex: 1 }}>{kindLabel[s.kind]}</T>
+            <T variant="subhead" style={{ flex: 1 }}>{sessionTitle(s)}</T>
             <T variant="footnote" color={color.textMuted} tabular>{s.exercises.length} ex · {s.minutes} min</T>
           </View>
         ))}

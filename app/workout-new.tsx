@@ -14,11 +14,11 @@ import { Card, Segmented, Stepper } from '../src/ui/controls';
 import { ExercisePicker } from '../src/ui/ExercisePicker';
 import { haptics } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
-import { longDate } from '../src/ui/labels';
+import { longDate, sessionTitle } from '../src/ui/labels';
 import { Pressy } from '../src/ui/Pressy';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, kindLabel, radius, space, themed } from '../src/ui/theme';
+import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
 
 type From = 'blank' | 'past' | 'plan';
 
@@ -64,7 +64,7 @@ export default function WorkoutNew() {
     if (!planned) { void start(false); return; }
     ActionSheetIOS.showActionSheetWithOptions(
       {
-        title: `${date === today ? 'Today' : 'That day'} already has ${kindLabel[planned.kind].toLowerCase()} planned`,
+        title: `${date === today ? 'Today' : 'That day'} already has ${sessionTitle(planned).toLowerCase()} planned`,
         message: 'Was this workout instead of it, or on top of it?',
         options: ['Cancel', 'This was the planned lift', 'Extra session'], cancelButtonIndex: 0,
       },
@@ -100,8 +100,8 @@ export default function WorkoutNew() {
           {past.length === 0 ? <T variant="footnote" color={color.textMuted}>No finished sessions yet.</T> : null}
           {past.map((w) => (
             <Pressy key={w.id} onPress={() => { setList(w.plan.exercises.filter((e) => !e.skipped).map((e) => ({ ...e }))); setFrom('blank'); haptics.select(); }}
-              style={styles.row} accessibilityLabel={`Copy ${kindLabel[w.kind]} from ${w.date}`}>
-              <T variant="subhead" style={{ flex: 1 }}>{kindLabel[w.kind]} · {longDate(w.date, weekdayOf(w.date))}</T>
+              style={styles.row} accessibilityLabel={`Copy ${sessionTitle(w.plan)} from ${w.date}`}>
+              <T variant="subhead" style={{ flex: 1 }}>{sessionTitle(w.plan)} · {longDate(w.date, weekdayOf(w.date))}</T>
               <T variant="caption" color={color.textMuted}>{w.plan.exercises.length} exercises</T>
             </Pressy>
           ))}

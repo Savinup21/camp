@@ -13,12 +13,12 @@ import { bestsByLift, buildHistory, categoryOf, monthActivity, REP_TARGETS, type
 import { Button } from '../../src/ui/Button';
 import { Card, Chip, Segmented } from '../../src/ui/controls';
 import { Icon } from '../../src/ui/Icon';
-import { ADJUST_LABEL, longDate } from '../../src/ui/labels';
+import { ADJUST_LABEL, longDate, sessionTitle } from '../../src/ui/labels';
 import { Pressy } from '../../src/ui/Pressy';
 import { safely } from '../../src/ui/safely';
 import { Screen } from '../../src/ui/Screen';
 import { T } from '../../src/ui/Text';
-import { color, kindColor, kindLabel, radius, space, themed } from '../../src/ui/theme';
+import { color, kindColor, radius, space, themed } from '../../src/ui/theme';
 
 type View_ = 'history' | 'lifts' | 'bests';
 const DOT = (): Record<Category, string> => ({ lifting: color.accent, fight: color.chartLine2, cardio: color.success });
@@ -152,10 +152,10 @@ function HistoryRow({ item, onLongPressTraining }: { item: HistoryItem; onLongPr
       ...[...new Set((w.plan.adjustedBy ?? []).map((r) => ADJUST_LABEL[r]))]].filter(Boolean).join(' · ');
     return (
       <Pressy onPress={() => router.push({ pathname: '/summary/[id]', params: { id: w.id } })} style={styles.item} pressedStyle={{ backgroundColor: color.surfacePressed }}
-        accessibilityLabel={`${kindLabel[w.kind]}, ${w.setsLogged} sets, ${w.durationMin ?? 0} minutes${tags ? `, ${tags}` : ''}`}>
+        accessibilityLabel={`${sessionTitle(w.plan)}, ${w.setsLogged} sets, ${w.durationMin ?? 0} minutes${tags ? `, ${tags}` : ''}`}>
         <View style={[styles.bar, { backgroundColor: kindColor[w.kind] }]} />
         <View style={{ flex: 1, gap: 2 }}>
-          <T variant="headline">{kindLabel[w.kind]}</T>
+          <T variant="headline">{sessionTitle(w.plan)}</T>
           {tags ? <T variant="caption" color={color.textMuted} numberOfLines={2}>{tags}</T> : null}
         </View>
         <T variant="footnote" color={color.textMuted} tabular>{w.setsLogged} sets · {w.durationMin ?? '—'} min</T>

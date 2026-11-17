@@ -7,7 +7,7 @@ import { Icon } from './Icon';
 import { DAY_SHORT, sessionTitle, sportLabel } from './labels';
 import { Pressy } from './Pressy';
 import { T } from './Text';
-import { color, intensityColor, intensityLabel, kindColor, kindLabel, radius, space, themed } from './theme';
+import { color, intensityColor, intensityLabel, kindColor, radius, space, themed } from './theme';
 
 interface Props {
   weekStart: string;
@@ -71,7 +71,7 @@ export function WeekView({ weekStart, sessions, sport, today, status, onPressSes
               ) : null}
               {lift ? (
                 <Pressy onPress={onPressSession && st !== 'missed' ? () => onPressSession(lift) : undefined} disabled={!onPressSession || st === 'missed'}
-                  accessibilityLabel={`${kindLabel[lift.kind]} session${st === 'done' ? ', done' : st === 'started' ? ', in progress' : st === 'missed' ? ', not logged' : ''}. ${lift.why}`}
+                  accessibilityLabel={`${sessionTitle(lift)} session${st === 'done' ? ', done' : st === 'started' ? ', in progress' : st === 'missed' ? ', not logged' : ''}. ${lift.why}`}
                   style={styles.lift} pressedStyle={{ backgroundColor: color.surfacePressed }}>
                   <View style={[styles.kindBar, { backgroundColor: kindColor[lift.kind] }]} />
                   <View style={{ flex: 1, gap: 4 }}>

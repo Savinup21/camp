@@ -22,14 +22,14 @@ import { trainingContext } from '../../src/state/hub';
 import { Card } from '../../src/ui/controls';
 import { safely } from '../../src/ui/safely';
 import { Icon } from '../../src/ui/Icon';
-import { DAY_SHORT, longDate } from '../../src/ui/labels';
+import { DAY_SHORT, longDate, sessionTitle } from '../../src/ui/labels';
 import { Screen } from '../../src/ui/Screen';
 import { SessionCard } from '../../src/ui/SessionCard';
 import { EmptyState } from '../../src/ui/EmptyState';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { DURATION, EASE } from '../../src/ui/motion';
 import { T } from '../../src/ui/Text';
-import { color, kindLabel, space, themed } from '../../src/ui/theme';
+import { color, space, themed } from '../../src/ui/theme';
 
 export default function Today() {
   // Changes at midnight and on returning to the app → the check-in resets each day.
@@ -92,7 +92,7 @@ export default function Today() {
           {session.adjustedBy?.includes('sharp_pain') ? <SharpPain /> : null}
           {locked ? (
             <LockedCard title="Today’s session is ready" source="today"
-              body={`Week 1 was free. Pro keeps building your plan around your training — today is ${kindLabel[session.kind].toLowerCase()}.`} />
+              body={`Week 1 was free. Pro keeps building your plan around your training — today is ${sessionTitle(session).toLowerCase()}.`} />
           ) : (
           // Re-keyed by the check-in result: submitting a check-in slides the (possibly changed) session up into place.
           <Animated.View key={`${session.id}|${checkIn?.id ?? 'none'}|${(session.adjustedBy ?? []).join(',')}`} entering={cardIn}>
@@ -132,7 +132,7 @@ function confirmOriginal(original: PlannedSession, onYes: () => void) {
     {
       title: 'Do the original session?',
       message: 'You checked in very low today. The original session is harder than your body may want. Do it anyway?',
-      options: ['Keep recovery', `Do the ${kindLabel[original.kind].toLowerCase()} session`],
+      options: ['Keep recovery', `Do the ${sessionTitle(original).toLowerCase()} session`],
       cancelButtonIndex: 0,
       destructiveButtonIndex: 1,
     },
@@ -203,7 +203,7 @@ function RestDay({ reason, beforeStart }: { reason: string; beforeStart: boolean
         <EmptyState illustration="restDay" title="Rest day" line={reason} />
       )}
       {upcoming ? (
-        <T variant="footnote" color={color.textMuted}>Next lift: {kindLabel[upcoming.kind]} on {DAY_SHORT[weekdayOf(upcoming.date)]}.</T>
+        <T variant="footnote" color={color.textMuted}>Next lift: {sessionTitle(upcoming)} on {DAY_SHORT[weekdayOf(upcoming.date)]}.</T>
       ) : null}
     </Card>
   );
