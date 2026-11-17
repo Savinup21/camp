@@ -53,6 +53,7 @@ Mark each step ✅ / ❌, and add a screenshot for anything that's ❌.
 - [ ] "Varies" session → Done asks how hard first.
 - [ ] More or less time? → 20 min shrinks today's session, 90 min adds sets to the main lifts; "Back to 45 min" restores. Swap session then asks how long you have. Swap session → Upper: the rest of the week moves around it; no Legs offered the day before hard sparring.
 - [ ] Your plan (from Today, Week icon and Settings): change split / days / minutes and watch the 7-day preview; Save rebuilds from today.
+- [ ] Weekly layout (Your plan): pin Legs to Monday and Rest to Sunday → preview shows Legs on Monday ("Legs on Mondays — your weekly layout.") and nothing Sunday. Pin more days than your days-per-week → Save asks "Change to N days a week?" (Cancel keeps the screen). Switch split → pins it doesn't have show "Camp picks". With hard sparring Tuesday, pinned Monday legs stay Monday but light.
 
 ## 7. Account
 - [ ] Sign in with Apple, then "Back up now". Sign out, then Continue with Google: the Settings header shows your email and "Google · backed up" (once the Google client ids are set).

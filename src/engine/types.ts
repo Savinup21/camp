@@ -21,6 +21,9 @@ export type Equipment =
 export type Units = 'kg' | 'lb';
 /** 0 = Monday … 6 = Sunday */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+/** One pinned day in the weekly layout: a session (with push/pull for push-pull-legs) or a rest day. */
+export type LayoutSlot = { kind: SessionKind; variant?: Variant } | 'rest';
+export type WeekLayout = Partial<Record<Weekday, LayoutSlot>>;
 
 export interface Profile {
   id: string;
@@ -36,6 +39,8 @@ export interface Profile {
   goal?: Goal;
   /** Override of the recommended split. Absent = use recommendSplit(). */
   split?: Split;
+  /** Fixed weekly layout: a weekday pinned to a session or to rest. Missing days are Camp's pick. */
+  layout?: WeekLayout;
   /** 20–90 min. 30 / 45 / 60 are the classic buckets; anything else maps to the nearest (templates.ts → bucketFor). */
   sessionMinutes: number;
 }
@@ -172,7 +177,7 @@ export type ReasonCode =
   // nutrition (fuel ranges)
   | 'fuel_rest' | 'fuel_light' | 'fuel_moderate' | 'fuel_hard'
   // the athlete's own call for the day
-  | 'chosen_today'
+  | 'chosen_today' | 'layout_day'
   // shadow timeline: heavy legs casting fatigue forward onto fight training (shadow.ts)
   | 'shadow_severe' | 'shadow_moderate' | 'shadow_same_day' | 'shadow_clear' | 'shadow_moved' | 'shadow_removed'
   | 'shadow_none_possible' | 'shadow_none_possible_week'

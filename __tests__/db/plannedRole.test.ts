@@ -26,7 +26,7 @@ const readBack = async (db: Db, id: string) => {
   return readPlanned(r as PlannedSessionRow, ex);
 };
 
-it('is the newest migration', () => expect(PLANNED_ROLE_VERSION).toBe(MIGRATIONS.length));
+it('is migration v11 (later migrations may follow)', () => expect(MIGRATIONS.length).toBeGreaterThanOrEqual(PLANNED_ROLE_VERSION));
 
 it('a pre-change database keeps every row; role is NULL on old rows', async () => {
   const db = await mvpDb();
@@ -36,7 +36,7 @@ it('a pre-change database keeps every row; role is NULL on old rows', async () =
   await migrate(db);
   const after = await dump(db);
   for (const t of Object.keys(before)) {
-    const strip = (rows: Row[]) => rows.map(({ role: _r, ...rest }) => rest); // v4 may already have created it
+    const strip = (rows: Row[]) => rows.map(({ role: _r, layout: _l, ...rest }) => rest); // v4 may already have created role; layout is v12
     expect({ t, rows: strip(after[t]) }).toEqual({ t, rows: strip(before[t]) });
   }
   expect(after.planned_exercises.every((r) => r.role === null)).toBe(true);

@@ -85,6 +85,7 @@ export const REASONS: Record<ReasonCode, Copy> = {
   fuel_moderate: () => 'Training day — carbs up a little to fuel the session.',
   fuel_hard: () => 'Hard training today — carbs are up to fuel it and recover.',
   chosen_today: (p) => `Your call: ${s(p, 'what')} today.`,
+  layout_day: (p) => `${cap(s(p, 'what'))} on ${s(p, 'day')}s — your weekly layout.`,
   // ---- shadow timeline (a scheduling heuristic, not a measurement of the body) ----
   shadow_severe: (p) => `${cap(s(p, 'what'))} ${s(p, 'hours')} hours before ${s(p, 'session')} — you’ll arrive flat.`,
   shadow_moderate: (p) => `Still carrying ${s(p, 'what')} into ${s(p, 'session')}.`,

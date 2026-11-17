@@ -1,7 +1,7 @@
 // Typed repositories over the Db surface. Soft deletes only (sync needs tombstones).
 import type {
   AgeBand, BodyRegion, Camp, CheckIn, Equipment, Experience, Goal, Intensity, LiftingDays, LoggedSet, PlannedSession, Profile,
-  SessionKind, Phase, Split, Sport, SportSession, Units, Variant, Weekday, WeekOverride, DayChoice, PriorDayType, PriorLiftingDay,
+  SessionKind, Phase, Split, Sport, SportSession, Units, Variant, Weekday, WeekLayout, WeekOverride, DayChoice, PriorDayType, PriorLiftingDay,
 } from '../engine/types';
 import { normalizeGoal, normalizeIntensity, normalizeSplit } from '../engine/legacy';
 import { readPlanned, writePlanned, type PlannedExerciseRow, type PlannedSessionRow } from './planRows';
@@ -40,7 +40,7 @@ export interface StoredProfile extends Profile { planStartDate: string }
 interface ProfileRow {
   id: string; sport: string; experience: string; age_band: string; bodyweight_kg: number | null; units: string;
   equipment: string; lifting_days: number; session_minutes: number; plan_start_date: string;
-  goal: string | null; split: string | null;
+  goal: string | null; split: string | null; layout?: string | null;
 }
 
 export async function getProfile(db: Db): Promise<StoredProfile | null> {
@@ -55,21 +55,45 @@ export async function getProfile(db: Db): Promise<StoredProfile | null> {
     liftingDaysPerWeek: r.lifting_days as LiftingDays, sessionMinutes: r.session_minutes,
     planStartDate: r.plan_start_date,
     ...withGoalSplit(normalizeGoal(r.goal as Goal | 'fight' | null), normalizeSplit(r.split as Split | 'full' | 'auto' | null)),
+    ...withLayout(parseLayout(r.layout ?? null)),
   };
+}
+
+const withLayout = (layout: WeekLayout | undefined) => (layout ? { layout } : {});
+const KINDS: readonly SessionKind[] = ['full_body', 'upper', 'lower', 'power', 'lower_light', 'strength_endurance', 'recovery'];
+const VARIANTS: readonly string[] = ['A', 'B', 'C', 'push', 'pull'];
+
+/** Tolerant parse of profile.layout. Bad days/kinds are dropped, a bad variant is dropped; nothing usable → undefined. */
+export function parseLayout(raw: string | null): WeekLayout | undefined {
+  if (!raw) return undefined;
+  let v: unknown;
+  try { v = JSON.parse(raw); } catch { return undefined; }
+  if (!v || typeof v !== 'object') return undefined;
+  const out: WeekLayout = {};
+  for (const [k, slot] of Object.entries(v as Record<string, unknown>)) {
+    const d = Number(k);
+    if (!Number.isInteger(d) || d < 0 || d > 6) continue;
+    if (slot === 'rest') { out[d as Weekday] = 'rest'; continue; }
+    const o = slot as { kind?: unknown; variant?: unknown } | null;
+    if (!o || typeof o !== 'object' || !KINDS.includes(o.kind as SessionKind)) continue;
+    out[d as Weekday] = { kind: o.kind as SessionKind, ...(VARIANTS.includes(o.variant as string) ? { variant: o.variant as Variant } : {}) };
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 export async function saveProfile(db: Db, p: StoredProfile): Promise<void> {
   const t = nowIso();
   await db.runAsync(
-    `INSERT INTO profile (id, sport, experience, age_band, bodyweight_kg, units, equipment, lifting_days, session_minutes, plan_start_date, goal, split, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO profile (id, sport, experience, age_band, bodyweight_kg, units, equipment, lifting_days, session_minutes, plan_start_date, goal, split, layout, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET sport = excluded.sport, experience = excluded.experience, age_band = excluded.age_band,
        bodyweight_kg = excluded.bodyweight_kg, units = excluded.units, equipment = excluded.equipment,
        lifting_days = excluded.lifting_days, session_minutes = excluded.session_minutes,
-       plan_start_date = excluded.plan_start_date, goal = excluded.goal, split = excluded.split,
+       plan_start_date = excluded.plan_start_date, goal = excluded.goal, split = excluded.split, layout = excluded.layout,
        updated_at = excluded.updated_at, deleted_at = NULL`,
     [p.id, p.sport, p.experience, p.ageBand, p.bodyweightKg ?? null, p.units, JSON.stringify(p.equipment),
-      p.liftingDaysPerWeek, p.sessionMinutes, p.planStartDate, p.goal ?? 'all_round', p.split ?? 'auto', t, t],
+      p.liftingDaysPerWeek, p.sessionMinutes, p.planStartDate, p.goal ?? 'all_round', p.split ?? 'auto',
+      p.layout && Object.keys(p.layout).length ? JSON.stringify(p.layout) : null, t, t],
   );
 }
 

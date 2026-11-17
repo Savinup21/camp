@@ -79,7 +79,7 @@ export function usualMinutes(cardio: readonly CardioEntry[], sportSessionId: str
 export interface SwapOption { kind: SessionKind; variant?: Variant; label: string }
 
 /** What a swap can turn today into, per split — the same menu the athlete's plan is built from. */
-const SPLIT_SWAPS: Record<Split, SwapOption[]> = {
+export const SPLIT_SWAPS: Record<Split, SwapOption[]> = {
   full_body: [{ kind: 'full_body', label: 'Full body' }, { kind: 'power', label: 'Power' }, { kind: 'recovery', label: 'Recovery' }],
   upper_lower: [
     { kind: 'upper', label: 'Upper' }, { kind: 'lower', label: 'Lower' }, { kind: 'lower_light', label: 'Light legs' },

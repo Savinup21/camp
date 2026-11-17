@@ -180,12 +180,19 @@ export const MIGRATIONS: readonly Migration[] = [
     const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(planned_exercises)', []);
     if (!cols.some((c) => c.name === 'role')) await db.execAsync('ALTER TABLE planned_exercises ADD COLUMN role TEXT;');
   },
+  // v12 — profile.layout (fixed weekly layout): JSON { "0": { kind, variant? } | "rest", ... } or NULL (Camp picks every day).
+  async (db) => {
+    const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(profile)', []);
+    if (!cols.some((c) => c.name === 'layout')) await db.execAsync('ALTER TABLE profile ADD COLUMN layout TEXT;');
+  },
 ];
 
 /** The migration that added profile.prior_lifting_days (1-based user_version). */
 export const PRIOR_LIFTING_VERSION = 10;
 /** The migration that added planned_exercises.role. */
 export const PLANNED_ROLE_VERSION = 11;
+/** The migration that added profile.layout. */
+export const LAYOUT_VERSION = 12;
 
 /** Every table holding the athlete's data — used by "delete account and data". */
 export const ALL_TABLES = [

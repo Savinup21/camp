@@ -9,12 +9,12 @@ import { applyDeload, deloadFor } from './deload';
 import { applyProgression } from './progression';
 import { reason } from './reasons';
 import { applyWeeklySafety, hasHeavyLegs, type SafetyContext } from './safety';
-import { blockedGroups, dayIntensity, placeSessions, type FixedDay, type Placement } from './schedule';
+import { blockedGroups, dayIntensity, placeSessions, type FixedDay, type Placement, type Slotted } from './schedule';
 import { buildSession, type BuildArgs } from './sessions';
 import { getExercise } from './select';
 import type { TemplateKey } from './templates';
 import type {
-  AdjustmentReason, Camp, CheckIn, DayChoice, FatigueGroup, LoggedSet, PastSession, Phase, PlannedSession, Profile, Reason, SessionKind, SportSession, WeekOverride, Pattern,
+  AdjustmentReason, Camp, CheckIn, DayChoice, FatigueGroup, LoggedSet, PastSession, Phase, PlannedSession, Profile, Reason, SessionKind, SportSession, WeekOverride, Pattern, Variant, Weekday,
 } from './types';
 
 export interface PlanInput {
@@ -165,13 +165,31 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
   // The athlete's per-day calls (D17): a chosen kind is a fixed slot, so the rest of the mix is placed around it.
   const choices = (input.dayChoices ?? []).filter((c) => startOfWeek(c.date) === weekStart && openDays.includes(weekdayOf(c.date)));
   const chosen = choices.filter((c) => c.kind && !fixed.some((f) => f.weekday === weekdayOf(c.date)));
-  const placed = placeSessions(schedule, profile, phase, {
-    fixed: [...fixed, ...chosen.map((c) => ({ weekday: weekdayOf(c.date), slot: { kind: c.kind!, ...(c.variant ? { variant: c.variant } : {}) } }))], openDays, blockedFromLastWeek: lastSunday.length > 0 ? { 0: lastSunday } : {}, nextMonday, prevSunday, nextWeek,
+  // The weekly layout: below logged sessions and today's own call, above Camp's pick. Rest days leave the open days.
+  const taken = (d: number) => fixed.some((f) => f.weekday === d) || chosen.some((c) => weekdayOf(c.date) === d);
+  const layout = profile.layout ?? {};
+  const pinned = openDays.flatMap((d): { weekday: Weekday; slot: Slotted }[] => {
+    const l = layout[d as Weekday];
+    return l && l !== 'rest' && !taken(d) ? [{ weekday: d as Weekday, slot: { kind: l.kind, ...(l.variant ? { variant: l.variant } : {}) } }] : [];
   });
-  const extra: Placement[] = chosen.map((c) => ({
-    weekday: weekdayOf(c.date), kind: c.kind!, ...(c.variant ? { variant: c.variant } : {}),
-    why: reason('chosen_today', { what: c.variant === 'push' ? 'push' : c.variant === 'pull' ? 'pull' : CHOICE_WORD[c.kind!] }), notes: [], conflict: false, lightened: false,
-  }));
+  const free = openDays.filter((d) => layout[d as Weekday] !== 'rest' || taken(d));
+  const placed = placeSessions(schedule, profile, phase, {
+    fixed: [
+      ...fixed, ...chosen.map((c) => ({ weekday: weekdayOf(c.date), slot: { kind: c.kind!, ...(c.variant ? { variant: c.variant } : {}) } })), ...pinned,
+    ],
+    openDays: free, blockedFromLastWeek: lastSunday.length > 0 ? { 0: lastSunday } : {}, nextMonday, prevSunday, nextWeek,
+  });
+  const wordFor = (kind: SessionKind, variant?: Variant) => (variant === 'push' ? 'push' : variant === 'pull' ? 'pull' : CHOICE_WORD[kind]);
+  const extra: Placement[] = [
+    ...chosen.map((c) => ({
+      weekday: weekdayOf(c.date), kind: c.kind!, ...(c.variant ? { variant: c.variant } : {}),
+      why: reason('chosen_today', { what: wordFor(c.kind!, c.variant) }), notes: [], conflict: false, lightened: false,
+    })),
+    ...pinned.map((p) => ({
+      weekday: p.weekday, ...p.slot,
+      why: reason('layout_day', { what: wordFor(p.slot.kind, p.slot.variant), day: WEEKDAY_NAMES[p.weekday] }), notes: [], conflict: false, lightened: false,
+    })),
+  ];
   const all = extra.length ? [...placed, ...extra].sort((x, y) => x.weekday - y.weekday) : placed;
   const minutesOn = (date: string) => choices.find((c) => c.date === date && c.minutes)?.minutes;
   // Week-level pattern coverage: sessions already done this week count, then each built session adds its own.
