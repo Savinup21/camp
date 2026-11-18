@@ -20,4 +20,4 @@
 Write down in `docs/AUDIT.md` (changes log): installs (App Store Connect), onboarding completion, activation, check-ins, purchases by paywall source. What surprised you.
 
 ## Then
-Black Friday → Christmas posts → Jan 1–7 founding-price last call ($19.99 first year ends Jan 7, 2027; switch the offer back to the free trial on Jan 8 — `docs/STORE_SETUP.md` §4).
+Black Friday → Christmas posts. Offer: yearly with a 7-day free trial (no founding price — `docs/STORE_SETUP.md` §3).

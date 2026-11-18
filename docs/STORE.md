@@ -61,7 +61,7 @@ General fitness guidance, not medical advice. Stop and see a professional if you
 Thanks for reviewing Camp.
 
 • No account is needed. All core features work signed out. Signing in is optional (it backs up data): Sign in with Apple, or Continue with Google — Apple is always offered alongside Google.
-• To see Pro features during review, buy either plan with a sandbox account on the paywall (Settings → See Pro, or any gold Pro card). Yearly currently has an introductory offer: $19.99 paid up front for the first year, then $29.99/year. Restore purchases is in Settings and on the paywall.
+• To see Pro features during review, buy either plan with a sandbox account on the paywall (Settings → See Pro, or any gold Pro card). Yearly has a 7-day free trial for new subscribers, then $29.99/year; monthly is $4.99. Restore purchases is in Settings and on the paywall.
 • Account deletion: Settings → Delete account and data (type DELETE). It deletes all server data, revokes the Sign in with Apple token and Camp's Google access.
 • Photo food estimate: on first use the app asks for explicit permission before a meal photo is sent to OpenAI (through our server) for an estimate. The photo isn't stored, and every estimate is editable before it's logged.
 • Age: the app is for ages 13+ and stops onboarding for under-13s. Nutrition goals can't drive larger deficits in the 3 weeks before a fight. The app never gives weight-cut, dehydration or weigh-in advice and shows "talk to your coach" guidance.

@@ -72,6 +72,6 @@ Camp is on the App Store: [App Store link]
 
 It plans your lifting around your sparring, adjusts when you're beat up, and builds toward your fight date. Your first week is free.
 
-Founding price: $19.99 for your first year (then $29.99/year), for new subscribers through January 7, 2027.
+Yearly starts with a 7-day free trial, then $29.99/year. Or $4.99/month.
 
 — Savinu, Camp

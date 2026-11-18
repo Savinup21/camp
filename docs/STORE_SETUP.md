@@ -19,17 +19,14 @@ One subscription group: **Camp Pro**.
 - [ ] Let ASC fill other countries from the USA price (or set them yourself).
 - [ ] Attach both to the first app version when you submit it.
 
-## 3. Launch offer on `camp_pro_yearly` (through Jan 7, 2027)
+## 3. Introductory offer on `camp_pro_yearly`: 7-day free trial
 ASC → `camp_pro_yearly` → Subscription Prices → **Introductory Offers** → Create:
-- [ ] Type **Pay up front**, duration **1 year**, price **$19.99**, eligibility **new subscribers**.
-- [ ] Start: launch day. **End: January 7, 2027.**
+- [ ] Type **Free trial**, duration **1 week**, eligibility **new subscribers**, start on launch day, no end date.
 
-The app shows "Founding price — ends Jan 7" only while this pay-up-front offer is live *and* it's on or before Jan 7 in New York (`LAUNCH_OFFER_END` in `src/config.ts`). If you end it early or extend it, change `LAUNCH_OFFER_END` too (banner copy says "Jan 7").
-
-## 4. Switch back to the free trial (January 8, 2027)
-- [ ] Create a new Introductory Offer on `camp_pro_yearly`: **Free trial, 1 week**, new subscribers, **start Jan 8, 2027**, no end date.
-- Apple allows only one intro offer active per territory at a time — the dates must not overlap. You can create the Jan 8 offer in advance.
-- Nothing to change in the app: the paywall switches to "7 days free, then $29.99/year" automatically, and the trial timeline appears.
+The paywall reads the offer from the App Store: it shows "7 days free, then $29.99/year" and the trial timeline automatically.
+(Not used: a pay-up-front "founding price". The app still supports one — it shows "Founding price — ends Jan 7" only if a
+pay-up-front yearly offer is live and it's on or before `LAUNCH_OFFER_END` in `src/config.ts` — so nothing changes unless
+you create one.)
 
 ## 5. Offer codes (not in v1.0)
 v1.0 ships without offer codes: "Redeem a code" is hidden (`FEATURES.OFFER_CODES`, off) and the production release guard fails if it's switched on. When you add codes later: create them below, set `EXPO_PUBLIC_OFFER_CODES=true` in the production profile and remove the check in `scripts/releaseGuard.js`.
