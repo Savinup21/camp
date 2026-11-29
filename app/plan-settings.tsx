@@ -33,26 +33,30 @@ export default function PlanSettings() {
   const [days, setDays] = useState<LiftingDays>(p?.liftingDaysPerWeek ?? 3);
   const [minutes, setMinutes] = useState(p?.sessionMinutes ?? 45);
   const [layout, setLayout] = useState<WeekLayout>(p?.layout ?? {});
+  const [intensity, setIntensity] = useState<'normal' | 'hard'>(p?.intensity ?? 'normal');
   const [saving, setSaving] = useState(false);
   const today = localToday();
 
   const draft = useMemo(() => {
     if (!p) return null;
-    const { split: _s, layout: _l, ...rest } = p;
+    const { split: _s, layout: _l, intensity: _i, ...rest } = p;
     const eff = split === 'recommended' ? recommendSplit(p.goal ?? 'all_round', days).split : (split as Split);
     const fitted = fitLayout(layout, eff); // pins the chosen split doesn't have become Camp's pick
     return {
       ...rest, liftingDaysPerWeek: days, sessionMinutes: minutes, ...(split === 'recommended' ? {} : { split: split as Split }),
       ...(Object.keys(fitted).length ? { layout: fitted } : {}),
+      ...(intensity === 'hard' ? { intensity: 'hard' as const } : {}),
     };
-  }, [p, split, days, minutes, layout]);
+  }, [p, split, days, minutes, layout, intensity]);
   const preview = useMemo(() => (draft ? futurePlan({ ...data, profile: draft }, today).filter((s) => s.date <= addDaysISO(today, 6)) : []), [data, draft, today]);
   if (!p || !draft) return null;
   const rec = recommendSplit(p.goal ?? 'all_round', days);
   const hint = daysHint(days, split, { sport: p.sport, sessions: data.sport, goal: p.goal ?? 'all_round' });
   const effSplit = draft.split ?? rec.split;
   const sameLayout = JSON.stringify(draft.layout ?? {}) === JSON.stringify(p.layout ?? {});
-  const changed = split !== (p.split ?? 'recommended') || days !== p.liftingDaysPerWeek || minutes !== p.sessionMinutes || !sameLayout;
+  const changed = split !== (p.split ?? 'recommended') || days !== p.liftingDaysPerWeek || minutes !== p.sessionMinutes || !sameLayout
+    || intensity !== (p.intensity ?? 'normal');
+  const teen = p.ageBand === '13_15'; // Hard is hidden (and ignored by the engine) for 13–15
 
   const pickDay = async (d: Weekday) => {
     const opts = layoutOptions(effSplit);
@@ -85,7 +89,7 @@ export default function PlanSettings() {
     setSaving(true);
     const ok = await safely('save your plan', async () => { await actions.updateProfile({ ...draft, liftingDaysPerWeek: liftingDays }); return true; });
     if (!ok) { setSaving(false); return; }
-    track('plan_settings_saved', { split, days: liftingDays, minutes, layoutDays: Object.keys(draft.layout ?? {}).length });
+    track('plan_settings_saved', { split, days: liftingDays, minutes, layoutDays: Object.keys(draft.layout ?? {}).length, intensity });
     haptics.commit();
     router.back();
   };
@@ -116,6 +120,18 @@ export default function PlanSettings() {
         <Stepper label="minutes" value={minutes} step={SESSION_MINUTES.step} min={SESSION_MINUTES.min} max={SESSION_MINUTES.max} onChange={setMinutes} />
         <T variant="footnote" color={color.textMuted}>Plus a 5-minute warm-up. Different one day? Use “More or less time?” on Today instead.</T>
       </View>
+
+      {teen ? null : (
+        <View style={{ gap: space.sm }}>
+          <T variant="subhead">Intensity{pro ? '' : ' · Pro'}</T>
+          {pro ? (
+            <Segmented options={[{ value: 'normal' as const, label: 'Normal' }, { value: 'hard' as const, label: 'Hard' }]} value={intensity} onChange={setIntensity} />
+          ) : (
+            <Group><Row icon="flame.fill" label="Hard" value="Pro" onPress={() => openPaywall('settings')} /></Group>
+          )}
+          <T variant="footnote" color={color.textMuted}>Hard: closer to failure, more sets, shorter rest. Safety adjustments still apply.</T>
+        </View>
+      )}
 
       <Group title="Weekly layout" footer="Pin a session or a rest day to any day. Camp fills the other days around your training, and still keeps heavy work light before hard sessions.">
         {([0, 1, 2, 3, 4, 5, 6] as Weekday[]).map((d) => (
