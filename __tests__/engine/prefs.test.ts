@@ -1,5 +1,5 @@
 // Training preferences in the engine: Never list (Task 2), Every week favourites (Task 3).
-import { addDays, generatePlan, noteSkippedFavourites, startOfWeek, type PlanInput } from '../../src/engine';
+import { addDays, generatePlan, noteSkippedFavourites, placeFavourites, startOfWeek, type PlanInput } from '../../src/engine';
 import { heavyCapable } from '../../src/engine/groups';
 import { estimateMinutes } from '../../src/engine/sessions';
 import { customExercise, customSession } from '../../src/engine/custom';
@@ -161,5 +161,23 @@ describe('Every week favourites', () => {
   it('a favourite still in the session is not noted', () => {
     const fav = base[0].exercises[0].exerciseId;
     expect(noteSkippedFavourites(base[0], base[0], [fav])).toEqual(base[0]);
+  });
+});
+
+describe('favourites never add volume to reduced weeks', () => {
+  const fav = pick(false);
+  const lift = base.find((s) => s.kind !== 'recovery')!;
+  it('no extra exercise on a deload session', () => {
+    const deload: PlannedSession = { ...lift, adjustedBy: ['deload_scheduled'] };
+    const [out] = placeFavourites([deload], { ...BOXER, favourites: [fav.id] }, []);
+    expect(out.exercises).toEqual(deload.exercises);
+    expect(out.notes).toContain(`${fav.name} skipped: deload week.`);
+  });
+  it('no extra exercise in taper or fight week', () => {
+    for (const phase of ['taper', 'fight_week'] as const) {
+      const [out] = placeFavourites([{ ...lift, phase }], { ...BOXER, favourites: [fav.id] }, []);
+      expect(out.exercises).toEqual(lift.exercises);
+      expect(out.notes.some((n) => n.startsWith(`${fav.name} skipped:`))).toBe(true);
+    }
   });
 });

@@ -17,6 +17,14 @@ function unavailable(ex: Exercise, profile: Profile): string | null {
   return null;
 }
 
+/** Sessions where safety has cut volume: a favourite may take a slot there (same dose), never add one. */
+function reducedWhy(s: PlannedSession): string | null {
+  if ((s.adjustedBy ?? []).some((a) => a === 'deload_scheduled' || a === 'deload_early')) return 'deload week';
+  if (s.phase === 'taper') return 'taper week';
+  if (s.phase === 'fight_week') return 'fight week';
+  return null;
+}
+
 const sharedRegions = (s: PlannedSession, ex: Exercise) =>
   s.exercises.reduce((n, pe) => n + getExercise(pe.exerciseId).regions.filter((r) => ex.regions.includes(r)).length, 0);
 
@@ -62,8 +70,10 @@ export function placeFavourites(sessions: PlannedSession[], profile: Profile, lo
       out[slot.i] = { ...s, exercises };
       continue;
     }
-    // Otherwise append to the session sharing the most body regions (ties: earliest date).
-    const best = [...candidates].sort((a, b) => sharedRegions(b.s, fav) - sharedRegions(a.s, fav) || (a.s.date < b.s.date ? -1 : a.s.date > b.s.date ? 1 : 0))[0];
+    // Otherwise append to the session sharing the most body regions (ties: earliest date) — never to a reduced one.
+    const open = candidates.filter(({ s }) => !reducedWhy(s));
+    if (open.length === 0) { notes.push(reason('favourite_skipped', { what: fav.name, why: reducedWhy(candidates[0].s)! })); continue; }
+    const best = [...open].sort((a, b) => sharedRegions(b.s, fav) - sharedRegions(a.s, fav) || (a.s.date < b.s.date ? -1 : a.s.date > b.s.date ? 1 : 0))[0];
     out[best.i] = append(best.s, fav, profile);
   }
   out = out.map((s) => ({ ...s }));
