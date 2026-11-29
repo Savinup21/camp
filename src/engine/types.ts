@@ -41,6 +41,12 @@ export interface Profile {
   split?: Split;
   /** Fixed weekly layout: a weekday pinned to a session or to rest. Missing days are Camp's pick. */
   layout?: WeekLayout;
+  /** Training intensity (Pro). Absent = 'normal'. Ignored for age band 13_15. */
+  intensity?: 'normal' | 'hard';
+  /** Every week (Pro): exercise ids placed at least once a week when safe. Absent and empty mean the same. */
+  favourites?: string[];
+  /** Never (Pro): exercise ids Camp never picks. Absent and empty mean the same. */
+  never?: string[];
   /** 20–90 min. 30 / 45 / 60 are the classic buckets; anything else maps to the nearest (templates.ts → bucketFor). */
   sessionMinutes: number;
 }

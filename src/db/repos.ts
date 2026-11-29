@@ -4,6 +4,7 @@ import type {
   SessionKind, Phase, Split, Sport, SportSession, Units, Variant, Weekday, WeekLayout, WeekOverride, DayChoice, PriorDayType, PriorLiftingDay,
 } from '../engine/types';
 import { normalizeGoal, normalizeIntensity, normalizeSplit } from '../engine/legacy';
+import { getExercise } from '../engine/select';
 import { readPlanned, writePlanned, type PlannedExerciseRow, type PlannedSessionRow } from './planRows';
 import { inTx, nowIso, type Db } from './driver';
 import { newId } from '../lib/ids';
@@ -41,6 +42,7 @@ interface ProfileRow {
   id: string; sport: string; experience: string; age_band: string; bodyweight_kg: number | null; units: string;
   equipment: string; lifting_days: number; session_minutes: number; plan_start_date: string;
   goal: string | null; split: string | null; layout?: string | null;
+  intensity?: string | null; favourites?: string | null; never?: string | null;
 }
 
 export async function getProfile(db: Db): Promise<StoredProfile | null> {
@@ -56,8 +58,33 @@ export async function getProfile(db: Db): Promise<StoredProfile | null> {
     planStartDate: r.plan_start_date,
     ...withGoalSplit(normalizeGoal(r.goal as Goal | 'fight' | null), normalizeSplit(r.split as Split | 'full' | 'auto' | null)),
     ...withLayout(parseLayout(r.layout ?? null)),
+    ...withPrefs(r),
   };
 }
+
+function withPrefs(r: ProfileRow): Pick<Profile, 'intensity' | 'favourites' | 'never'> {
+  const favourites = parseIdList(r.favourites ?? null);
+  const never = parseIdList(r.never ?? null);
+  return {
+    ...(r.intensity === 'normal' || r.intensity === 'hard' ? { intensity: r.intensity } : {}),
+    ...(favourites ? { favourites } : {}),
+    ...(never ? { never } : {}),
+  };
+}
+
+const knownExercise = (id: string) => { try { getExercise(id); return true; } catch { return false; } };
+
+/** Tolerant parse of a stored exercise id list. Non-strings, duplicates and ids no longer in the library are dropped; nothing usable → undefined. */
+export function parseIdList(raw: string | null): string[] | undefined {
+  if (!raw) return undefined;
+  let v: unknown;
+  try { v = JSON.parse(raw); } catch { return undefined; }
+  if (!Array.isArray(v)) return undefined;
+  const out = [...new Set(v.filter((x): x is string => typeof x === 'string' && knownExercise(x)))];
+  return out.length ? out : undefined;
+}
+
+const idListJson = (ids: string[] | undefined) => (ids && ids.length ? JSON.stringify(ids) : null);
 
 const withLayout = (layout: WeekLayout | undefined) => (layout ? { layout } : {});
 const KINDS: readonly SessionKind[] = ['full_body', 'upper', 'lower', 'power', 'lower_light', 'strength_endurance', 'recovery'];
@@ -84,16 +111,18 @@ export function parseLayout(raw: string | null): WeekLayout | undefined {
 export async function saveProfile(db: Db, p: StoredProfile): Promise<void> {
   const t = nowIso();
   await db.runAsync(
-    `INSERT INTO profile (id, sport, experience, age_band, bodyweight_kg, units, equipment, lifting_days, session_minutes, plan_start_date, goal, split, layout, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO profile (id, sport, experience, age_band, bodyweight_kg, units, equipment, lifting_days, session_minutes, plan_start_date, goal, split, layout, intensity, favourites, never, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET sport = excluded.sport, experience = excluded.experience, age_band = excluded.age_band,
        bodyweight_kg = excluded.bodyweight_kg, units = excluded.units, equipment = excluded.equipment,
        lifting_days = excluded.lifting_days, session_minutes = excluded.session_minutes,
        plan_start_date = excluded.plan_start_date, goal = excluded.goal, split = excluded.split, layout = excluded.layout,
+       intensity = excluded.intensity, favourites = excluded.favourites, never = excluded.never,
        updated_at = excluded.updated_at, deleted_at = NULL`,
     [p.id, p.sport, p.experience, p.ageBand, p.bodyweightKg ?? null, p.units, JSON.stringify(p.equipment),
       p.liftingDaysPerWeek, p.sessionMinutes, p.planStartDate, p.goal ?? 'all_round', p.split ?? 'auto',
-      p.layout && Object.keys(p.layout).length ? JSON.stringify(p.layout) : null, t, t],
+      p.layout && Object.keys(p.layout).length ? JSON.stringify(p.layout) : null,
+      p.intensity === 'hard' ? 'hard' : null, idListJson(p.favourites), idListJson(p.never), t, t],
   );
 }
 

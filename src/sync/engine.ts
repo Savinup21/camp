@@ -15,7 +15,7 @@ export interface TableSpec {
 const SYNC = ['id', 'created_at', 'updated_at', 'deleted_at'] as const;
 
 export const SYNC_TABLES: readonly TableSpec[] = [
-  { name: 'profile', columns: [...SYNC, 'sport', 'experience', 'age_band', 'bodyweight_kg', 'units', 'equipment', 'lifting_days', 'session_minutes', 'plan_start_date', 'goal', 'split', 'prior_lifting_days', 'layout'] },
+  { name: 'profile', columns: [...SYNC, 'sport', 'experience', 'age_band', 'bodyweight_kg', 'units', 'equipment', 'lifting_days', 'session_minutes', 'plan_start_date', 'goal', 'split', 'prior_lifting_days', 'layout', 'intensity', 'favourites', 'never'] },
   { name: 'sport_sessions', columns: [...SYNC, 'weekday', 'intensity', 'time_of_day'] },
   { name: 'week_overrides', columns: [...SYNC, 'week_start', 'op', 'sport_session_id', 'weekday', 'intensity', 'time_of_day', 'sessions_json'] },
   { name: 'camps', columns: [...SYNC, 'event_date', 'event_type', 'active', 'ended_at'] },

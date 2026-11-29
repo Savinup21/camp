@@ -36,7 +36,7 @@ it('a pre-change database keeps every row; role is NULL on old rows', async () =
   await migrate(db);
   const after = await dump(db);
   for (const t of Object.keys(before)) {
-    const strip = (rows: Row[]) => rows.map(({ role: _r, layout: _l, ...rest }) => (t === 'logged_sets' ? (({ units: _u, ...r }) => r)(rest) : rest)); // role: v4/v11; layout v12; logged_sets.units v13
+    const strip = (rows: Row[]) => rows.map(({ role: _r, layout: _l, ...rest }) => (t === 'logged_sets' ? (({ units: _u, ...r }) => r)(rest) : t === 'profile' ? (({ intensity: _i, favourites: _f, never: _n, ...r }) => r)(rest) : rest)); // role: v4/v11; layout v12; logged_sets.units v13; profile prefs v14
     expect({ t, rows: strip(after[t]) }).toEqual({ t, rows: strip(before[t]) });
   }
   expect(after.planned_exercises.every((r) => r.role === null)).toBe(true);

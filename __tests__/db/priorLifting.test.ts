@@ -36,7 +36,7 @@ describe('migration: prior_lifting_days', () => {
     const after = await dump(db);
     expect(Object.keys(after)).toEqual(Object.keys(before));
     for (const t of Object.keys(before)) {
-      const strip = (rows: Row[]) => rows.map(({ prior_lifting_days: _drop, layout: _later, ...rest }) => (t === 'logged_sets' ? (({ units: _u, ...r }) => r)(rest) : rest)); // layout v12; logged_sets.units v13
+      const strip = (rows: Row[]) => rows.map(({ prior_lifting_days: _drop, layout: _later, ...rest }) => (t === 'logged_sets' ? (({ units: _u, ...r }) => r)(rest) : t === 'profile' ? (({ intensity: _i, favourites: _f, never: _n, ...r }) => r)(rest) : rest)); // layout v12; logged_sets.units v13; profile prefs v14
       expect({ t, rows: strip(after[t]) }).toEqual({ t, rows: before[t] });
     }
     expect(after.profile.map((p) => p.prior_lifting_days)).toEqual([null]);

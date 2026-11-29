@@ -192,6 +192,13 @@ export const MIGRATIONS: readonly Migration[] = [
     const p = await db.getFirstAsync<{ units: string }>('SELECT units FROM profile WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT 1', []);
     if (p) await db.runAsync('UPDATE logged_sets SET units = ? WHERE units IS NULL AND load IS NOT NULL', [p.units]);
   },
+  // v14 — training preferences: profile.intensity ('normal' | 'hard' | NULL), favourites / never (JSON exercise id arrays or NULL).
+  async (db) => {
+    const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(profile)', []);
+    for (const c of ['intensity', 'favourites', 'never']) {
+      if (!cols.some((x) => x.name === c)) await db.execAsync(`ALTER TABLE profile ADD COLUMN ${c} TEXT;`);
+    }
+  },
 ];
 
 /** The migration that added profile.prior_lifting_days (1-based user_version). */
@@ -202,6 +209,8 @@ export const PLANNED_ROLE_VERSION = 11;
 export const LAYOUT_VERSION = 12;
 /** The migration that added logged_sets.units. */
 export const LOAD_UNITS_VERSION = 13;
+/** The migration that added profile.intensity / favourites / never. */
+export const EXERCISE_PREFS_VERSION = 14;
 
 /** Every table holding the athlete's data — used by "delete account and data". */
 export const ALL_TABLES = [
