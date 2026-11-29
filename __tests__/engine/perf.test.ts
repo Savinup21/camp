@@ -1,6 +1,7 @@
 // §7 performance: plan regeneration < 100 ms. Measured on the stored horizon (2 weeks) with a year of history,
 // worst-case inputs (6 lifting days, busy schedule, camp). Median of several runs to avoid JIT noise.
-import { addDays, generatePlan, type LoggedSet, type PastSession } from '../../src/engine';
+import { addDays, generatePlan, type LoggedSet, type PastSession, type Profile } from '../../src/engine';
+import { available } from '../../src/engine/select';
 import { BOXER, BOXER_SPORT, camp, WEEK_START } from './fixtures';
 
 const logs: LoggedSet[] = [];
@@ -12,10 +13,13 @@ for (let d = 0; d < 365; d += 2) {
   }
 }
 
-function run(): number {
+// Training preferences worst case: 10 Every week favourites.
+const FAVOURITES = available(BOXER).filter((e) => e.pattern !== 'mobility').map((e) => e.id).slice(0, 10);
+
+function run(over: Partial<Profile> = {}): number {
   const t = performance.now();
   generatePlan({
-    profile: { ...BOXER, liftingDaysPerWeek: 6 }, recurringSchedule: BOXER_SPORT, weekOverrides: [], logs, sessions, checkIns: [],
+    profile: { ...BOXER, liftingDaysPerWeek: 6, ...over }, recurringSchedule: BOXER_SPORT, weekOverrides: [], logs, sessions, checkIns: [],
     fromDate: WEEK_START, horizonDays: 13, camp: camp(addDays(WEEK_START, 40)), planStartDate: addDays(WEEK_START, -365),
   });
   return performance.now() - t;
@@ -27,4 +31,13 @@ it('regenerates two weeks in under 100 ms', () => {
   const median = times[3];
   console.log(`generatePlan median ${median.toFixed(1)} ms`);
   expect(median).toBeLessThan(100);
+});
+
+it('regenerates two weeks in under 100 ms with 10 favourites', () => {
+  expect(FAVOURITES).toHaveLength(10);
+  const go = () => run({ favourites: FAVOURITES });
+  go(); go();
+  const times = Array.from({ length: 7 }, go).sort((a, b) => a - b);
+  console.log(`generatePlan (10 favourites) median ${times[3].toFixed(1)} ms`);
+  expect(times[3]).toBeLessThan(100);
 });

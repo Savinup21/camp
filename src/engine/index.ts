@@ -15,6 +15,7 @@ export { alternatives, getExercise, available } from './select';
 export { EXERCISES } from './exercises';
 export { loadHint, estimate1RM, topSetHistory, suggestLoad } from './progression';
 export { applyDeload, deloadFor, isDeloadWeek, roughCheckIns } from './deload';
+export { placeFavourites, noteSkippedFavourites } from './favourites';
 export { applySafety, mentionsWeightCut, WEIGHT_CUT_MESSAGE, DISCLAIMER, jumpContacts } from './safety';
 export { REASONS, REASON_CODES, reason, say } from './reasons';
 export { normalizeGoal, normalizeIntensity, normalizeKind, normalizeSession, normalizeSplit, type LegacySession } from './legacy';

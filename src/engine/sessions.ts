@@ -155,7 +155,7 @@ export function estimateMinutes(exercises: readonly PlannedExercise[], warmup: n
   return Math.round(warmup + sec / 60);
 }
 
-const TRIM_ORDER: readonly Role[] = ['mobility', 'accessory', 'secondary', 'endurance', 'speed'];
+export const TRIM_ORDER: readonly Role[] = ['mobility', 'accessory', 'secondary', 'endurance', 'speed'];
 type Item = { slot: Slot; pe: PlannedExercise };
 
 /** Drop accessories first (then secondaries) until the session fits, never below the count minimum. */

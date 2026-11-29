@@ -1,6 +1,6 @@
 // Pure plan assembly: engine week + per-day check-in adjustments. No React, no I/O → unit-tested.
 import {
-  addDays, adjustToday, daysBetween, generatePlan, trainingAdjustment, readinessLevel, readinessScore, safetyContext, weekIndexFor,
+  addDays, adjustToday, daysBetween, generatePlan, noteSkippedFavourites, trainingAdjustment, readinessLevel, readinessScore, safetyContext, weekIndexFor,
   applyOverrides, type Camp, type CheckIn, type LoggedSet, type PlannedSession, type Readiness, type PlanInput, type SportSession, type WeekInput,
   type DayChoice, type WeekOverride,
 } from '../engine';
@@ -108,7 +108,7 @@ export function planWeek(data: PlanData, weekStart: string, requested: AdjustMod
     const ci = checkInFor(data, s.date);
     if (!ci || !shouldAdjust(ci, mode)) return s;
     const ctx = { ...safetyContext(legacy, s.date, weekIndex), forceOriginal: data.forceOriginal.includes(s.date), amber: mode === 'full' };
-    const adjusted = adjustToday(s, ci, ctx);
+    const adjusted = noteSkippedFavourites(s, adjustToday(s, ci, ctx), profile.favourites ?? []);
     if (JSON.stringify(adjusted) !== JSON.stringify(s)) originals[s.id] = s;
     return adjusted;
   });

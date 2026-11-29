@@ -6,6 +6,7 @@ import { PHASE_PURPOSE, SESSION_WORD } from './copy';
 import { addDays, startOfWeek, WEEKDAY_NAMES, weekdayOf, weekIndexFor } from './dates';
 import { GROUP_NOUN, groupPhrase, heavyGroups, lightenGroups, MAIN_GROUPS, SPORT_NEEDS } from './groups';
 import { applyDeload, deloadFor } from './deload';
+import { noteSkippedFavourites, placeFavourites } from './favourites';
 import { applyProgression } from './progression';
 import { reason } from './reasons';
 import { applyWeeklySafety, hasHeavyLegs, type SafetyContext } from './safety';
@@ -223,10 +224,14 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
     return dl ? applyDeload(s, dl) : s;
   });
   const alreadyHeavy = input.sessions.filter((s) => startOfWeek(s.date) === weekStart && hasHeavyLegs(s.plan)).length;
-  const protectedWeek = protectGroups(built, input, weekStart, { sessions: schedule, nextWeek }, lastSunday);
-  const safe = applyWeeklySafety(protectedWeek, (s) => safetyContext(input, s.date, weekIndex), alreadyHeavy);
   // §3.5: say plainly when a main movement got no heavy slot this week; never drop it silently.
   const logged = input.sessions.filter((s) => startOfWeek(s.date) === weekStart).map((s) => s.plan);
+  // Every week favourites go in before the fatigue and safety passes, so those still see (and may drop) them.
+  const withFavourites = placeFavourites(built, profile, logged);
+  const protectedWeek = protectGroups(withFavourites, input, weekStart, { sessions: schedule, nextWeek }, lastSunday);
+  const favourites = profile.favourites ?? [];
+  const safe = applyWeeklySafety(protectedWeek, (s) => safetyContext(input, s.date, weekIndex), alreadyHeavy)
+    .map((s) => { const before = withFavourites.find((b) => b.id === s.id); return before ? noteSkippedFavourites(before, s, favourites) : s; });
   const couldBe = [...new Set([...built, ...logged].flatMap(heavyGroups))];
   const missing = safe.length === 0 ? [] : missingMainGroups([...logged, ...safe], couldBe, phase);
   if (missing.length === 0) return safe;
