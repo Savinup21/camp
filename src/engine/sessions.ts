@@ -1,5 +1,6 @@
 // Build a session's exercises / sets / targets from a template, fitted to the session length.
 import { render } from './annotate';
+import { applyHard, HARD, hardApplies } from './hard';
 import { reason, say } from './reasons';
 import { available, getExercise, isBodyweightOnly, isLoaded, type Athlete } from './select';
 import {
@@ -199,17 +200,28 @@ export function fillToTime(items: Item[], minutes: number): Item[] {
   return out;
 }
 
+/** Hard's extra accessory slots: the template's unused accessory slots first, then repeats of its accessory slots. Lowest priority. */
+function extraSlots(key: TemplateKey, picked: readonly Slot[]): Slot[] {
+  const accessory = (s: Slot) => s.role === 'accessory';
+  const pool = [...TEMPLATES[key].filter((s) => accessory(s) && !picked.includes(s)), ...picked.filter(accessory)];
+  return pool.slice(0, HARD.extraAccessorySlots).map((s, i) => ({ ...s, priority: 100 + i }));
+}
+
 export function buildSession(a: BuildArgs): PlannedSession {
   const key = a.template ?? templateFor(a.kind, a.variant);
   const goal = goalOf(a.profile);
   const used: string[] = [];
   const neverNotes: Reason[] = [];
   let items: Item[] = [];
-  withPowerBlock(key, pickSlots(key, a.profile.sessionMinutes), goal, a.phase).forEach((slot, i) => {
+  // Hard: up to 2 extra accessory slots (trimmed first when time runs out). Fixed-length sessions stay as they are.
+  const hard = hardApplies(a.profile, a.phase, a.kind) && FIXED_MINUTES[key] === undefined;
+  const baseSlots = withPowerBlock(key, pickSlots(key, a.profile.sessionMinutes), goal, a.phase);
+  const slots = hard ? [...baseSlots, ...extraSlots(key, baseSlots)] : baseSlots;
+  slots.forEach((slot, i) => {
     const ex = pickExercise(slot, a, used, i);
     if (!ex) {
-      // Empty only because of the Never list? Say so (once per pattern word).
-      if ((a.profile.never ?? []).length > 0 && pickExercise(slot, a, used, i, [])) {
+      // Empty only because of the Never list? Say so (once per pattern word). Hard's extra slots just stay empty.
+      if (i < baseSlots.length && (a.profile.never ?? []).length > 0 && pickExercise(slot, a, used, i, [])) {
         const note = reason('never_slot_dropped', { what: slot.patterns[0].replace(/_/g, ' ') });
         if (!neverNotes.some((n) => n.params?.what === note.params?.what)) neverNotes.push(note);
       }
@@ -223,7 +235,8 @@ export function buildSession(a: BuildArgs): PlannedSession {
   if (a.profile.liftingDaysPerWeek >= 4) {
     items = items.map((it) => (TRUNK_NECK_GRIP.has(getExercise(it.pe.exerciseId).pattern) && it.pe.sets > 2 ? { ...it, pe: { ...it.pe, sets: 2 } } : it));
   }
-  const fitted = TIME_FITTED.includes(key);
+  if (hard) items = items.map((it) => ({ ...it, pe: applyHard({ ...it.pe, role: it.slot.role }, a.profile) }));
+  const fitted = TIME_FITTED.includes(key) || hard;
   if (fitted) items = fitToTime(items, a.profile.sessionMinutes);
   // More time (75–90 min) adds sets on every session that isn't a fixed-length one (primer / mobility).
   const long = bucketFor(a.profile.sessionMinutes) === 90 && FIXED_MINUTES[key] === undefined;

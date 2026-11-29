@@ -206,11 +206,14 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
     const dayProfile = mins !== undefined && mins !== profile.sessionMinutes ? { ...profile, sessionMinutes: Math.min(90, Math.max(20, mins)) } : profile;
     const status = campStatus(input.camp, date, opts);
     const plan = dayPlan(p, status);
+    // A deload week is the same in Hard as in Normal: decide it first, and build it without Hard.
+    const dl = input.features?.deloads === false ? null : deloadFor({ kind: plan.kind, date }, status.phase, weekIndex, input.checkIns);
+    const buildProfile = dl && dayProfile.intensity === 'hard' ? { ...dayProfile, intensity: 'normal' as const } : dayProfile;
     const key = `${plan.kind}-${p.variant ?? ''}`;
     const occurrence = seen[key] ?? 0;
     seen[key] = occurrence + 1;
     const args: BuildArgs = {
-      date, kind: plan.kind, phase: status.phase, profile: dayProfile, template: plan.template,
+      date, kind: plan.kind, phase: status.phase, profile: buildProfile, template: plan.template,
       ...(plan.kind === p.kind && p.variant ? { variant: p.variant } : {}),
       // accessories vary across the week and week to week; the main lift holds for a 4-week block
       rotation: weekIndex * 3 + index * 2, mainRotation: Math.floor(weekIndex / 4) + occurrence,
@@ -218,9 +221,8 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
     };
     let s = buildSession(args);
     // Week balance counts the day at its USUAL length, so a shorter/longer day choice changes only that day (D17).
-    countIn(dayProfile === profile ? s : buildSession({ ...args, profile }));
-    if (input.features?.progression !== false) s = applyProgression(s, input.logs, profile);
-    const dl = input.features?.deloads === false ? null : deloadFor(s, status.phase, weekIndex, input.checkIns);
+    countIn(dayProfile === profile ? s : buildSession({ ...args, profile: dl ? { ...profile, intensity: buildProfile.intensity } : profile }));
+    if (input.features?.progression !== false) s = applyProgression(s, input.logs, dl ? buildProfile : profile);
     return dl ? applyDeload(s, dl) : s;
   });
   const alreadyHeavy = input.sessions.filter((s) => startOfWeek(s.date) === weekStart && hasHeavyLegs(s.plan)).length;

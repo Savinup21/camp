@@ -1,4 +1,5 @@
 // Load suggestions from logged history. Double progression, no 1RM testing.
+import { hardApplies } from './hard';
 import { parseReps, topReps } from './reps';
 import { getExercise, isLoaded } from './select';
 import type { AgeBand, Exercise, LoggedSet, PlannedExercise, PlannedSession, Profile, Units } from './types';
@@ -67,7 +68,7 @@ export function tooHard(lastTwo: readonly LoggedSet[][], targetRir: number): boo
 }
 
 export function suggestLoad(
-  ex: Exercise, planned: PlannedExercise, logs: readonly LoggedSet[], units: Units,
+  ex: Exercise, planned: PlannedExercise, logs: readonly LoggedSet[], units: Units, fast = false,
 ): number | undefined {
   const history = historyFor(ex.id, logs).filter((g) => topLoad(g) > 0);
   if (history.length === 0) return undefined;
@@ -80,7 +81,8 @@ export function suggestLoad(
     const reduced = Math.min(roundTo(top * DELOAD_FACTOR, step), top - step);
     return reduced > 0 ? reduced : undefined;
   }
-  if (hitTop(last, planned)) return db ? nextPair(top, units) : top + increment(ex, units);
+  // Hard mode steps twice when the top of the range is hit.
+  if (hitTop(last, planned)) return db ? (fast ? nextPair(nextPair(top, units), units) : nextPair(top, units)) : top + (fast ? 2 : 1) * increment(ex, units);
   return top;
 }
 
@@ -92,7 +94,7 @@ export function applyProgression(session: PlannedSession, logs: readonly LoggedS
   const exercises = session.exercises.map((pe) => {
     const ex = getExercise(pe.exerciseId);
     if (!progressable(ex, pe)) return pe;
-    const load = suggestLoad(ex, pe, logs, profile.units);
+    const load = suggestLoad(ex, pe, logs, profile.units, hardApplies(profile, session.phase, session.kind));
     return load === undefined ? pe : { ...pe, suggestedLoad: load };
   });
   return { ...session, exercises };

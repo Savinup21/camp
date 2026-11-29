@@ -48,3 +48,12 @@ describe('sample weeks for coach review', () => {
     expect(text).toMatchSnapshot();
   });
 });
+
+describe('sample week: Hard', () => {
+  it('boxer on Hard (prints for coach review)', () => {
+    const prof = { ...BOXER, intensity: 'hard' as const };
+    const week = generateWeek({ profile: prof, sportSessions: BOXER_SPORT, logs: [], weekStart: WEEK_START, planStartDate: '2026-10-12' });
+    const text = formatWeek('Boxer · Hard · intermediate · 18+ · full gym · 2×60 min · no camp', week, prof, BOXER_SPORT, WEEK_START);
+    expect(text).toMatchSnapshot();
+  });
+});

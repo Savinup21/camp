@@ -33,11 +33,11 @@ it('regenerates two weeks in under 100 ms', () => {
   expect(median).toBeLessThan(100);
 });
 
-it('regenerates two weeks in under 100 ms with 10 favourites', () => {
+it('regenerates two weeks in under 100 ms with Hard and 10 favourites', () => {
   expect(FAVOURITES).toHaveLength(10);
-  const go = () => run({ favourites: FAVOURITES });
+  const go = () => run({ favourites: FAVOURITES, intensity: 'hard' });
   go(); go();
   const times = Array.from({ length: 7 }, go).sort((a, b) => a - b);
-  console.log(`generatePlan (10 favourites) median ${times[3].toFixed(1)} ms`);
+  console.log(`generatePlan (Hard + 10 favourites) median ${times[3].toFixed(1)} ms`);
   expect(times[3]).toBeLessThan(100);
 });
