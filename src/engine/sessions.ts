@@ -80,11 +80,11 @@ const FAMILY: Partial<Record<Pattern, string>> = {
   squat: 'knee', lunge: 'knee', hinge: 'hip', carry: 'trunk', core_anti_rotation: 'trunk', core_anti_extension: 'trunk', core_flexion: 'trunk',
 };
 
-function pickExercise(slot: Slot, a: BuildArgs, used: string[], slotIndex: number): Exercise | undefined {
+function pickExercise(slot: Slot, a: BuildArgs, used: string[], slotIndex: number, never: readonly string[] = a.profile.never ?? []): Exercise | undefined {
   const athlete: Athlete = a.profile;
   let pool = available(athlete, {
     patterns: slot.patterns, types: slot.types, heavy: slot.heavy === 'avoid' ? false : undefined,
-    avoidRegions: a.avoidRegions, exclude: used,
+    avoidRegions: a.avoidRegions, exclude: [...used, ...never],
   });
   pool = preferTier(pool, slot.role);
   if (a.profile.experience === 'experienced' && (slot.role === 'main' || slot.role === 'secondary')) {
@@ -203,10 +203,18 @@ export function buildSession(a: BuildArgs): PlannedSession {
   const key = a.template ?? templateFor(a.kind, a.variant);
   const goal = goalOf(a.profile);
   const used: string[] = [];
+  const neverNotes: Reason[] = [];
   let items: Item[] = [];
   withPowerBlock(key, pickSlots(key, a.profile.sessionMinutes), goal, a.phase).forEach((slot, i) => {
     const ex = pickExercise(slot, a, used, i);
-    if (!ex) return;
+    if (!ex) {
+      // Empty only because of the Never list? Say so (once per pattern word).
+      if ((a.profile.never ?? []).length > 0 && pickExercise(slot, a, used, i, [])) {
+        const note = reason('never_slot_dropped', { what: slot.patterns[0].replace(/_/g, ' ') });
+        if (!neverNotes.some((n) => n.params?.what === note.params?.what)) neverNotes.push(note);
+      }
+      return;
+    }
     used.push(ex.id);
     items.push({ slot, pe: prescribe(slot.role, a.phase, a.kind, ex, goal) });
   });
@@ -233,7 +241,7 @@ export function buildSession(a: BuildArgs): PlannedSession {
     ...(a.adjustedBy && a.adjustedBy.length > 0 ? { adjustedBy: [...a.adjustedBy] } : {}),
     why: '',
     notes: [],
-    reasons: [a.why, ...(a.notes ?? []), ...(vol.note ? [vol.note] : [])],
+    reasons: [a.why, ...(a.notes ?? []), ...(vol.note ? [vol.note] : []), ...neverNotes],
     warmup: { minutes: warm.length > 0 ? WARMUP_MINUTES : 0, items: [...warm] },
     minutes: FIXED_MINUTES[key] ?? (fitted || long ? Math.min(a.profile.sessionMinutes, estimateMinutes(exercises)) : a.profile.sessionMinutes),
   });

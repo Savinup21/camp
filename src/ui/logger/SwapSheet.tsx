@@ -21,7 +21,7 @@ interface Props {
 
 export function SwapSheet({ visible, exerciseId, profile, exclude, avoidRegions = [], onPick, onClose }: Props) {
   const current = getExercise(exerciseId);
-  const options = alternatives(exerciseId, profile, { exclude, avoidRegions });
+  const options = alternatives(exerciseId, profile, { exclude, avoidRegions, never: profile.never });
   return (
     <Modal visible={visible} presentationStyle="pageSheet" animationType="slide" onRequestClose={onClose}>
       <View style={styles.root}>

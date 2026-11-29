@@ -86,6 +86,8 @@ export const REASONS: Record<ReasonCode, Copy> = {
   fuel_hard: () => 'Hard training today — carbs are up to fuel it and recover.',
   chosen_today: (p) => `Your call: ${s(p, 'what')} today.`,
   layout_day: (p) => `${cap(s(p, 'what'))} on ${s(p, 'day')}s — your weekly layout.`,
+  never_slot_dropped: (p) => `No ${s(p, 'what')} today — everything that fits is on your Never list.`,
+  never_safety_fallback: (p) => `${cap(s(p, 'what'))} is on your Never list, but it was the only safe swap.`,
   // ---- shadow timeline (a scheduling heuristic, not a measurement of the body) ----
   shadow_severe: (p) => `${cap(s(p, 'what'))} ${s(p, 'hours')} hours before ${s(p, 'session')} — you’ll arrive flat.`,
   shadow_moderate: (p) => `Still carrying ${s(p, 'what')} into ${s(p, 'session')}.`,

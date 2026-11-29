@@ -82,14 +82,20 @@ export function replaceWhere(
   s: PlannedSession, profile: Profile, bad: (ex: Exercise) => boolean, filter: ExerciseFilter,
 ): PlannedSession {
   const used = s.exercises.map((e) => e.exerciseId);
+  const never = profile.never ?? [];
   const out: PlannedExercise[] = [];
+  let next: PlannedSession = s;
   for (const pe of s.exercises) {
     const ex = getExercise(pe.exerciseId);
     if (!bad(ex)) { out.push(pe); continue; }
-    const sub = findSubstitute(ex, profile, { ...filter, exclude: used });
-    if (sub && !bad(sub)) { used.push(sub.id); out.push(swapIn(pe, sub, ex)); }
+    const sub = findSubstitute(ex, profile, { ...filter, exclude: used }, never);
+    if (sub && !bad(sub)) {
+      used.push(sub.id);
+      out.push(swapIn(pe, sub, ex));
+      if (never.includes(sub.id)) next = annotate(next, null, reason('never_safety_fallback', { what: sub.name }));
+    }
   }
-  return { ...s, exercises: out };
+  return { ...next, exercises: out };
 }
 
 function clamp(s: PlannedSession, minReps: number, minRir: number): PlannedSession {

@@ -184,6 +184,8 @@ export type ReasonCode =
   | 'fuel_rest' | 'fuel_light' | 'fuel_moderate' | 'fuel_hard'
   // the athlete's own call for the day
   | 'chosen_today' | 'layout_day'
+  // training preferences: the Never list
+  | 'never_slot_dropped' | 'never_safety_fallback'
   // shadow timeline: heavy legs casting fatigue forward onto fight training (shadow.ts)
   | 'shadow_severe' | 'shadow_moderate' | 'shadow_same_day' | 'shadow_clear' | 'shadow_moved' | 'shadow_removed'
   | 'shadow_none_possible' | 'shadow_none_possible_week'

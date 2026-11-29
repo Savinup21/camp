@@ -57,16 +57,19 @@ export function toRecovery(
 /** Amber: −1 set (min 1), +1 RIR, high-impact jumps → low-impact options. */
 export function applyAmber(s: PlannedSession, ctx: AdjustContext): PlannedSession {
   const used = s.exercises.map((e) => e.exerciseId);
+  const fellBack: string[] = [];
   const exercises = s.exercises.map((pe) => {
     const eased = { ...pe, sets: Math.max(1, pe.sets - 1), targetRir: pe.targetRir + 1 };
     const ex = getExercise(pe.exerciseId);
     if (!isHighImpactJump(ex)) return eased;
-    const sub = findSubstitute(ex, ctx.profile, { patterns: ['jump', 'throw'], impact: 'low', exclude: used });
+    const sub = findSubstitute(ex, ctx.profile, { patterns: ['jump', 'throw'], impact: 'low', exclude: used }, ctx.profile.never ?? []);
     if (!sub) return eased;
     used.push(sub.id);
+    if ((ctx.profile.never ?? []).includes(sub.id)) fellBack.push(sub.name);
     return swapIn(eased, sub, ex);
   });
-  return annotate({ ...s, exercises }, 'low_readiness', reason('low_readiness'));
+  const out = annotate({ ...s, exercises }, 'low_readiness', reason('low_readiness'));
+  return fellBack.reduce((acc, what) => annotate(acc, null, reason('never_safety_fallback', { what })), out);
 }
 
 /** Mild pain: remove anything that loads the region; substitute or drop. */

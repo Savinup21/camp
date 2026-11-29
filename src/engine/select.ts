@@ -73,24 +73,28 @@ export function available(athlete: Athlete, f: ExerciseFilter = {}): Exercise[] 
   );
 }
 
-/** Same-pattern substitute meeting the filter; falls back to core / mobility. */
-export function findSubstitute(ex: Exercise, athlete: Athlete, f: ExerciseFilter): Exercise | undefined {
-  const exclude = [...(f.exclude ?? []), ex.id];
-  const patterns = f.patterns ?? [ex.pattern];
-  const same = available(athlete, { ...f, patterns, exclude });
-  if (same.length > 0) return same[0];
-  const { types: _ignored, ...rest } = f;
-  return available(athlete, { ...rest, patterns: FALLBACK_PATTERNS, exclude })[0];
+/** Same-pattern substitute meeting the filter; falls back to core / mobility.
+ *  `never` ids are avoided, but safety wins: when nothing else fits, the search runs again with them allowed. */
+export function findSubstitute(ex: Exercise, athlete: Athlete, f: ExerciseFilter, never: readonly string[] = []): Exercise | undefined {
+  const search = (extra: readonly string[]) => {
+    const exclude = [...(f.exclude ?? []), ex.id, ...extra];
+    const patterns = f.patterns ?? [ex.pattern];
+    const same = available(athlete, { ...f, patterns, exclude });
+    if (same.length > 0) return same[0];
+    const { types: _ignored, ...rest } = f;
+    return available(athlete, { ...rest, patterns: FALLBACK_PATTERNS, exclude })[0];
+  };
+  return (never.length > 0 ? search(never) : undefined) ?? search([]);
 }
 
 /** Up to `limit` swap options: same pattern, athlete's equipment and age band. */
 export function alternatives(
   exerciseId: string,
   athlete: Athlete,
-  opts: { exclude?: readonly string[]; avoidRegions?: readonly BodyRegion[]; limit?: number } = {},
+  opts: { exclude?: readonly string[]; avoidRegions?: readonly BodyRegion[]; limit?: number; never?: readonly string[] } = {},
 ): Exercise[] {
   const ex = getExercise(exerciseId);
-  const exclude = [...(opts.exclude ?? []), ex.id];
+  const exclude = [...(opts.exclude ?? []), ex.id, ...(opts.never ?? [])];
   return available(athlete, { patterns: [ex.pattern], avoidRegions: opts.avoidRegions, exclude })
     .slice(0, opts.limit ?? 3);
 }
