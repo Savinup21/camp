@@ -10,8 +10,11 @@ import { Pressy } from './Pressy';
 import { T } from './Text';
 import { color, GUTTER, radius, space, themed } from './theme';
 
-export function ExercisePicker({ visible, profile, exclude = [], onPick, onClose }: {
-  visible: boolean; profile: Profile; exclude?: string[]; onPick: (id: string) => void; onClose: () => void;
+export function ExercisePicker({ visible, profile, exclude = [], never = [], onPick, onClose }: {
+  visible: boolean; profile: Profile; exclude?: string[];
+  /** Never-list ids: still pickable (it's the athlete's own choice), shown with a badge. */
+  never?: readonly string[];
+  onPick: (id: string) => void; onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
   const list = findExercises(profile, query, exclude);
@@ -33,6 +36,7 @@ export function ExercisePicker({ visible, profile, exclude = [], onPick, onClose
             <Pressy key={e.id} onPress={() => { haptics.select(); setQuery(''); onPick(e.id); }} style={styles.row}
               pressedStyle={{ backgroundColor: color.surfacePressed }} accessibilityLabel={`Add ${e.name}`}>
               <T variant="headline" style={{ flex: 1 }}>{e.name}</T>
+              {never.includes(e.id) ? <Icon name="nosign" size={16} color={color.textMuted} /> : null}
               <Icon name="plus.circle" size={20} color={color.accent} />
             </Pressy>
           ))}

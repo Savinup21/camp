@@ -80,6 +80,7 @@ function Gate() {
         <Stack.Screen name="cardio-log" options={{ presentation: 'modal' }} />
         <Stack.Screen name="workout-new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan-settings" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="exercise-prefs" options={{ presentation: 'modal' }} />
         <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
         {/* Page-sheet modal (not formSheet): a fixed-detent formSheet gave its flex:1 content zero height → blank sheet. */}
         <Stack.Screen name="food-add" options={{ presentation: 'modal' }} />

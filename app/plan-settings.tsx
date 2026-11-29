@@ -10,6 +10,7 @@ import { WEEKDAY_NAMES } from '../src/engine/dates';
 import { SESSION_MINUTES } from '../src/engine/templates';
 import type { LiftingDays, Split, WeekLayout, Weekday } from '../src/engine/types';
 import { localToday } from '../src/lib/ids';
+import { usePro } from '../src/purchases/ProProvider';
 import { useApp } from '../src/state/AppData';
 import { fitLayout, layoutCheck, layoutLabel, layoutOptions, layoutValue } from '../src/state/layout';
 import { futurePlan } from '../src/state/planCore';
@@ -19,12 +20,14 @@ import { Card, Chip, Segmented, Stepper } from '../src/ui/controls';
 import { haptics } from '../src/ui/haptics';
 import { DAY_SHORT, REBUILD_NOTE, sessionTitle, SPLITS, type SplitChoice } from '../src/ui/labels';
 import { DAY_OPTIONS, daysHint } from '../src/ui/liftingDays';
+import { openPaywall } from '../src/ui/Locked';
 import { safely } from '../src/ui/safely';
 import { T } from '../src/ui/Text';
 import { color, GUTTER, kindColor, radius, space, themed } from '../src/ui/theme';
 
 export default function PlanSettings() {
   const { data, actions } = useApp();
+  const { pro } = usePro();
   const p = data.profile;
   const [split, setSplit] = useState<SplitChoice>(p?.split ?? 'recommended');
   const [days, setDays] = useState<LiftingDays>(p?.liftingDaysPerWeek ?? 3);
@@ -118,6 +121,15 @@ export default function PlanSettings() {
         {([0, 1, 2, 3, 4, 5, 6] as Weekday[]).map((d) => (
           <Row key={d} label={WEEKDAY_NAMES[d]} value={layoutLabel(draft.layout?.[d], effSplit)} onPress={() => { void pickDay(d); }} />
         ))}
+      </Group>
+
+      <Group title="Exercises" footer={pro
+        ? 'Every week: lifts Camp fits in at least once a week, when it’s safe. Never: lifts Camp won’t pick.'
+        : 'Pro: keep lifts in every week, or out of your plan for good. Your lists are kept while Pro is off.'}>
+        <Row icon="star.fill" label={`Every week (${p.favourites?.length ?? 0})`} value={pro ? undefined : 'Pro'}
+          onPress={() => (pro ? router.push({ pathname: '/exercise-prefs', params: { list: 'favourite' } }) : openPaywall('settings'))} />
+        <Row icon="nosign" label={`Never (${p.never?.length ?? 0})`} value={pro ? undefined : 'Pro'}
+          onPress={() => (pro ? router.push({ pathname: '/exercise-prefs', params: { list: 'never' } }) : openPaywall('settings'))} />
       </Group>
 
       <Card style={{ gap: space.sm }}>

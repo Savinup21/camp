@@ -27,6 +27,7 @@ import { DURATION, EASE } from '../motion';
 import { safely } from '../safely';
 import { RestTimer } from './RestTimer';
 import { SwapSheet } from './SwapSheet';
+import { usePro } from '../../purchases/ProProvider';
 import { ExercisePicker } from '../ExercisePicker';
 import { customExercise } from '../../engine';
 
@@ -74,6 +75,7 @@ function EmptySession({ id }: { id: string }) {
 
 function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile }) {
   const { data, actions } = useApp();
+  const { pro } = usePro();
   const sets = useMemo(() => data.logs.filter((s) => s.sessionId === plan.id), [data.logs, plan.id]);
   const doneFor = (pe: PlannedExercise) => sets.filter((s) => s.exerciseId === pe.exerciseId).sort((a, b) => a.setIndex - b.setIndex);
   // Crash / force-quit resume: reopen on the first unfinished exercise, with any running rest timer.
@@ -266,6 +268,7 @@ function LoggerInner({ plan, profile }: { plan: PlannedSession; profile: Profile
 
       <ExercisePicker visible={addOpen} profile={profile} exclude={plan.exercises.map((e) => e.exerciseId)} onPick={addExercise} onClose={() => setAddOpen(false)} />
       <SwapSheet visible={swapOpen} exerciseId={pe.exerciseId} profile={profile}
+        {...(pro ? { never: profile.never ?? [], onNever: (id: string) => { void safely('update your Never list', () => actions.setExercisePref(id, 'never')); } } : {})}
         exclude={plan.exercises.map((e) => e.exerciseId)} avoidRegions={pain ? [pain.region] : []} onPick={swap} onClose={() => setSwapOpen(false)} />
     </SafeAreaView>
   );

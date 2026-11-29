@@ -4,7 +4,10 @@ import { estimate1RM, getExercise } from '../../src/engine';
 import { historyFor, topLoad } from '../../src/engine/progression';
 import { usePro } from '../../src/purchases/ProProvider';
 import { useApp } from '../../src/state/AppData';
-import { Card } from '../../src/ui/controls';
+import { prefOf, type PrefList } from '../../src/state/prefs';
+import { openPaywall } from '../../src/ui/Locked';
+import { safely } from '../../src/ui/safely';
+import { Card, Chip } from '../../src/ui/controls';
 import { shortDate } from '../../src/ui/labels';
 import { BlurLock } from '../../src/ui/Locked';
 import { Screen } from '../../src/ui/Screen';
@@ -14,7 +17,7 @@ import { LiftChart, type LiftPoint } from '../../src/ui/LiftChart';
 
 export default function ExerciseHistory() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data } = useApp();
+  const { data, actions } = useApp();
   const { pro } = usePro();
   if (!data.profile || !id) return null;
   const ex = getExercise(id);
@@ -36,8 +39,19 @@ export default function ExerciseHistory() {
     </Card>
   );
 
+  const current = prefOf(data.profile, id);
+  const toggle = (list: PrefList) => {
+    if (!pro) { openPaywall('history'); return; }
+    void safely('update your lists', () => actions.setExercisePref(id, current === list ? null : list));
+  };
+
   return (
     <Screen title={ex.name} edges={['bottom']}>
+      {/* Every week / Never (Pro). Exclusive: choosing one clears the other. */}
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <Chip label={pro ? '★ Every week' : '★ Every week · Pro'} selected={pro && current === 'favourite'} onPress={() => toggle('favourite')} />
+        <Chip label={pro ? '🚫 Never' : '🚫 Never · Pro'} selected={pro && current === 'never'} onPress={() => toggle('never')} />
+      </View>
       {pro ? chart : (
         <BlurLock title="See your progress" body="Pro charts your top set over time for every lift." source="history">{chart}</BlurLock>
       )}
