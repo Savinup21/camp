@@ -5,7 +5,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '../src/auth/AuthProvider';
-import { ProProvider } from '../src/purchases/ProProvider';
+import { ProProvider, usePro } from '../src/purchases/ProProvider';
 import { AppDataProvider, useApp } from '../src/state/AppData';
 import { ReminderSync } from '../src/state/ReminderSync';
 import { T } from '../src/ui/Text';
@@ -93,6 +93,14 @@ function Gate() {
   );
 }
 
+/** Tells the planner whether training preferences apply (ProProvider sits inside AppDataProvider). Waits for the cached entitlement. */
+function ProGate() {
+  const { pro, ready } = usePro();
+  const { actions } = useApp();
+  useEffect(() => { if (ready) actions.setPro(pro); }, [ready, pro, actions]);
+  return null;
+}
+
 export default function RootLayout() {
   // Palette change → new nav colours, and the screen tree re-mounts so every screen draws in the new colours.
   const v = useSyncExternalStore(subscribePalette, paletteVersion);
@@ -104,6 +112,7 @@ export default function RootLayout() {
           <AppDataProvider>
             <AuthProvider>
               <ProProvider>
+                <ProGate />
                 <StatusBar style="light" />
                 <Gate key={v} />
               </ProProvider>

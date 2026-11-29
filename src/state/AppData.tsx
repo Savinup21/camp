@@ -5,7 +5,7 @@ import type { Db } from '../db/driver';
 import * as repo from '../db/repos';
 import { ALL_TABLES } from '../db/schema';
 import { onSynced, requestSync } from '../sync/runner';
-import type { Camp, CheckIn, LoggedSet, PlannedSession, PriorLiftingDay, SessionKind, SportSession, Variant, WeekOverride } from '../engine/types';
+import type { Camp, CheckIn, Profile, LoggedSet, PlannedSession, PriorLiftingDay, SessionKind, SportSession, Variant, WeekOverride } from '../engine/types';
 import { localToday } from '../lib/ids';
 import type { FoodEntry } from '../nutrition/types';
 import type { NutritionGoal } from '../nutrition/goals';
@@ -13,6 +13,7 @@ import { addDays } from '../engine/dates';
 import { newId } from '../lib/ids';
 import { loadsIn } from './loadUnits';
 import { futurePlan, type PlanData, samePlan } from './planCore';
+import { setPref, type PrefList } from './prefs';
 
 export interface AppData extends PlanData {
   workouts: repo.Workout[];
@@ -72,6 +73,11 @@ interface Actions {
   deleteWeekOverride(id: string): Promise<void>;
   logCardio(c: repo.CardioEntry): Promise<void>;
   deleteCardio(id: string): Promise<void>;
+  /** Every week / Never / neither for one exercise (the lists are exclusive). */
+  setExercisePref(id: string, list: PrefList | null): Promise<void>;
+  setIntensity(i: NonNullable<Profile['intensity']>): Promise<void>;
+  /** Pro entitlement from ProProvider (which sits inside this provider): without it, training preferences are ignored. */
+  setPro(pro: boolean): void;
 }
 
 type Status = { state: 'loading' } | { state: 'error'; error: Error } | { state: 'ready' };
@@ -99,7 +105,10 @@ async function load(db: Db): Promise<AppData> {
 }
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<AppData>(EMPTY);
+  const [loaded, setData] = useState<AppData>(EMPTY);
+  // Kept apart from the SQLite data so a reload never forgets it.
+  const [pro, setProState] = useState<boolean | undefined>(undefined);
+  const data = useMemo<AppData>(() => (pro === undefined ? loaded : { ...loaded, pro }), [loaded, pro]);
   const [status, setStatus] = useState<Status>({ state: 'loading' });
 
   // A background sync that pulled changes → reload from SQLite.
@@ -176,6 +185,15 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setDayChoice: (date, patch) => write((db) => repo.setDayChoice(db, date, patch)),
     deleteWeekOverride: (id) => write((db) => repo.deleteWeekOverride(db, id)),
     deleteCardio: (id) => write((db) => repo.deleteCardio(db, id)),
+    setExercisePref: (id, list) => write(async (db) => {
+      const p = await repo.getProfile(db);
+      if (p) await repo.saveProfile(db, setPref(p, id, list));
+    }),
+    setIntensity: (i) => write(async (db) => {
+      const p = await repo.getProfile(db);
+      if (p) await repo.saveProfile(db, { ...p, intensity: i });
+    }),
+    setPro: (on) => setProState(on),
     deleteLocalData: async () => {
       const db = await getDb();
       await repo.wipeAll(db, ALL_TABLES);

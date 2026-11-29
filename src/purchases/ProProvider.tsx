@@ -16,6 +16,8 @@ export type ProSource = 'tester' | 'subscription' | null;
 
 interface ProState extends ProDetails {
   source: ProSource;
+  /** The cached entitlement has been read (before that, `pro` is false only because nothing is known yet). */
+  ready: boolean;
   /** Re-read entitlements (after purchase / restore). */
   refresh(info?: CustomerInfo | null): Promise<void>;
 }
@@ -33,6 +35,7 @@ function entitlementOf(info: CustomerInfo | null): EntitlementLike | null {
 export function ProProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth();
   const [cache, setCache] = useState<Cache>({ sub: null });
+  const [ready, setReady] = useState(false);
 
   const hadSub = useRef(false);
   const store = useCallback((next: Cache) => {
@@ -52,7 +55,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void getDb().then((db) => kvGet(db, CACHE_KEY)).then((raw) => {
       if (raw) { const c = JSON.parse(raw) as Partial<Cache>; hadSub.current = !!c.sub; setCache({ sub: c.sub ?? null }); }
-    }).catch(() => undefined);
+    }).catch(() => undefined).finally(() => setReady(true));
   }, []);
   useEffect(() => { void refresh(); }, [refresh, userId]);
   useEffect(() => onInfoChange((info) => store({ sub: entitlementOf(info) })), [store]);
@@ -66,8 +69,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
     const sub = cache.sub && (!cache.sub.expirationDate || Date.parse(cache.sub.expirationDate) > Date.now()) ? cache.sub : null;
     const d = proDetails(sub, FEATURES.PRO_UNLOCKED);
     const source: ProSource = d.plan === 'unlocked' ? 'tester' : d.plan ? 'subscription' : null;
-    return { ...d, source, refresh };
-  }, [cache, refresh]);
+    return { ...d, source, ready, refresh };
+  }, [cache, ready, refresh]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

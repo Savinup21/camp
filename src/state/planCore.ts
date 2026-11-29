@@ -25,6 +25,15 @@ export interface PlanData {
   runs?: RunRecord[];
   /** Stored planned rows (status 'planned') — what was planned for days that are now past. */
   stored?: PlannedSession[];
+  /** Pro entitlement. Only `false` turns training preferences off (absent = not known yet → on). */
+  pro?: boolean;
+}
+
+/** The profile the planner sees: without Pro, training preferences are kept in storage but ignored. */
+export function planProfile(p: StoredProfile, enabled: boolean): StoredProfile {
+  if (enabled) return p;
+  const { intensity: _i, favourites: _f, never: _n, ...rest } = p;
+  return rest;
 }
 
 /** What a day in the week is, from the athlete's point of view. */
@@ -82,8 +91,9 @@ export function isFreeWeek(profile: Pick<StoredProfile, 'planStartDate'>, weekSt
  * today onward is generated around the frozen sessions and adjusted by check-ins. Logged history never moves.
  */
 export function planWeek(data: PlanData, weekStart: string, requested: AdjustMode = 'full', today: string = weekStart): WeekPlan | null {
-  const { profile } = data;
-  if (!profile) return null;
+  if (!data.profile) return null;
+  // The free week gets the full experience (as effectiveMode does); after it, preferences need Pro.
+  const profile = planProfile(data.profile, data.pro !== false || isFreeWeek(data.profile, weekStart));
   const mode = effectiveMode(requested, profile, weekStart);
   const weekEnd = addDays(weekStart, 6);
   const overridden = data.overrides.some((o) => o.weekStart === weekStart);
@@ -123,8 +133,8 @@ export const STORED_HORIZON = 13;
 
 /** The engine's plan from today (unadjusted by check-ins), around frozen runs — what gets stored. */
 export function futurePlan(data: PlanData, today: string): PlannedSession[] {
-  const { profile } = data;
-  if (!profile) return [];
+  if (!data.profile) return [];
+  const profile = planProfile(data.profile, data.pro !== false);
   const all = (data.runs ?? []).filter((r) => r.status !== 'skipped');
   // Extra sessions sit on top of the plan: they don't replace the day's lift or fix its slot.
   const runs = all.filter((r) => !r.extra);
