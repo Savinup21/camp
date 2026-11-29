@@ -1,8 +1,8 @@
-// Photo estimate (D8): consent once → camera/library → estimate → every item editable → log the ones you keep.
+// Photo estimate (D8): consent once → camera/library → confirm photo + describe it → estimate → every item editable → log the ones you keep.
 // Each item is labelled an estimate. The athlete confirms before anything is logged.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, TextInput, View } from 'react-native';
 import { track } from '../src/analytics/track';
 import { useAuth } from '../src/auth/AuthProvider';
 import { nowIso } from '../src/db/driver';
@@ -25,7 +25,7 @@ import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
 
 type Row = PhotoItem & { id: string; keep: boolean; original: PhotoItem };
 
-type Stage = 'loading' | 'consent' | 'choose' | 'working' | 'review';
+type Stage = 'loading' | 'consent' | 'choose' | 'confirm' | 'working' | 'review';
 
 export default function FoodPhoto() {
   const params = useLocalSearchParams<{ date?: string; meal?: Meal }>();
@@ -39,17 +39,26 @@ export default function FoodPhoto() {
   const [saving, setSaving] = useState(false);
   // Optional "describe your food" (from FormX): helps name foods and size portions.
   const [hint, setHint] = useState('');
+  // The picked photo waits here until the athlete confirms it (and describes it) — taking a photo never auto-submits.
+  const [photo, setPhoto] = useState<string | null>(null);
 
   useEffect(() => { void hasPhotoConsent().then((ok) => setStage(ok ? 'choose' : 'consent')); }, []);
 
   const shoot = async (from: 'camera' | 'library') => {
     setError(null);
-    const photo = await takePhoto(from);
-    if ('error' in photo) { if (photo.error !== 'cancelled') setError(photoErrorCopy(photo.error, FEATURES.PRO_UNLOCKED)); return; }
+    const shot = await takePhoto(from);
+    if ('error' in shot) { if (shot.error !== 'cancelled') setError(photoErrorCopy(shot.error, FEATURES.PRO_UNLOCKED)); return; }
+    setPhoto(shot.base64);
+    setStage('confirm');
+  };
+
+  const estimate = async () => {
+    if (!photo) return;
+    setError(null);
     setStage('working');
-    const res = await estimatePhoto(photo.base64, hint);
-    if ('error' in res) { setError(photoErrorCopy(res.error, FEATURES.PRO_UNLOCKED)); setStage('choose'); return; }
-    if (res.items.length === 0) { setError('No food found in that photo. Try again closer up, or search instead.'); setStage('choose'); return; }
+    const res = await estimatePhoto(photo, hint);
+    if ('error' in res) { setError(photoErrorCopy(res.error, FEATURES.PRO_UNLOCKED)); setStage('confirm'); return; }
+    if (res.items.length === 0) { setError('No food found in that photo. Add a description, or retake closer up.'); setStage('confirm'); return; }
     setRows(res.items.map((i, n) => ({ ...i, id: `ing-${n + 1}`, keep: true, original: i })));
     setStage('review');
     haptics.select();
@@ -107,16 +116,26 @@ export default function FoodPhoto() {
             </Card>
           ) : (
             <>
-              <View style={styles.hintBox}>
-                <T variant="subhead" style={{ fontWeight: '600' }}>Describe your food <T variant="footnote" color={color.textMuted}>(optional)</T></T>
-                <TextInput value={hint} onChangeText={setHint} placeholder="e.g. chicken burrito, no cheese, large" placeholderTextColor={color.textFaint}
-                  maxLength={300} multiline style={styles.hint} accessibilityLabel="Describe your food, optional" />
-                <T variant="caption" color={color.textMuted}>What's in it, how it's cooked, how big — the estimate gets more accurate.</T>
-              </View>
               <Button label="Take a photo" icon="camera" onPress={() => shoot('camera')} />
               <Button label="Choose from library" kind="secondary" icon="photo" onPress={() => shoot('library')} />
+              <T variant="caption" color={color.textMuted}>You’ll check the photo and can describe it before anything is sent.</T>
             </>
           )}
+          {error ? <T variant="footnote" color={color.warning} accessibilityLiveRegion="polite">{error}</T> : null}
+        </View>
+      ) : null}
+
+      {stage === 'confirm' && photo ? (
+        <View style={{ gap: space.md }}>
+          <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.preview} resizeMode="cover" accessibilityLabel="Your food photo" />
+          <View style={styles.hintBox}>
+            <T variant="subhead" style={{ fontWeight: '600' }}>Describe your food <T variant="footnote" color={color.textMuted}>(optional)</T></T>
+            <TextInput value={hint} onChangeText={setHint} placeholder="e.g. chicken burrito, no cheese, large" placeholderTextColor={color.textFaint}
+              maxLength={300} multiline style={styles.hint} accessibilityLabel="Describe your food, optional" />
+            <T variant="caption" color={color.textMuted}>What's in it, how it's cooked, how big — the estimate gets more accurate.</T>
+          </View>
+          <Button label="Estimate" icon="checkmark" onPress={estimate} />
+          <Button label="Retake" kind="ghost" size="md" onPress={() => { setPhoto(null); setError(null); setStage('choose'); }} />
           {error ? <T variant="footnote" color={color.warning} accessibilityLiveRegion="polite">{error}</T> : null}
         </View>
       ) : null}
@@ -150,7 +169,8 @@ export default function FoodPhoto() {
           ))}
           <Button label={kept.length ? `Log ${kept.length} item${kept.length === 1 ? '' : 's'}` : 'Nothing to log'} icon="checkmark"
             disabled={kept.length === 0} loading={saving} onPress={log} />
-          <Button label="Retake" kind="ghost" size="md" onPress={() => { setRows([]); setStage('choose'); }} />
+          <Button label="Edit description" kind="ghost" size="md" onPress={() => { setRows([]); setStage('confirm'); }} />
+          <Button label="Retake" kind="ghost" size="md" onPress={() => { setRows([]); setPhoto(null); setStage('choose'); }} />
         </View>
       ) : null}
     </ScrollView>
@@ -158,6 +178,7 @@ export default function FoodPhoto() {
 }
 
 const styles = themed(() => ({
+  preview: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: color.surface },
   hintBox: { gap: space.xs, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface },
   hint: { minHeight: 64, color: color.text, fontSize: 16, paddingTop: space.xs, textAlignVertical: 'top' },
   root: { flex: 1, backgroundColor: color.bg },
