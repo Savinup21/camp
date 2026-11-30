@@ -11,6 +11,12 @@ const walk = (d: string): string[] => readdirSync(d).flatMap((f) => {
 });
 
 describe('session names', () => {
+  it('a saved-workout session is named after the workout, except when safety made it a recovery day', () => {
+    const reasons = [{ code: 'saved_workout' as const, params: { name: 'My Push Day' } }];
+    expect(sessionTitle({ kind: 'upper', variant: 'push', reasons })).toBe('My Push Day');
+    expect(sessionTitle({ kind: 'recovery', reasons })).toBe('Recovery');
+  });
+
   it('sessionTitle names push, pull and legs days', () => {
     expect(sessionTitle({ kind: 'upper', variant: 'push' })).toBe('Push');
     expect(sessionTitle({ kind: 'upper', variant: 'pull' })).toBe('Pull');

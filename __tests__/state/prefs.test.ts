@@ -64,6 +64,17 @@ describe('Pro gating', () => {
     expect(planWeek({ ...withPrefs, pro: false }, WEEK_START)!.sessions).toEqual(planWeek(plain, WEEK_START)!.sessions);
   });
 
+  it('saved workouts are used by the plan only with Pro', () => {
+    const ppl = { ...old, split: 'ppl' as const, liftingDaysPerWeek: 3 as const };
+    const push = { id: 'w1', name: 'My Push Day', planUse: true, exercises: [{ exerciseId: 'db_bench', sets: 4, reps: '6', targetRir: 2, restSec: 120 }] };
+    const data: PlanData = { ...base, profile: ppl, savedWorkouts: [push] };
+    const saved = (d: PlanData) => futurePlan(d, later).filter((s) => s.origin === 'saved');
+    expect(saved({ ...data, pro: false })).toEqual([]);
+    expect(saved({ ...data, pro: true }).length).toBeGreaterThan(0);
+    expect(planWeek({ ...data, pro: false }, later)!.sessions.some((s) => s.origin === 'saved')).toBe(false);
+    expect(planWeek({ ...data, pro: true }, later)!.sessions.some((s) => s.origin === 'saved')).toBe(true);
+  });
+
   it('planWeek in the free week gets the full experience', () => {
     const fresh: PlanData = { ...base, profile: { ...SP, ...PREFS }, pro: false };
     expect(planWeek(fresh, WEEK_START)!.sessions).not.toEqual(planWeek(base, WEEK_START)!.sessions);

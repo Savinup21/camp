@@ -17,6 +17,19 @@ const plan = (fromDate = WEEK_START, days: 2 | 3 = 3) => generatePlan({
   fromDate, horizonDays: 13, planStartDate: WEEK_START,
 });
 
+describe('saved workouts in the stored plan', () => {
+  it('a stored saved-workout session still shows the workout name', async () => {
+    const { savedSession } = jest.requireActual('../../src/engine/saved') as typeof import('../../src/engine/saved');
+    const { sessionTitle } = jest.requireActual('../../src/ui/labels') as typeof import('../../src/ui/labels');
+    const s = savedSession({ id: 'w1', name: 'My Push Day', planUse: true, exercises: [{ exerciseId: 'db_bench', sets: 4, reps: '6', targetRir: 2, restSec: 120 }] },
+      { date: WEEK_START, kind: 'upper', variant: 'push', phase: 'general', profile: profile() });
+    expect(sessionTitle(s)).toBe('My Push Day');
+    await repo.replaceFuturePlan(db, WEEK_START, [s]);
+    const [back] = await repo.getFuturePlan(db, WEEK_START);
+    expect(sessionTitle(back)).toBe('My Push Day');
+  });
+});
+
 describe('future plan', () => {
   it('stores and reloads the plan exactly', async () => {
     const p = plan();

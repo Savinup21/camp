@@ -1,0 +1,36 @@
+# Saved workouts used by the plan: on a Push / Pull / Legs plan, a push-only saved workout replaces the push day
+# (week 1 is free, so no purchase is needed), its name shows on the Week view, and it starts from My workouts.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Week"
+- tapOn: "Your plan"
+- tapOn: "Push / Pull / Legs"
+- tapOn: "Save plan"
+- runFlow:
+    when:
+      visible: "Rebuild.*"
+    commands:
+      - tapOn: "Rebuild.*"
+- tapOn: "Log"
+- tapOn: "My workouts"
+- tapOn: "New workout"
+- tapOn: "Workout name"
+- inputText: "My Push Day"
+- tapOn: "Add exercise"
+- tapOn: "Search exercises"
+- inputText: "bench"
+- tapOn: "Add .*Bench.*"
+- tapOn: "Save workout"
+- tapOn: "Done"
+- tapOn: "Week"
+- assertVisible: "My Push Day"
+- tapOn: "Log"
+- tapOn: "My workouts"
+- tapOn: "Start"
+- runFlow:
+    when:
+      visible: "Extra session"
+    commands:
+      - tapOn: "Extra session"
+- assertVisible: ".*Bench.*"

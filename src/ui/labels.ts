@@ -1,4 +1,4 @@
-import type { AdjustmentReason, AgeBand, Equipment, Experience, Goal, SessionKind, Sport, Variant } from '../engine/types';
+import type { AdjustmentReason, AgeBand, Equipment, Experience, Goal, Reason, SessionKind, Sport, Variant } from '../engine/types';
 
 export const SPORTS: { value: Sport; label: string }[] = [
   { value: 'boxing', label: 'Boxing' },
@@ -93,7 +93,10 @@ const KIND_TITLE: Record<SessionKind, string> = {
 };
 
 /** "Full body A", "Push", "Legs", "Power"… */
-export function sessionTitle(s: { kind: SessionKind; variant?: Variant }): string {
+export function sessionTitle(s: { kind: SessionKind; variant?: Variant; reasons?: readonly Reason[] }): string {
+  // A saved workout the plan placed carries its name (persisted in reasons). A recovery swap is no longer that workout.
+  const saved = s.kind !== 'recovery' ? s.reasons?.find((r) => r.code === 'saved_workout')?.params?.name : undefined;
+  if (typeof saved === 'string' && saved) return saved;
   if (s.variant === 'push') return 'Push';
   if (s.variant === 'pull') return 'Pull';
   return s.variant ? `${KIND_TITLE[s.kind]} ${s.variant}` : KIND_TITLE[s.kind];

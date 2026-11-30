@@ -95,7 +95,8 @@ export function isFreeWeek(profile: Pick<StoredProfile, 'planStartDate'>, weekSt
 export function planWeek(data: PlanData, weekStart: string, requested: AdjustMode = 'full', today: string = weekStart): WeekPlan | null {
   if (!data.profile) return null;
   // The free week gets the full experience (as effectiveMode does); after it, preferences need Pro.
-  const profile = planProfile(data.profile, data.pro !== false || isFreeWeek(data.profile, weekStart));
+  const enabled = data.pro !== false || isFreeWeek(data.profile, weekStart);
+  const profile = planProfile(data.profile, enabled);
   const mode = effectiveMode(requested, profile, weekStart);
   const weekEnd = addDays(weekStart, 6);
   const overridden = data.overrides.some((o) => o.weekStart === weekStart);
@@ -107,6 +108,7 @@ export function planWeek(data: PlanData, weekStart: string, requested: AdjustMod
   const from = today > weekStart ? today : weekStart;
   const input: PlanInput = {
     profile, recurringSchedule: data.sport, weekOverrides: data.overrides, ...(data.camp ? { camp: data.camp } : {}), dayChoices: data.dayChoices ?? [],
+    savedWorkouts: enabled ? data.savedWorkouts ?? [] : [],
     logs: data.logs, sessions: runs.map((r) => ({ id: r.id, date: r.date, status: r.status, plan: r.plan })),
     checkIns: data.checkIns, fromDate: from, horizonDays: daysBetween(from, weekEnd), planStartDate: profile.planStartDate,
   };
@@ -136,13 +138,15 @@ export const STORED_HORIZON = 13;
 /** The engine's plan from today (unadjusted by check-ins), around frozen runs — what gets stored. */
 export function futurePlan(data: PlanData, today: string): PlannedSession[] {
   if (!data.profile) return [];
-  const profile = planProfile(data.profile, data.pro !== false);
+  const enabled = data.pro !== false;
+  const profile = planProfile(data.profile, enabled);
   const all = (data.runs ?? []).filter((r) => r.status !== 'skipped');
   // Extra sessions sit on top of the plan: they don't replace the day's lift or fix its slot.
   const runs = all.filter((r) => !r.extra);
   const runDates = new Set(runs.map((r) => r.date));
   return generatePlan({
     profile, recurringSchedule: data.sport, weekOverrides: data.overrides, ...(data.camp ? { camp: data.camp } : {}), dayChoices: data.dayChoices ?? [],
+    savedWorkouts: enabled ? data.savedWorkouts ?? [] : [],
     logs: data.logs, sessions: runs.map(({ extra: _e, ...r }) => r), checkIns: data.checkIns, fromDate: today, horizonDays: STORED_HORIZON,
     planStartDate: profile.planStartDate,
   }).filter((s) => !runDates.has(s.date));

@@ -92,7 +92,7 @@ export default function Today() {
           {session.adjustedBy?.includes('sharp_pain') ? <SharpPain /> : null}
           {locked ? (
             <LockedCard title="Today’s session is ready" source="today"
-              body={`Week 1 was free. Pro keeps building your plan around your training — today is ${sessionTitle(session).toLowerCase()}.`} />
+              body={`Week 1 was free. Pro keeps building your plan around your training — today is ${sessionTitle({ kind: session.kind, variant: session.variant }).toLowerCase()}.`} />
           ) : (
           // Re-keyed by the check-in result: submitting a check-in slides the (possibly changed) session up into place.
           <Animated.View key={`${session.id}|${checkIn?.id ?? 'none'}|${(session.adjustedBy ?? []).join(',')}`} entering={cardIn}>
@@ -132,7 +132,7 @@ function confirmOriginal(original: PlannedSession, onYes: () => void) {
     {
       title: 'Do the original session?',
       message: 'You checked in very low today. The original session is harder than your body may want. Do it anyway?',
-      options: ['Keep recovery', `Do the ${sessionTitle(original).toLowerCase()} session`],
+      options: ['Keep recovery', `Do the ${sessionTitle({ kind: original.kind, variant: original.variant }).toLowerCase()} session`],
       cancelButtonIndex: 0,
       destructiveButtonIndex: 1,
     },
