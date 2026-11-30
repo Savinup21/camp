@@ -78,6 +78,10 @@ export default function Summary() {
         <View style={{ gap: space.xs }}>
           <Button label="Done" onPress={() => router.back()} />
           {w.completedAt ? <Button label="Edit session" kind="ghost" size="md" icon="pencil" onPress={() => setEditing(true)} /> : null}
+          {w.completedAt && w.plan.exercises.some((e) => !e.skipped) ? (
+            <Button label="Save as workout" kind="ghost" size="md" icon="square.and.arrow.down"
+              onPress={() => router.push({ pathname: '/workout-edit', params: { session: w.id } })} />
+          ) : null}
         </View>
       )}
     >

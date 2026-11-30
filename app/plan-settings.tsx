@@ -146,6 +146,7 @@ export default function PlanSettings() {
           onPress={() => (pro ? router.push({ pathname: '/exercise-prefs', params: { list: 'favourite' } }) : openPaywall('settings'))} />
         <Row icon="nosign" label={`Never (${p.never?.length ?? 0})`} value={pro ? undefined : 'Pro'}
           onPress={() => (pro ? router.push({ pathname: '/exercise-prefs', params: { list: 'never' } }) : openPaywall('settings'))} />
+        <Row icon="list.bullet" label={`My workouts (${data.savedWorkouts?.length ?? 0})`} onPress={() => router.push('/workouts')} />
       </Group>
 
       <Card style={{ gap: space.sm }}>

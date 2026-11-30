@@ -1,0 +1,22 @@
+# My workouts: build "My Push Day", start it today, the Logger opens with its exercise.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Log"
+- tapOn: "My workouts"
+- tapOn: "New workout"
+- tapOn: "Workout name"
+- inputText: "My Push Day"
+- tapOn: "Add exercise"
+- tapOn: "Search exercises"
+- inputText: "bench"
+- tapOn: "Add .*Bench.*"
+- tapOn: "Save workout"
+- assertVisible: "My Push Day"
+- tapOn: "Start"
+- runFlow:
+    when:
+      visible: "Extra session"
+    commands:
+      - tapOn: "Extra session"
+- assertVisible: ".*Bench.*"

@@ -77,6 +77,7 @@ function History() {
       <View style={{ gap: space.sm }}>
         <Button label="Add past workout" icon="plus" size="md" onPress={() => router.push({ pathname: '/workout-new', params: { date: day ?? addDays(today, -1) } })} />
         <Button label="Add past training" kind="secondary" icon="figure.boxing" size="md" onPress={() => router.push({ pathname: '/cardio-log', params: { date: day ?? addDays(today, -1) } })} />
+        <Button label="My workouts" kind="ghost" icon="list.bullet" size="md" onPress={() => router.push('/workouts')} />
       </View>
 
       <Card style={{ gap: space.sm }}>
