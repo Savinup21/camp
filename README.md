@@ -52,8 +52,10 @@ sign-in/backup is hidden and the paywall says prices can't load (prices only eve
 
 Synced (upsert by id, newest `updated_at` wins, exact tie keeps the server's copy; soft deletes): `profile`,
 `sport_sessions`, `week_overrides` (one-week move/add/drop), `camps`, `check_ins`, `planned_sessions`,
-`planned_exercises`, `session_runs`, `logged_sets`. **Never synced:** `camp_notes` ("How did it go?"), `kv`,
-`events_queue`, `sync_state`.
+`planned_exercises`, `session_runs`, `logged_sets`, `nutrition_goal`, `cardio_entries`, `day_choices`, `food_entries`,
+`saved_workouts` (My workouts). The list is `SYNC_TABLES` in `src/sync/engine.ts`. Every one needs its server
+migration **before** an app build that syncs it ships, because one missing table fails the whole backup.
+**Never synced:** `camp_notes` ("How did it go?"), `kv`, `events_queue`, `sync_state`, `food_cache`, `food_search_cache`.
 
 ## Local data (SQLite)
 
@@ -74,7 +76,11 @@ mismatch rolls the whole thing back. Proven by `__tests__/db/migration.test.ts` 
 
 Free: onboarding, the plan's first week, check-ins, logger — **and every safety adjustment** (sharp pain → stop,
 pain-area swaps, red-day recovery, protecting fight training when lifting first or after a hard session).
-Pro: weeks 2+, camp mode, amber (fine-tuning) adjustments, lift charts.
+Free also: **My workouts**: build, save and start your own workouts any day (Log tab → My workouts, or
+"Save as workout" on a finished session).
+Pro: weeks 2+, camp mode, amber (fine-tuning) adjustments, lift charts, **Hard** intensity, **Every week / Never**
+exercise lists, and letting the plan use your saved workouts. Week 1 gets all of it. If Pro lapses, the settings and
+lists are kept and the plan just ignores them.
 
 ## Training model
 
@@ -84,6 +90,16 @@ Pro: weeks 2+, camp mode, amber (fine-tuning) adjustments, lift charts.
 - **Goal** (fight performance / strength / size / power) sets reps, sets and the session mix.
   **Split** (full body / upper-lower / push-pull-legs / auto) sets each day's focus. Leg days are placed like heavy days.
 - A **fight camp overrides goal and split** until the post-fight recovery week ends.
+- **Hard** (Pro, not for 13–15): closer to failure, +1 set on main lifts, up to 2 extra accessories, shorter
+  accessory rest, double load steps. Off on recovery days, deload weeks, taper and fight week. Neck work and timed
+  holds are never pushed. Age and new-lifter limits still apply.
+- **Every week / Never** (Pro): each Every week lift is placed once a calendar week when it's safe (heavy leg lifts
+  only on days that already have heavy legs; never extra volume in deload, taper or fight week). The session says why
+  one is skipped. Never lifts are not picked; a safety swap may still use one, and says so.
+- **Saved workouts in the plan** (Pro, per workout "Let the plan use this"): a regular session of the same kind
+  (legs, upper, push, pull, full body A/B) is replaced by your workout as built and never trimmed. Several matches
+  rotate week to week. Taper and fight week use Camp's own sessions. Progression, deloads, fight-training protection
+  and every safety swap still apply. Hard only lowers RIR (and adds a main set if it fits).
 
 ## Account deletion
 
