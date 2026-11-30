@@ -2,7 +2,7 @@
 import {
   addDays, adjustToday, daysBetween, generatePlan, noteSkippedFavourites, trainingAdjustment, readinessLevel, readinessScore, safetyContext, weekIndexFor,
   applyOverrides, type Camp, type CheckIn, type LoggedSet, type PlannedSession, type Readiness, type PlanInput, type SportSession, type WeekInput,
-  type DayChoice, type WeekOverride,
+  type DayChoice, type SavedWorkout, type WeekOverride,
 } from '../engine';
 import type { StoredProfile } from '../db/repos';
 
@@ -21,6 +21,8 @@ export interface PlanData {
   forceOriginal: string[];
   /** Per-day calls: shorter session / different type (D17). */
   dayChoices?: DayChoice[];
+  /** My workouts (built by the athlete). */
+  savedWorkouts?: SavedWorkout[];
   /** Started / finished sessions (frozen). */
   runs?: RunRecord[];
   /** Stored planned rows (status 'planned') — what was planned for days that are now past. */

@@ -197,6 +197,14 @@ export type ReasonCode =
 export type ReasonParams = Record<string, string | number>;
 export interface Reason { code: ReasonCode; params?: ReasonParams }
 
+/** A workout the athlete built and saved (My workouts). `planUse`: the planner may use it (Pro). */
+export interface SavedWorkout {
+  id: string;
+  name: string;
+  exercises: PlannedExercise[];
+  planUse: boolean;
+}
+
 export interface PlannedExercise {
   exerciseId: string;
   sets: number;

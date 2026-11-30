@@ -27,6 +27,7 @@ export const SYNC_TABLES: readonly TableSpec[] = [
   { name: 'nutrition_goal', columns: [...SYNC, 'goal', 'sex', 'age_years', 'height_cm', 'activity', 'target_weight_kg', 'timeline_weeks', 'custom_kcal', 'custom_protein_g', 'custom_carbs_g', 'custom_fat_g'] },
   { name: 'cardio_entries', columns: [...SYNC, 'date', 'type', 'custom_name', 'duration_min', 'intensity', 'kcal', 'manual', 'logged_at', 'rounds', 'round_min', 'notes', 'sport_session_id', 'burn'] },
   { name: 'day_choices', columns: [...SYNC, 'date', 'minutes', 'kind'] },
+  { name: 'saved_workouts', columns: [...SYNC, 'name', 'exercises', 'plan_use'] },
   { name: 'food_entries', columns: [...SYNC, 'date', 'meal', 'name', 'source', 'source_id', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'note', 'logged_at'] },
 ];
 

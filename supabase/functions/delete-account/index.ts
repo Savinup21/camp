@@ -8,7 +8,7 @@ import { admin, callerId, cors, json } from '../_shared/auth.ts';
 
 /** Every user-owned table (v1 + deprecated MVP / retired tables). camp_notes never exist server-side. */
 const USER_TABLES = [
-  'food_entries', 'nutrition_goal', 'cardio_entries', 'day_choices', 'logged_sets', 'planned_exercises', 'planned_sessions', 'session_runs', 'week_overrides', 'check_ins', 'camps',
+  'saved_workouts', 'food_entries', 'nutrition_goal', 'cardio_entries', 'day_choices', 'logged_sets', 'planned_exercises', 'planned_sessions', 'session_runs', 'week_overrides', 'check_ins', 'camps',
   'sport_sessions', 'profile', 'fight_passes', 'apple_tokens', 'sport_overrides', 'workout_sessions',
 ] as const;
 

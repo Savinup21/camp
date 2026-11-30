@@ -1,7 +1,7 @@
 // Typed repositories over the Db surface. Soft deletes only (sync needs tombstones).
 import type {
   AgeBand, BodyRegion, Camp, CheckIn, Equipment, Experience, Goal, Intensity, LiftingDays, LoggedSet, PlannedSession, Profile,
-  SessionKind, Phase, Split, Sport, SportSession, Units, Variant, Weekday, WeekLayout, WeekOverride, DayChoice, PriorDayType, PriorLiftingDay,
+  SessionKind, Phase, Split, Sport, SportSession, Units, Variant, Weekday, WeekLayout, WeekOverride, DayChoice, PriorDayType, PriorLiftingDay, PlannedExercise, SavedWorkout,
 } from '../engine/types';
 import { normalizeGoal, normalizeIntensity, normalizeSplit } from '../engine/legacy';
 import { getExercise } from '../engine/select';
@@ -712,4 +712,53 @@ export async function setDayChoice(
   }
   if (cur) await db.runAsync('UPDATE day_choices SET minutes = ?, kind = ?, updated_at = ? WHERE id = ?', [minutes, kind, at, cur.id]);
   else await db.runAsync('INSERT INTO day_choices (id, date, minutes, kind, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', [newRowId(), date, minutes, kind, at, at]);
+}
+
+// ---------- saved workouts (My workouts) ----------
+const ROLES = ['main', 'secondary', 'accessory', 'power', 'speed', 'endurance', 'mobility'] as const;
+const isKnown = (id: string) => { try { getExercise(id); return true; } catch { return false; } };
+const isInt = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+
+/** Tolerant read of a stored exercise list: drops malformed rows and unknown exercise ids, keeps only the prescription fields. */
+export function parseSavedExercises(raw: string | null): PlannedExercise[] {
+  let v: unknown;
+  try { v = JSON.parse(raw ?? ''); } catch { return []; }
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((x): PlannedExercise[] => {
+    if (!x || typeof x !== 'object') return [];
+    const r = x as Record<string, unknown>;
+    if (typeof r.exerciseId !== 'string' || !isKnown(r.exerciseId)) return [];
+    if (!isInt(r.sets, 1, 20) || typeof r.reps !== 'string' || r.reps.trim() === '' || !isInt(r.targetRir, 0, 5) || !isInt(r.restSec, 0, 900)) return [];
+    const role = (ROLES as readonly unknown[]).includes(r.role) ? { role: r.role as PlannedExercise['role'] } : {};
+    return [{ exerciseId: r.exerciseId, sets: r.sets, reps: r.reps, targetRir: r.targetRir, restSec: r.restSec, ...role }];
+  });
+}
+
+/** Live saved workouts, oldest first. A workout with no usable exercises left is hidden. */
+export async function getSavedWorkouts(db: Db): Promise<SavedWorkout[]> {
+  const rows = await db.getAllAsync<{ id: string; name: string; exercises: string; plan_use: number }>(
+    'SELECT id, name, exercises, plan_use FROM saved_workouts WHERE deleted_at IS NULL ORDER BY created_at, id', [],
+  );
+  return rows.flatMap((r) => {
+    const exercises = parseSavedExercises(r.exercises);
+    return exercises.length > 0 ? [{ id: r.id, name: r.name, exercises, planUse: r.plan_use !== 0 }] : [];
+  });
+}
+
+/** Insert or update by id (undeletes a soft-deleted one). */
+export async function saveSavedWorkout(db: Db, w: SavedWorkout, at = nowIso()): Promise<void> {
+  const exercises = w.exercises.map((e) => ({
+    exerciseId: e.exerciseId, sets: e.sets, reps: e.reps, targetRir: e.targetRir, restSec: e.restSec, ...(e.role ? { role: e.role } : {}),
+  }));
+  await db.runAsync(
+    `INSERT INTO saved_workouts (id, name, exercises, plan_use, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET name = excluded.name, exercises = excluded.exercises, plan_use = excluded.plan_use,
+       updated_at = excluded.updated_at, deleted_at = NULL`,
+    [w.id, w.name.trim().slice(0, 60) || 'Workout', JSON.stringify(exercises), w.planUse ? 1 : 0, at, at],
+  );
+}
+
+/** Soft delete (syncs). */
+export async function deleteSavedWorkout(db: Db, id: string, at = nowIso()): Promise<void> {
+  await db.runAsync('UPDATE saved_workouts SET deleted_at = ?, updated_at = ? WHERE id = ?', [at, at, id]);
 }

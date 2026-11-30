@@ -5,7 +5,7 @@ import type { Db } from '../db/driver';
 import * as repo from '../db/repos';
 import { ALL_TABLES } from '../db/schema';
 import { onSynced, requestSync } from '../sync/runner';
-import type { Camp, CheckIn, Profile, LoggedSet, PlannedSession, PriorLiftingDay, SessionKind, SportSession, Variant, WeekOverride } from '../engine/types';
+import type { Camp, CheckIn, Profile, LoggedSet, PlannedSession, PriorLiftingDay, SavedWorkout, SessionKind, SportSession, Variant, WeekOverride } from '../engine/types';
 import { localToday } from '../lib/ids';
 import type { FoodEntry } from '../nutrition/types';
 import type { NutritionGoal } from '../nutrition/goals';
@@ -71,6 +71,9 @@ interface Actions {
   /** "Short on time?" / "Swap" for one day (D17). null clears that part. */
   setDayChoice(date: string, patch: { minutes?: number | null; kind?: SessionKind | null; variant?: Variant | null }): Promise<void>;
   deleteWeekOverride(id: string): Promise<void>;
+  /** My workouts: insert or update by id; delete is soft (syncs). */
+  saveWorkout(w: SavedWorkout): Promise<void>;
+  deleteWorkout(id: string): Promise<void>;
   logCardio(c: repo.CardioEntry): Promise<void>;
   deleteCardio(id: string): Promise<void>;
   /** Every week / Never / neither for one exercise (the lists are exclusive). */
@@ -82,7 +85,7 @@ interface Actions {
 
 type Status = { state: 'loading' } | { state: 'error'; error: Error } | { state: 'ready' };
 
-const EMPTY: AppData = { profile: null, sport: [], camp: null, overrides: [], logs: [], workouts: [], checkIns: [], forceOriginal: [], camps: [], campNote: null, food: [], nutritionGoal: null, cardio: [], dayChoices: [] };
+const EMPTY: AppData = { profile: null, sport: [], camp: null, overrides: [], logs: [], workouts: [], checkIns: [], forceOriginal: [], camps: [], campNote: null, food: [], nutritionGoal: null, cardio: [], dayChoices: [], savedWorkouts: [] };
 const DataCtx = createContext<{ data: AppData; status: Status; actions: Actions } | null>(null);
 
 async function load(db: Db): Promise<AppData> {
@@ -97,11 +100,12 @@ async function load(db: Db): Promise<AppData> {
   const nutritionGoal = await repo.getNutritionGoal(db);
   const cardio = await repo.getCardio(db, addDays(today, -FOOD_DAYS), addDays(today, 1));
   const dayChoices = await repo.getDayChoices(db);
+  const savedWorkouts = await repo.getSavedWorkouts(db);
   const forceOriginal = checkIns.filter((c) => c.overrideRed).map((c) => c.date);
   const runs = workouts.map((w) => ({ id: w.id, date: w.date, status: w.status, plan: w.plan, extra: w.extra }));
   // History in the athlete's current unit: a set logged in kg shows (and drives suggestions) in lb after a switch.
   const shownLogs = profile ? loadsIn(logs, profile.units) : logs;
-  return { profile, sport, camp, overrides, logs: shownLogs, workouts, runs, stored, checkIns, forceOriginal, camps, campNote, food, nutritionGoal, cardio, dayChoices };
+  return { profile, sport, camp, overrides, logs: shownLogs, workouts, runs, stored, checkIns, forceOriginal, camps, campNote, food, nutritionGoal, cardio, dayChoices, savedWorkouts };
 }
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
@@ -184,6 +188,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     logCardio: (c) => write((db) => repo.saveCardio(db, c)),
     setDayChoice: (date, patch) => write((db) => repo.setDayChoice(db, date, patch)),
     deleteWeekOverride: (id) => write((db) => repo.deleteWeekOverride(db, id)),
+    saveWorkout: (w) => write((db) => repo.saveSavedWorkout(db, w)),
+    deleteWorkout: (id) => write((db) => repo.deleteSavedWorkout(db, id)),
     deleteCardio: (id) => write((db) => repo.deleteCardio(db, id)),
     setExercisePref: (id, list) => write(async (db) => {
       const p = await repo.getProfile(db);
