@@ -223,8 +223,9 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
       why: plan.why, notes: plan.notes, adjustedBy: plan.adjustedBy, weekPatterns: { ...weekPatterns },
     };
     // A saved workout of the same kind replaces a regular session (never a fixed template: primer / mobility).
+    // It runs as built, so a day the athlete made shorter or longer gets Camp's session, fitted to that time.
     const variant = plan.kind === p.kind ? p.variant : undefined;
-    const mine = plan.template === undefined
+    const mine = plan.template === undefined && dayProfile === profile
       ? matchSaved({ kind: plan.kind, ...(variant ? { variant } : {}) }, status.phase, input.savedWorkouts ?? [], weekIndex, occurrence) : undefined;
     let s = mine
       ? savedSession(mine, { date, kind: plan.kind, ...(variant ? { variant } : {}), phase: status.phase, profile: buildProfile })

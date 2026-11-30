@@ -130,6 +130,14 @@ describe('plans with saved workouts', () => {
     for (const x of lightened) expect(x.exercises.map((e) => e.sets)).not.toEqual(LEGS.exercises.map((e) => e.sets));
   });
 
+  it('a "short on time" day uses the Camp session, fitted to the minutes chosen', () => {
+    const day = savedOnes(generatePlan(input(PPL, [LEGS], { recurringSchedule: [] })))[0];
+    const plan = generatePlan(input(PPL, [LEGS], { recurringSchedule: [], dayChoices: [{ date: day.date, minutes: 20 }] }));
+    const s = plan.find((x) => x.date === day.date)!;
+    expect(s.origin).toBeUndefined();
+    expect(s.minutes).toBeLessThanOrEqual(20);
+  });
+
   it('a pain check-in still swaps exercises in a saved session', () => {
     const s = savedOnes(generatePlan(input(PPL, [LEGS])))[0];
     const check: CheckIn = { id: 'c', date: s.date, hardSportLast24h: false, soreness: 2, energy: 4, pain: { region: 'knee', severity: 'mild' } };
