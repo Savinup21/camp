@@ -11,11 +11,12 @@ import { applyProgression } from './progression';
 import { reason } from './reasons';
 import { applyWeeklySafety, hasHeavyLegs, type SafetyContext } from './safety';
 import { blockedGroups, dayIntensity, placeSessions, type FixedDay, type Placement, type Slotted } from './schedule';
+import { matchSaved, savedSession } from './saved';
 import { buildSession, type BuildArgs } from './sessions';
 import { getExercise } from './select';
 import type { TemplateKey } from './templates';
 import type {
-  AdjustmentReason, Camp, CheckIn, DayChoice, FatigueGroup, LoggedSet, PastSession, Phase, PlannedSession, Profile, Reason, SessionKind, SportSession, WeekOverride, Pattern, Variant, Weekday,
+  AdjustmentReason, Camp, CheckIn, DayChoice, FatigueGroup, LoggedSet, PastSession, Phase, PlannedSession, Profile, Reason, SavedWorkout, SessionKind, SportSession, WeekOverride, Pattern, Variant, Weekday,
 } from './types';
 
 export interface PlanInput {
@@ -33,6 +34,8 @@ export interface PlanInput {
   horizonDays: number;
   /** Plan start (onboarding). Nothing planned before it. Drives technique weeks and rotation. */
   planStartDate?: string;
+  /** My workouts: `planUse` ones may replace a matching regular session (Pro; gated by the caller). */
+  savedWorkouts?: readonly SavedWorkout[];
   /** Pro features (§6.1). Default on. */
   features?: { deloads?: boolean; progression?: boolean };
 }
@@ -219,9 +222,15 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
       rotation: weekIndex * 3 + index * 2, mainRotation: Math.floor(weekIndex / 4) + occurrence,
       why: plan.why, notes: plan.notes, adjustedBy: plan.adjustedBy, weekPatterns: { ...weekPatterns },
     };
-    let s = buildSession(args);
+    // A saved workout of the same kind replaces a regular session (never a fixed template: primer / mobility).
+    const variant = plan.kind === p.kind ? p.variant : undefined;
+    const mine = plan.template === undefined
+      ? matchSaved({ kind: plan.kind, ...(variant ? { variant } : {}) }, status.phase, input.savedWorkouts ?? [], weekIndex, occurrence) : undefined;
+    let s = mine
+      ? savedSession(mine, { date, kind: plan.kind, ...(variant ? { variant } : {}), phase: status.phase, profile: buildProfile })
+      : buildSession(args);
     // Week balance counts the day at its USUAL length, so a shorter/longer day choice changes only that day (D17).
-    countIn(dayProfile === profile ? s : buildSession({ ...args, profile: dl ? { ...profile, intensity: buildProfile.intensity } : profile }));
+    countIn(mine || dayProfile === profile ? s : buildSession({ ...args, profile: dl ? { ...profile, intensity: buildProfile.intensity } : profile }));
     if (input.features?.progression !== false) s = applyProgression(s, input.logs, dl ? buildProfile : profile);
     return dl ? applyDeload(s, dl) : s;
   });

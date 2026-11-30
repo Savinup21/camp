@@ -1,9 +1,12 @@
 // Saved workouts (My workouts): stored as JSON exercise lists, tolerant on read, soft-deleted, synced.
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
+import { writePlanned } from '../../src/db/planRows';
 import * as repo from '../../src/db/repos';
 import { ALL_TABLES, MIGRATIONS, SAVED_WORKOUTS_VERSION, migrate } from '../../src/db/schema';
+import { savedSession } from '../../src/engine/saved';
 import type { SavedWorkout } from '../../src/engine/types';
+import { BOXER } from '../engine/fixtures';
 import { SYNC_TABLES } from '../../src/sync/engine';
 import { mvpDb } from './mvpFixture';
 import { memoryDb } from './sqljs';
@@ -84,5 +87,16 @@ describe('saved workouts storage', () => {
     expect(sql).toMatch(/saved_workouts_lww before insert or update on public\.saved_workouts/);
     expect(sql).toMatch(/alter table public\.saved_workouts enable row level security/);
     expect(sql).toMatch(/char_length\(name\) between 1 and 60/);
+  });
+});
+
+describe('plan sessions from saved workouts', () => {
+  it('are stored as plan sessions (the server accepts only plan | custom)', async () => {
+    const db = await fresh();
+    const s = savedSession(W, { date: '2026-11-09', kind: 'lower', phase: 'general', profile: BOXER });
+    expect(s.origin).toBe('saved');
+    await writePlanned(db, s, 'planned', '2026-11-09T00:00:00.000Z');
+    const row = await db.getFirstAsync<{ origin: string }>('SELECT origin FROM planned_sessions WHERE id = ?', [s.id]);
+    expect(row?.origin).toBe('plan');
   });
 });

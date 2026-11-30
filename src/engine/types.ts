@@ -188,6 +188,8 @@ export type ReasonCode =
   | 'never_slot_dropped' | 'never_safety_fallback'
   // training preferences: Every week favourites
   | 'favourite_skipped' | 'favourite_unavailable'
+  // saved workouts used by the plan
+  | 'saved_workout'
   // shadow timeline: heavy legs casting fatigue forward onto fight training (shadow.ts)
   | 'shadow_severe' | 'shadow_moderate' | 'shadow_same_day' | 'shadow_clear' | 'shadow_moved' | 'shadow_removed'
   | 'shadow_none_possible' | 'shadow_none_possible_week'
@@ -230,8 +232,10 @@ export interface Warmup {
 }
 
 export interface PlannedSession {
-  /** 'custom' = logged off-plan by the athlete (the engine never generates these). */
-  origin?: 'custom';
+  /** 'custom' = logged off-plan by the athlete (the engine never generates these). 'saved' = one of the athlete's saved workouts, placed by the plan. */
+  origin?: 'custom' | 'saved';
+  /** The saved workout a 'saved' session came from. In memory only (not persisted). */
+  savedWorkoutId?: string;
   /** Deterministic: `${date}-${kind}` */
   id: string;
   date: string;

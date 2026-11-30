@@ -33,7 +33,7 @@ export const exerciseRowId = (sessionId: string, position: number): string => `$
 export async function writePlanned(db: Db, s: PlannedSession, status: PlannedStatus, at: string, createdAt: string = at): Promise<void> {
   const row: SqlValue[] = [
     s.id, s.date, s.kind, s.variant ?? null, s.phase, status, JSON.stringify(s.reasons), JSON.stringify(s.adjustedBy ?? []),
-    JSON.stringify(s.warmup), s.minutes, s.deload ?? null, s.origin ?? 'plan', createdAt, at, null,
+    JSON.stringify(s.warmup), s.minutes, s.deload ?? null, s.origin === 'custom' ? 'custom' : 'plan', createdAt, at, null,
   ];
   await db.runAsync(upsert('planned_sessions', SESSION_COLS), row);
   for (const [i, pe] of s.exercises.entries()) {

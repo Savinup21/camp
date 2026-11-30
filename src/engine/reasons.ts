@@ -89,6 +89,7 @@ export const REASONS: Record<ReasonCode, Copy> = {
   never_slot_dropped: (p) => `No ${s(p, 'what')} today — everything that fits is on your Never list.`,
   favourite_skipped: (p) => `${cap(s(p, 'what'))} skipped: ${s(p, 'why')}.`,
   favourite_unavailable: (p) => `${cap(s(p, 'what'))} skipped: ${s(p, 'why')}.`,
+  saved_workout: (p) => `Your workout: ${s(p, 'name')}.`,
   never_safety_fallback: (p) => `${cap(s(p, 'what'))} is on your Never list, but it was the only safe swap.`,
   // ---- shadow timeline (a scheduling heuristic, not a measurement of the body) ----
   shadow_severe: (p) => `${cap(s(p, 'what'))} ${s(p, 'hours')} hours before ${s(p, 'session')} — you’ll arrive flat.`,
