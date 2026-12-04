@@ -1,22 +1,138 @@
-# Camp (working name)
+<p align="center">
+  <img src="assets/icon.png" width="120" alt="Camp app icon" />
+</p>
 
-Lifting for combat-sport athletes, scheduled around fight training. iPhone only, iOS 17+.
-Name lives in `src/app-identity.json`.
+<h1 align="center">Camp</h1>
 
-## Run
+<p align="center"><b>Lifting for combat-sport athletes, scheduled around fight training.</b><br/>
+iPhone app · iOS 17+ · built with Expo / React Native</p>
+
+<p align="center">
+  <img src="docs/images/today.png" width="200" alt="Today: the session for the day" />
+  <img src="docs/images/week.png" width="200" alt="Week: lifting placed around fight training" />
+  <img src="docs/images/session.png" width="200" alt="Log: history and calendar" />
+  <img src="docs/images/fuel.png" width="200" alt="Fuel: meal tracking" />
+</p>
+
+## The idea
+
+Fighters (MMA, BJJ, Muay Thai, boxing, wrestling) lift to get stronger, but generic lifting apps ignore the thing
+that matters most to them: **fight training comes first**. Heavy squats the day before hard sparring leave you
+flat on the mats, and most programs are written as if the gym were the only training you do.
+
+Camp starts from your fight-training week. You tell it which days you spar, roll or hit pads, and it builds
+strength sessions **around** them:
+
+- **Protects fight training.** Every body part a session loads (legs, pressing, pulling, grip, neck) gets a
+  recovery window before hard fight training. If a lift doesn't fit, Camp lightens it or moves it and says why.
+- **Adapts every day.** A daily check-in asks how hard today's fight training was and whether anything hurts.
+  Sharp pain stops the exercise, sore areas get safe swaps, and red days become recovery.
+- **Fight camp mode.** Enter a fight date and the plan switches to a camp block with a taper, fight week and a
+  post-fight recovery week.
+- **Your own workouts.** Build and save your own sessions, and (Pro) let the plan use them in your week.
+- **Fuel.** Log food by search, barcode or a photo estimate, and track cardio.
+- **Offline first.** Everything works without an account. Sign in (Apple or Google) only to back up and sync.
+
+Free covers onboarding, the first week of the plan, check-ins, logging, My workouts and **every safety
+adjustment**. Pro ($4.99/month or $29.99/year) unlocks weeks 2+, camp mode, lift charts, Hard intensity and more.
+
+## Tech stack
+
+| Layer | What |
+|---|---|
+| App | [Expo](https://expo.dev) SDK 58, React Native 0.88, TypeScript, Expo Router (file-based screens) |
+| UI | Reanimated + Gesture Handler (motion), React Native SVG, Expo Haptics, SF Symbols (`expo-symbols`) |
+| Plan engine | Pure TypeScript in `src/engine/`: no React, no I/O, fully unit-tested |
+| Local data | SQLite (`expo-sqlite`) with versioned migrations; the app is offline-first |
+| Backend | [Supabase](https://supabase.com): Postgres + row-level security, Auth (Sign in with Apple / Google), Edge Functions (Deno) |
+| Sync | Custom two-way sync: upsert by id, newest `updated_at` wins, soft deletes |
+| Payments | [RevenueCat](https://www.revenuecat.com) + App Store subscriptions |
+| Food data | USDA FoodData Central search (via the `food-search` Edge Function) and Open Food Facts barcode lookup |
+| AI in the app | OpenAI vision model for meal-photo calorie estimates via the `food-photo` Edge Function (Pro, opt-in) |
+| Testing | Jest (833 tests, 100% coverage enforced on safety code), sql.js for DB tests, Maestro for end-to-end flows |
+| Builds | EAS Build / EAS Submit, TestFlight |
+
+## Setup
+
+### Quick start (no accounts, no keys)
+
+The app runs fully offline with no configuration. You need:
+
+- **Node.js 20+** and npm
+- An **iPhone** with the **Expo Go** app (App Store), on the same Wi-Fi as your computer.
+  On a Mac you can use the iOS Simulator instead.
 
 ```bash
+git clone https://github.com/Savinup21/camp.git
+cd camp
 npm install
-npm test                 # engine + db + sync + plan tests
-npm run sample           # prints 3 sample weeks → __tests__/engine/__output__/sample-weeks.txt
-npx expo start           # Expo Go: works offline; sign-in and purchases need a dev build
+npm test          # optional: runs the 833 tests
+npx expo start    # scan the QR code with the iPhone Camera app to open it in Expo Go
 ```
 
-**Dev build** (needed for Sign in with Apple + real purchases):
+Pro is unlocked in development (`EXPO_PUBLIC_PRO_UNLOCKED=true` by default in `.env.example`), so you can try every
+feature. Without keys, sign-in and backup are hidden and the paywall says prices can't load. That's expected.
+
+```bash
+cp .env.example .env    # optional: fill in keys to turn on sign-in, sync and purchases
+npm run sample          # prints 3 sample weeks the engine generates → __tests__/engine/__output__/sample-weeks.txt
+npm run typecheck
+```
+
+### Full setup (sign-in, sync, purchases)
+
+Sign in with Apple, Google sign-in and real purchases need a **dev build** instead of Expo Go, plus your own
+Supabase project and RevenueCat app:
+
 ```bash
 npm i -g eas-cli && eas login
-eas build --profile development --platform ios
+eas build --profile development --platform ios   # install it on your iPhone, then run: npx expo start
 ```
+
+Then follow [Configuration](#configuration), [Supabase](#supabase) and
+[RevenueCat + App Store Connect](#revenuecat--app-store-connect) below.
+
+## Problems and struggles
+
+- **Placing lifts around fight training.** The first version only protected the legs: no heavy squats right
+  before sparring. Testing real weeks showed that wasn't enough. A heavy bench day before boxing or heavy pulls
+  before a BJJ roll hurt just as much. The engine was rebuilt around **fatigue groups** (legs, press, pull, grip,
+  neck) with a separate protection window for each group and each sport. The hard part was what to do when there's
+  no clean slot. Silently dropping work felt wrong, so Camp now lightens the blocked group and tells you why.
+  Athletes with four or more hard fight sessions a week sometimes get no heavy legs at all, and the app says so
+  instead of hiding it.
+- **Offline-first sync.** Everything lives in SQLite on the phone and syncs to Supabase when you're signed in.
+  Backup stops at the first row the server rejects, so a single mismatch could break every later backup. For
+  example, the server capped calories at 10,000 per entry, but a 2 kg portion of a dense food goes past that, and a
+  table that existed in the app but not yet on the server failed the whole sync. Tests now tie every server rule to
+  what the app can store, and the release checklist says to push migrations before any build that uses them.
+- **Migrating real user data.** Changing the local database from the MVP shape to v1.0 meant moving rows between
+  tables on people's phones. The migration copies everything, checks the row counts, and rolls the whole thing back
+  if anything doesn't match. A test runs it against an MVP-shaped database.
+- **"Bought but still locked."** Purchases went through but the app stayed locked. The cause was a dashboard
+  setting, not the code: the RevenueCat entitlement identifier wasn't `pro`, which is what the app and server check.
+- **Safety rules you can trust.** Pain handling, red days and fight-week rules must never break, so the safety,
+  readiness and camp code has **100% test coverage enforced** (`npm run coverage` fails below it), and a release guard blocks a production
+  build that has Pro unlocked or points at staging keys.
+- **Developing for iPhone on Windows.** There's no iOS Simulator on Windows, so all UI testing happened on a real
+  phone through Expo Go and EAS dev builds.
+
+## AI disclosure
+
+- **Building the app:** I designed Camp and made the product decisions: the training model, what's free vs Pro,
+  the safety rules and the screens. The code was written roughly **50/50** between me and **Claude Code**
+  (Anthropic's AI coding assistant), which helped with features, tests, debugging and documentation. I reviewed
+  and tested what it produced, on my own phone. Commits made in Claude Code sessions are tagged with a
+  `Claude-Session:` line.
+- **Inside the app:** the meal-photo feature sends a photo (with your consent) to an **OpenAI** vision model
+  through a Supabase Edge Function to estimate what's on the plate. The photo isn't stored. You confirm the photo and
+  your description before anything is sent. It's opt-in and Pro-only.
+- **Not AI:** the training plan itself is generated by Camp's own rule-based engine (`src/engine/`), not by an
+  AI model. The same inputs always give the same plan, and every adjustment comes with a reason.
+
+---
+
+# Developer reference
 
 ## Configuration
 
@@ -128,7 +244,7 @@ or the RevenueCat key isn't an `appl_…` key. Test it: `EAS_BUILD_PROFILE=produ
 
 ## Tests
 
-- `npm test` — 291 Jest tests (engine, migrations, sync, state, purchases, analytics, release guard).
+- `npm test` — 833 Jest tests (engine, migrations, sync, state, purchases, analytics, release guard).
   `npm run coverage` enforces 100% on safety / readiness / camp.
 - `npm run e2e` — Maestro suite in `.maestro/` (7 flows from §7) against a simulator build:
   `maestro test .maestro -e APP_ID=<bundle id>`. Camp flow needs a Pro-unlocked build.
