@@ -5,7 +5,6 @@
 <h1 align="center">Camp</h1>
 
 <p align="center">
-  **A workout app built for combat-sport athletes.**
 
   iPhone app · iOS 17+ · Expo / React Native
 </p>
