@@ -75,24 +75,10 @@ Its goal is to help athletes get stronger, build muscle, and improve their perfo
 - Reduces training when the user is not ready.
 - Helps protect fight training from excessive lifting fatigue.
 
-### Accounts and Subscriptions
+### Accounts and Data
 - Supports Apple sign-in and optional Google sign-in.
 - Saves supported data to the cloud.
-- Offers free and Pro versions.
-- Uses RevenueCat to manage subscriptions.
-
-## Free and Pro
-
-Camp has two versions.
-
-**Free includes:**
-- Workout planning
-- Daily check-ins
-- Workout tracking
-- Personal workouts
-- Safety adjustments
-
-
+- Stores workout information and history.
 
 ## Technology
 
@@ -103,9 +89,23 @@ Camp is built using:
 - **TypeScript:** Used to write the app's code.
 - **SQLite:** Stores data on the device.
 - **Supabase:** Handles accounts, cloud storage, and server functions.
-- **RevenueCat:** Manages subscriptions.
 - **Apple Sign-In:** Allows users to sign in with Apple.
 
+## Project Structure
+
+| Folder | Contents |
+|---|---|
+| `app/` | App screens and navigation |
+| `src/engine/` | Workout planning system |
+| `src/db/` | Local database |
+| `src/sync/` | Cloud data syncing |
+| `src/analytics/` | App usage tracking |
+| `src/auth/` | Authentication |
+| `src/ui/` | App design and components |
+| `supabase/` | Database migrations and server functions |
+| `docs/` | Project documentation and screenshots |
+| `__tests__/` | Automated tests |
+| `.maestro/` | App testing flows |
 
 ## Project Goal
 
