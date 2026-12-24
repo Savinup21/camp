@@ -6,7 +6,7 @@ appId: ${APP_ID}
 - tapOn: "Settings"
 - tapOn: "Sport, Boxing"
 - tapOn: "Search sports"
-- inputText: "soccer"
+- inputText: "socc"             # partial, so the typed text never matches the "Soccer" row
 - tapOn: "Soccer"
 - tapOn: "Switch"
 - extendedWaitUntil:
