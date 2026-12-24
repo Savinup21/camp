@@ -17,6 +17,7 @@ These are collected only when the athlete signs in with Apple, so their training
 | Health & Fitness → **Fitness** (goal, cardio) | Nutrition goal (cut / build / maintain / recomp, age, height, sex, activity, optional target weight + timeline) and logged cardio | App Functionality |
 | Health & Fitness → **Fitness** (diet) | Logged food: name, amount, calories, protein, carbs, fat, optional note | App Functionality |
 | User Content → **Photos or Videos** | Meal photo, only when the athlete uses a photo estimate (one-time consent). Downscaled, sent to OpenAI via our server for the estimate, not stored by us | App Functionality |
+| User Content → **Other User Content** | The athlete's description of a meal ("chicken burrito, no cheese"), only when they use the food estimate, with or without a photo. Sent to OpenAI via our server for the estimate, not stored by us. Meal names they type are stored with their food log (synced when signed in) | App Functionality |
 | Purchases → **Purchase History** | Subscription status (RevenueCat) | App Functionality |
 
 ## Data not linked to you
@@ -25,7 +26,7 @@ These are collected only when the athlete signs in with Apple, so their training
 | Usage Data → **Product Interaction** | First-party events (§6.2), keyed by a random per-install id. They're linked to the account only while signed in, and that link is removed on account deletion. | Analytics |
 
 ## Third parties
-OpenAI receives the meal photo for the photo estimate only (processor; nothing stored by us). USDA FoodData Central receives search text and Open Food Facts receives scanned barcodes — no identifiers either way.
+OpenAI receives the meal photo and/or the athlete's description for the food estimate only (processor; nothing stored by us). USDA FoodData Central receives search text and Open Food Facts receives scanned barcodes — no identifiers either way.
 
 ## Not collected
 Name, phone, physical address, location, contacts, browsing history, search history, diagnostics / crash data. No weight history (one current body-weight number only).

@@ -33,4 +33,8 @@ export interface FoodEntry {
   fatG: number;
   note?: string;
   loggedAt: string;
+  /** Foods logged together as one meal (a plate) share this id. Absent on single foods. */
+  plateId?: string;
+  /** The plate's name ("Chicken burrito bowl"), on every entry of the plate. */
+  plateName?: string;
 }

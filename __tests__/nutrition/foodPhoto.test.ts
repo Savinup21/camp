@@ -1,5 +1,5 @@
 import { rescale } from '../../src/nutrition/photoLogic';
-import { base64Bytes, cleanHint, dayWindow, isTester, MAX_ITEMS, parsePhotoEstimate, photoPrompt, PHOTO_SCHEMA, rcHasPro } from '../../supabase/functions/_shared/foodPhoto';
+import { base64Bytes, cleanHint, dayWindow, estimateInput, isTester, MAX_ITEMS, parsePhotoEstimate, photoPrompt, PHOTO_SCHEMA, rcHasPro } from '../../supabase/functions/_shared/foodPhoto';
 
 const item = (o: Record<string, unknown> = {}) => ({ name: 'Rice', grams: 200, kcal: 260, protein_g: 5, carbs_g: 56, fat_g: 1, confidence: 'high', ...o });
 
@@ -85,5 +85,21 @@ describe('describe your food + testers', () => {
     expect(isTester('u', 'u1,u2')).toBe(false);
     expect(isTester('u1', undefined)).toBe(false);
     expect(isTester('', ',')).toBe(false);
+  });
+});
+
+describe('text-only estimate (FormX)', () => {
+  it('a photo, or a description of 2+ characters', () => {
+    expect(estimateInput('abc', '')).toBe('photo');
+    expect(estimateInput('abc', 'rice')).toBe('photo');
+    expect(estimateInput('', 'rice and chicken')).toBe('text');
+    expect(estimateInput('', 'r')).toBeNull();
+    expect(estimateInput('', '')).toBeNull();
+  });
+  it('without a photo the description is the only source', () => {
+    const p = photoPrompt('two eggs on toast', false);
+    expect(p).toContain('"two eggs on toast"');
+    expect(p).toContain('description only');
+    expect(p).not.toContain('photo.');
   });
 });

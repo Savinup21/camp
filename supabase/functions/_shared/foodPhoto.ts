@@ -42,10 +42,10 @@ export const PHOTO_SCHEMA = {
 } as const;
 
 export const PHOTO_INSTRUCTIONS = [
-  'You estimate the food in a photo for a sports logging app.',
+  'You estimate the food in a photo (or, with no photo, in a short description) for a sports logging app.',
   'List each distinct food or drink you can see with an estimated portion in grams and its calories, protein, carbs and fat for that portion.',
   'Use short plain food names (max 6 words). No advice, no comments, no health or diet statements.',
-  'If the photo does not show food or drink, set is_food to false and return an empty items list.',
+  'If the photo or description is not food or drink, set is_food to false and return an empty items list.',
   'Use confidence low when the portion or the food is hard to judge.',
 ].join(' ');
 
@@ -113,9 +113,17 @@ export function cleanHint(raw: unknown): string {
 }
 
 /** The text sent with the photo. A description helps name foods and size portions; the photo stays the source. */
-export function photoPrompt(hint: string): string {
+export function photoPrompt(hint: string, hasImage = true): string {
+  // No photo (FormX's text-only estimate): the description is the only source.
+  if (!hasImage) return `Estimate this food from the athlete's description only: "${hint}". List each food in it with a typical portion unless the description gives one.`;
   if (!hint) return 'Estimate the food in this photo.';
   return `Estimate the food in this photo. The athlete describes it as: "${hint}". Use that to name the foods and size the portions, but only list what the photo and description support.`;
+}
+
+/** A request needs a photo, or a description of at least 2 characters (text-only estimate). */
+export function estimateInput(image: string, hint: string): 'photo' | 'text' | null {
+  if (image) return 'photo';
+  return hint.length >= 2 ? 'text' : null;
 }
 
 /**

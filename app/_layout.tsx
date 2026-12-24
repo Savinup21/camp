@@ -8,6 +8,7 @@ import { setAnalyticsSport } from '../src/analytics/track';
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { ProProvider, usePro } from '../src/purchases/ProProvider';
 import { AppDataProvider, useApp } from '../src/state/AppData';
+import { PlateDraftProvider } from '../src/state/PlateDraft';
 import { ReminderSync } from '../src/state/ReminderSync';
 import { T } from '../src/ui/Text';
 import { color, GUTTER, space, themed, paletteVersion, setSportTheme, subscribePalette, takePaletteReturn } from '../src/ui/theme';
@@ -78,6 +79,7 @@ function Gate() {
         <Stack.Screen name="appearance" options={{ ...pushHeader(), title: 'Colours' }} />
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
         <Stack.Screen name="food-photo" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="plate" options={{ presentation: 'modal', gestureEnabled: false }} />
         <Stack.Screen name="food-scan" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="nutrition-goal" options={{ presentation: 'modal' }} />
         <Stack.Screen name="cardio-log" options={{ presentation: 'modal' }} />
@@ -138,7 +140,9 @@ export default function RootLayout() {
                 <ProGate />
                 <SportThemeSync />
                 <StatusBar style="light" />
-                <Gate key={v} />
+                <PlateDraftProvider>
+                  <Gate key={v} />
+                </PlateDraftProvider>
               </ProProvider>
             </AuthProvider>
           </AppDataProvider>

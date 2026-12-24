@@ -41,10 +41,10 @@ The list lives in `src/analytics/queue.ts` (`EVENT_NAMES`). The server CHECK con
 | `deload_started` | `trigger` (scheduled / early) |
 | `account_deleted` | `signedIn` |
 | `nutrition_viewed` | `hasRange` |
-| `food_logged` | `source` (usda / photo / custom), `meal` |
+| `food_logged` | `source` (usda / barcode / custom from search; photo / text / frequent / edit from the draft plate; relog from history), `meal`; `items` for a plate or relog |
 | `free_week_ended` | — (once per install: Today first shows the Pro lock after week 1) |
 | `sport_selected` | `sport` (config id), `source` (onboarding / settings). Onboarding: the sport they leave the first screen with. Settings: after they confirm the switch. |
-| `food_photo_estimated` | `items, logged, edited` |
+| `food_photo_estimated` | `items`, `logged`, `text` (true = description only, no photo) — sent when an estimated plate is logged |
 | `workout_custom_started` | `extra, backfill, from` |
 | `session_edited` | `kind` |
 | `training_logged` | `type, byRounds, burn` |

@@ -1,95 +1,77 @@
-// Photo estimate (D8): consent once → camera/library → confirm photo + describe it → estimate → every item editable → log the ones you keep.
-// Each item is labelled an estimate. The athlete confirms before anything is logged.
+// Vision Lab (FormX's photo log, Pro): a photo, a description, or both → estimate → the draft plate, where every
+// item is checked before anything is logged. Meals you eat a lot skip the estimate entirely: they open on the plate
+// straight from your own history. The photo is sent only after one-time consent and never stored.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, TextInput, View } from 'react-native';
-import { track } from '../src/analytics/track';
 import { useAuth } from '../src/auth/AuthProvider';
-import { nowIso } from '../src/db/driver';
-import { localToday, newId } from '../src/lib/ids';
-import { mealForHour } from '../src/nutrition/day';
 import { FEATURES } from '../src/config';
-import { estimatePhoto, givePhotoConsent, hasPhotoConsent, PHOTO_ERROR_COPY, photoErrorCopy, rescale, takePhoto, type PhotoItem } from '../src/nutrition/photo';
+import { localToday, newId } from '../src/lib/ids';
+import { givePhotoConsent, hasPhotoConsent, PHOTO_ERROR_COPY, photoErrorCopy, takePhoto } from '../src/nutrition/photo';
+import { frequentMeals, groupMeals, itemsFromEntries, type FrequentMeal } from '../src/nutrition/plate';
 import { MEALS, type Meal } from '../src/nutrition/types';
 import { useApp } from '../src/state/AppData';
+import { usePlateDraft } from '../src/state/PlateDraft';
 import { Button } from '../src/ui/Button';
-import { Card, Segmented, Stepper } from '../src/ui/controls';
+import { Card } from '../src/ui/controls';
 import { haptics } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
-import { MEAL_LABEL } from '../src/ui/premium/NutritionSection';
 import { Pressy } from '../src/ui/Pressy';
-import { safely } from '../src/ui/safely';
 import { SignInButtons } from '../src/ui/SignInButtons';
 import { T } from '../src/ui/Text';
 import { color, GUTTER, radius, space, themed } from '../src/ui/theme';
 
-type Row = PhotoItem & { id: string; keep: boolean; original: PhotoItem };
+type Stage = 'loading' | 'consent' | 'ready';
 
-type Stage = 'loading' | 'consent' | 'choose' | 'confirm' | 'working' | 'review';
-
-export default function FoodPhoto() {
+export default function VisionLab() {
   const params = useLocalSearchParams<{ date?: string; meal?: Meal }>();
   const date = params.date ?? localToday();
-  const [meal, setMeal] = useState<Meal>(params.meal && MEALS.includes(params.meal) ? params.meal : mealForHour(new Date().getHours()));
+  const meal = params.meal && MEALS.includes(params.meal) ? params.meal : null;
   const auth = useAuth();
-  const { actions } = useApp();
+  const { data } = useApp();
+  const plate = usePlateDraft();
   const [stage, setStage] = useState<Stage>('loading');
-  const [error, setError] = useState<string | null>(null);
-  const [rows, setRows] = useState<Row[]>([]);
-  const [saving, setSaving] = useState(false);
-  // Optional "describe your food" (from FormX): helps name foods and size portions.
-  const [hint, setHint] = useState('');
-  // The picked photo waits here until the athlete confirms it (and describes it) — taking a photo never auto-submits.
   const [photo, setPhoto] = useState<string | null>(null);
+  const [hint, setHint] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const today = localToday();
+  const frequent = useMemo(() => frequentMeals(groupMeals(data.food), today), [data.food, today]);
 
-  useEffect(() => { void hasPhotoConsent().then((ok) => setStage(ok ? 'choose' : 'consent')); }, []);
+  useEffect(() => { void hasPhotoConsent().then((ok) => setStage(ok ? 'ready' : 'consent')); }, []);
 
   const shoot = async (from: 'camera' | 'library') => {
     setError(null);
     const shot = await takePhoto(from);
     if ('error' in shot) { if (shot.error !== 'cancelled') setError(photoErrorCopy(shot.error, FEATURES.PRO_UNLOCKED)); return; }
     setPhoto(shot.base64);
-    setStage('confirm');
-  };
-
-  const estimate = async () => {
-    if (!photo) return;
-    setError(null);
-    setStage('working');
-    const res = await estimatePhoto(photo, hint);
-    if ('error' in res) { setError(photoErrorCopy(res.error, FEATURES.PRO_UNLOCKED)); setStage('confirm'); return; }
-    if (res.items.length === 0) { setError('No food found in that photo. Add a description, or retake closer up.'); setStage('confirm'); return; }
-    setRows(res.items.map((i, n) => ({ ...i, id: `ing-${n + 1}`, keep: true, original: i })));
-    setStage('review');
     haptics.select();
   };
 
-  const patch = (i: number, p: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  const kept = rows.filter((r) => r.keep && r.name.trim());
-  const log = async () => {
-    setSaving(true);
-    const ok = await safely('log those foods', async () => {
-      for (const r of kept) {
-        await actions.logFood({
-          id: newId(), date, meal, name: r.name.trim(), source: 'photo', grams: r.grams, kcal: r.kcal,
-          proteinG: r.proteinG, carbsG: r.carbsG, fatG: r.fatG, loggedAt: nowIso(),
-        });
-      }
-      return true;
-    });
-    if (!ok) { setSaving(false); return; }
-    const edited = rows.some((r) => !r.keep || r.name !== r.original.name || r.grams !== r.original.grams);
-    track('food_photo_estimated', { items: rows.length, logged: kept.length, edited });
-    kept.forEach(() => track('food_logged', { source: 'photo', meal }));
-    haptics.commit();
-    router.back();
+  const canAnalyse = !!photo || hint.trim().length >= 2;
+  const analyse = () => {
+    if (!canAnalyse) return;
+    void plate.analyze(photo, hint.trim());
+    plate.setMeta({ date, meal });
+    router.replace('/plate');
+  };
+
+  const pickFrequent = (m: FrequentMeal) => {
+    plate.seed(itemsFromEntries(m.entries, () => newId()), { origin: 'frequent', name: m.label, meal: meal ?? m.meal, date });
+    haptics.select();
+    router.replace('/plate');
   };
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.head}>
-        <T variant="title2" accessibilityRole="header" style={{ flex: 1 }}>Photo estimate</T>
-        <Button label="Cancel" kind="ghost" size="md" onPress={() => router.back()} />
+        <Pressy onPress={() => router.back()} accessibilityLabel="Close" style={styles.close}>
+          <Icon name="xmark" size={16} color={color.textMuted} weight="bold" />
+        </Pressy>
+        <View style={{ flex: 1, alignItems: 'center' }}>
+          <T variant="eyebrow" color={color.textMuted}>Nutrition lab</T>
+          <T variant="headline" accessibilityRole="header">Vision log</T>
+        </View>
+        <View style={styles.close} />
       </View>
 
       {stage === 'loading' ? <ActivityIndicator color={color.textMuted} /> : null}
@@ -99,93 +81,101 @@ export default function FoodPhoto() {
           <Icon name="camera.viewfinder" size={28} color={color.accent} />
           <T variant="headline">Before you snap</T>
           <T variant="callout" color={color.textMuted}>
-            Your photo is sent to OpenAI to estimate what’s on the plate and roughly how much. It isn’t stored by us or kept on
-            your phone afterwards. You check every estimate before it’s logged.
+            Your photo (or description) is sent to OpenAI to estimate what’s on the plate and roughly how much. It isn’t stored
+            by us or kept on your phone afterwards. You check every item before it’s logged.
           </T>
-          <Button label="OK, use photos" onPress={() => { void givePhotoConsent().then(() => setStage('choose')); }} />
+          <Button label="OK, continue" onPress={() => { void givePhotoConsent().then(() => setStage('ready')); }} />
           <Button label="Not now" kind="ghost" size="md" onPress={() => router.back()} />
         </Card>
       ) : null}
 
-      {stage === 'choose' ? (
-        <View style={{ gap: space.md }}>
-          {!auth.userId ? (
-            <Card style={{ gap: space.sm }}>
-              <T variant="callout">{PHOTO_ERROR_COPY.sign_in_required}</T>
-              <SignInButtons verb="continue" />
-            </Card>
-          ) : (
-            <>
-              <Button label="Take a photo" icon="camera" onPress={() => shoot('camera')} />
-              <Button label="Choose from library" kind="secondary" icon="photo" onPress={() => shoot('library')} />
-              <T variant="caption" color={color.textMuted}>You’ll check the photo and can describe it before anything is sent.</T>
-            </>
-          )}
-          {error ? <T variant="footnote" color={color.warning} accessibilityLiveRegion="polite">{error}</T> : null}
-        </View>
+      {stage === 'ready' && !auth.userId ? (
+        <Card style={{ gap: space.sm }}>
+          <T variant="callout">{PHOTO_ERROR_COPY.sign_in_required}</T>
+          <SignInButtons verb="continue" />
+        </Card>
       ) : null}
 
-      {stage === 'confirm' && photo ? (
-        <View style={{ gap: space.md }}>
-          <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.preview} resizeMode="cover" accessibilityLabel="Your food photo" />
-          <View style={styles.hintBox}>
-            <T variant="subhead" style={{ fontWeight: '600' }}>Describe your food <T variant="footnote" color={color.textMuted}>(optional)</T></T>
-            <TextInput value={hint} onChangeText={setHint} placeholder="e.g. chicken burrito, no cheese, large" placeholderTextColor={color.textFaint}
-              maxLength={300} multiline style={styles.hint} accessibilityLabel="Describe your food, optional" />
-            <T variant="caption" color={color.textMuted}>What's in it, how it's cooked, how big — the estimate gets more accurate.</T>
-          </View>
-          <Button label="Estimate" icon="checkmark" onPress={estimate} />
-          <Button label="Retake" kind="ghost" size="md" onPress={() => { setPhoto(null); setError(null); setStage('choose'); }} />
-          {error ? <T variant="footnote" color={color.warning} accessibilityLiveRegion="polite">{error}</T> : null}
-        </View>
-      ) : null}
-
-      {stage === 'working' ? (
-        <View style={styles.working} accessibilityLiveRegion="polite">
-          <ActivityIndicator color={color.accent} />
-          <T variant="callout" color={color.textMuted}>Looking at your plate…</T>
-        </View>
-      ) : null}
-
-      {stage === 'review' ? (
-        <View style={{ gap: space.md }}>
-          <Segmented options={MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))} value={meal} onChange={setMeal} />
-          <T variant="footnote" color={color.textMuted}>Estimates — check names and amounts. Untick anything that’s wrong.</T>
-          {rows.map((r, i) => (
-            <Card key={i} style={[{ gap: space.sm }, !r.keep ? { opacity: 0.5 } : null]}>
-              <View style={styles.rowHead}>
-                <TextInput value={r.name} onChangeText={(name) => patch(i, { name })} maxLength={60} style={styles.name} accessibilityLabel={`Item ${i + 1} name`} />
-                <Pressy onPress={() => patch(i, { keep: !r.keep })} accessibilityRole="checkbox" accessibilityState={{ checked: r.keep }}
-                  accessibilityLabel={`Log ${r.name}`} style={styles.check}>
-                  <Icon name={r.keep ? 'checkmark.circle.fill' : 'circle'} size={24} color={r.keep ? color.accent : color.textFaint} />
+      {stage === 'ready' && auth.userId ? (
+        <>
+          {/* Frame: the photo, or a placeholder with corner brackets. */}
+          <View style={styles.frame}>
+            {(['tl', 'tr', 'bl', 'br'] as const).map((c) => <View key={c} style={[styles.bracket, styles[c]]} />)}
+            {photo ? (
+              <>
+                <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.photo} resizeMode="cover" accessibilityLabel="Your food photo" />
+                <Pressy onPress={() => { setPhoto(null); haptics.select(); }} style={styles.retake} accessibilityLabel="Remove photo">
+                  <Icon name="arrow.counterclockwise" size={13} color="#fff" weight="bold" />
+                  <T variant="caption" color="#fff" style={{ fontWeight: '600' }}>Retake</T>
                 </Pressy>
+              </>
+            ) : (
+              <View style={styles.placeholder}>
+                <Icon name="camera" size={36} color={color.textFaint} />
+                <T variant="subhead" color={color.textMuted} style={{ fontWeight: '600' }}>Capture your food</T>
+                <T variant="caption" color={color.textFaint} center>A photo plus a few words gives the best breakdown</T>
               </View>
-              <Stepper label="grams" value={r.grams} step={10} min={5} max={2000}
-                onChange={(g) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, ...rescale(x.original, g), name: x.name } : x)))} />
-              <T variant="caption" color={color.textMuted} tabular>
-                {r.kcal} kcal · P {r.proteinG} · C {r.carbsG} · F {r.fatG} · estimate{r.confidence === 'low' ? ' (unsure)' : ''}
-              </T>
-            </Card>
-          ))}
-          <Button label={kept.length ? `Log ${kept.length} item${kept.length === 1 ? '' : 's'}` : 'Nothing to log'} icon="checkmark"
-            disabled={kept.length === 0} loading={saving} onPress={log} />
-          <Button label="Edit description" kind="ghost" size="md" onPress={() => { setRows([]); setStage('confirm'); }} />
-          <Button label="Retake" kind="ghost" size="md" onPress={() => { setRows([]); setPhoto(null); setStage('choose'); }} />
-        </View>
+            )}
+          </View>
+
+          <View style={styles.captureRow}>
+            <Button label="Camera" kind="secondary" size="md" icon="camera" style={{ flex: 1 }} onPress={() => { void shoot('camera'); }} />
+            <Button label="Library" kind="secondary" size="md" icon="photo" style={{ flex: 1 }} onPress={() => { void shoot('library'); }} />
+          </View>
+
+          {frequent.length > 0 ? (
+            <View style={{ gap: space.sm }}>
+              <T variant="eyebrow" color={color.textMuted}>You eat these a lot</T>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.bleed} contentContainerStyle={styles.chips}>
+                {frequent.map((m) => (
+                  <Pressy key={m.key} onPress={() => pickFrequent(m)} style={styles.chip} pressedStyle={{ backgroundColor: color.surfacePressed }}
+                    accessibilityRole="button" accessibilityLabel={`${m.label}, about ${m.kcal} calories. Logged ${m.count} times. Opens it to check before logging.`}>
+                    <T variant="footnote" numberOfLines={1} style={{ fontWeight: '600', maxWidth: 160 }}>{m.label}</T>
+                    <T variant="caption" color={color.textMuted} tabular>{m.kcal.toLocaleString()} kcal</T>
+                  </Pressy>
+                ))}
+              </ScrollView>
+              <T variant="caption" color={color.textFaint}>Straight from your history — no photo needed. You can change it before it logs.</T>
+            </View>
+          ) : null}
+
+          <View style={styles.hintBox}>
+            <T variant="eyebrow" color={color.textMuted}>Describe it</T>
+            <TextInput value={hint} onChangeText={setHint} placeholder={'e.g. "cooked in 1 tbsp olive oil" or "this is 1% milk"'}
+              placeholderTextColor={color.textFaint} multiline maxLength={300} style={styles.hint} accessibilityLabel="Describe your food" />
+            <T variant="caption" color={color.textMuted}>Name hidden oils, sauces and how it’s cooked — the estimate gets more accurate.</T>
+          </View>
+
+          {error ? <T variant="footnote" color={color.warning} accessibilityLiveRegion="polite">{error}</T> : null}
+
+          <Button label="Analyse this plate" icon="sparkles" disabled={!canAnalyse} onPress={analyse} />
+          {!photo ? <T variant="caption" color={color.textFaint} center>No photo? Describe the food above and tap Analyse.</T> : null}
+        </>
       ) : null}
     </ScrollView>
   );
 }
 
+const FRAME_H = 220;
+const BR = 20;
 const styles = themed(() => ({
-  preview: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: color.surface },
-  hintBox: { gap: space.xs, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface },
-  hint: { minHeight: 64, color: color.text, fontSize: 16, paddingTop: space.xs, textAlignVertical: 'top' },
   root: { flex: 1, backgroundColor: color.bg },
   content: { paddingHorizontal: GUTTER, paddingTop: space.lg, paddingBottom: space.xxl, gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center' },
-  working: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl },
-  rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  name: { flex: 1, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: color.surfaceRaised, color: color.text, fontSize: 17, fontWeight: '600' },
-  check: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surface },
+  frame: { height: FRAME_H, borderRadius: radius.lg, backgroundColor: color.surface, overflow: 'hidden', justifyContent: 'center' },
+  photo: { ...{ position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0 } },
+  placeholder: { alignItems: 'center', gap: space.xs, paddingHorizontal: space.xl },
+  retake: { position: 'absolute', right: space.sm, bottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.sm, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: 'rgba(0,0,0,0.55)', minHeight: 32 },
+  bracket: { position: 'absolute', width: BR, height: BR, borderColor: color.textFaint, zIndex: 1 },
+  tl: { top: space.sm, left: space.sm, borderTopWidth: 2.5, borderLeftWidth: 2.5, borderTopLeftRadius: 6 },
+  tr: { top: space.sm, right: space.sm, borderTopWidth: 2.5, borderRightWidth: 2.5, borderTopRightRadius: 6 },
+  bl: { bottom: space.sm, left: space.sm, borderBottomWidth: 2.5, borderLeftWidth: 2.5, borderBottomLeftRadius: 6 },
+  br: { bottom: space.sm, right: space.sm, borderBottomWidth: 2.5, borderRightWidth: 2.5, borderBottomRightRadius: 6 },
+  captureRow: { flexDirection: 'row', gap: space.sm },
+  bleed: { marginHorizontal: -GUTTER },
+  chips: { gap: space.sm, paddingHorizontal: GUTTER },
+  chip: { paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: color.surface, gap: 2, minHeight: 44 },
+  hintBox: { gap: space.xs, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface },
+  hint: { minHeight: 64, color: color.text, fontSize: 16, paddingTop: space.xs, textAlignVertical: 'top' },
 }));

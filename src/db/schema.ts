@@ -213,6 +213,13 @@ export const MIGRATIONS: readonly Migration[] = [
     ended_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
   );
   `,
+  // v17 — plates (Fuel, from FormX): foods logged together as one meal share plate_id and carry the meal's name.
+  // NULL on single foods and on every entry logged before v17. Syncs.
+  async (db) => {
+    const has = async (c: string) => (await db.getAllAsync<{ name: string }>('PRAGMA table_info(food_entries)', [])).some((x) => x.name === c);
+    if (!(await has('plate_id'))) await db.execAsync('ALTER TABLE food_entries ADD COLUMN plate_id TEXT;');
+    if (!(await has('plate_name'))) await db.execAsync('ALTER TABLE food_entries ADD COLUMN plate_name TEXT;');
+  },
 ];
 
 /** The migration that added profile.prior_lifting_days (1-based user_version). */
@@ -229,6 +236,8 @@ export const EXERCISE_PREFS_VERSION = 14;
 export const SAVED_WORKOUTS_VERSION = 15;
 /** The migration that added seasons. */
 export const SEASONS_VERSION = 16;
+/** The migration that added food_entries.plate_id / plate_name. */
+export const PLATES_VERSION = 17;
 
 /** Every table holding the athlete's data — used by "delete account and data". */
 export const ALL_TABLES = [

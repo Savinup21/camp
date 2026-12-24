@@ -1,12 +1,13 @@
 // Food-photo estimate (D8): the ONLY LLM call in the app. Signed-in Pro users, 30 photos/day.
-// POST { image: <base64 JPEG ≤ ~1.5 MB> } → { items: PhotoItem[] }. The photo is never stored or logged.
+// POST { image?: <base64 JPEG ≤ ~1.5 MB>, hint?: string } → { items: PhotoItem[] }. A photo, a description, or both
+// (text-only estimate, from FormX). Text-only counts toward the same daily limit. The photo is never stored or logged.
 // Env: OPENAI_API_KEY, OPENAI_MODEL (default gpt-5.6-terra), OPENAI_FALLBACK_MODEL (default gpt-5.6-luna),
 //      REVENUECAT_SECRET_KEY, PHOTO_PRO_BYPASS=true on a staging project only. TestFlight uses production, so
 //      testers are listed in PHOTO_TESTER_IDS (comma-separated Supabase user ids) instead.
 // gpt-5.6 models reject max_tokens/temperature → max_completion_tokens, default temperature.
 import { admin, callerId, cors, json } from '../_shared/auth.ts';
 import {
-  base64Bytes, cleanHint, dayWindow, isTester, MAX_IMAGE_BYTES, parsePhotoEstimate, photoPrompt, PHOTO_INSTRUCTIONS, PHOTO_SCHEMA, PHOTOS_PER_DAY, rcHasPro,
+  base64Bytes, cleanHint, dayWindow, estimateInput, isTester, MAX_IMAGE_BYTES, parsePhotoEstimate, photoPrompt, PHOTO_INSTRUCTIONS, PHOTO_SCHEMA, PHOTOS_PER_DAY, rcHasPro,
 } from '../_shared/foodPhoto.ts';
 
 async function isPro(userId: string): Promise<boolean> {
@@ -19,6 +20,12 @@ async function isPro(userId: string): Promise<boolean> {
 }
 
 async function estimate(model: string, image: string, hint: string, timeoutMs: number): Promise<unknown> {
+  const content = image
+    ? [
+      { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${image}`, detail: 'low' } },
+      { type: 'text', text: photoPrompt(hint) },
+    ]
+    : [{ type: 'text', text: photoPrompt(hint, false) }];
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${Deno.env.get('OPENAI_API_KEY')}`, 'Content-Type': 'application/json' },
@@ -27,13 +34,7 @@ async function estimate(model: string, image: string, hint: string, timeoutMs: n
       model,
       messages: [
         { role: 'system', content: PHOTO_INSTRUCTIONS },
-        {
-          role: 'user',
-          content: [
-            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${image}`, detail: 'low' } },
-            { type: 'text', text: photoPrompt(hint) },
-          ],
-        },
+        { role: 'user', content },
       ],
       response_format: { type: 'json_schema', json_schema: PHOTO_SCHEMA },
       max_completion_tokens: 1200,
@@ -54,7 +55,8 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => null) as { image?: unknown; hint?: unknown } | null;
   const hint = cleanHint(body?.hint);
   const image = typeof body?.image === 'string' ? body.image.replace(/^data:image\/\w+;base64,/, '') : '';
-  if (!image || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return json({ error: 'bad_image' }, 400);
+  if (!estimateInput(image, hint)) return json({ error: 'bad_image' }, 400);
+  if (image && !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 200))) return json({ error: 'bad_image' }, 400);
   if (base64Bytes(image) > MAX_IMAGE_BYTES) return json({ error: 'image_too_large' }, 413);
 
   if (!(await isPro(userId))) return json({ error: 'pro_required' }, 403);

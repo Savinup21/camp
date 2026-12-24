@@ -29,7 +29,7 @@ export const SYNC_TABLES: readonly TableSpec[] = [
   { name: 'cardio_entries', columns: [...SYNC, 'date', 'type', 'custom_name', 'duration_min', 'intensity', 'kcal', 'manual', 'logged_at', 'rounds', 'round_min', 'notes', 'sport_session_id', 'burn'] },
   { name: 'day_choices', columns: [...SYNC, 'date', 'minutes', 'kind'] },
   { name: 'saved_workouts', columns: [...SYNC, 'name', 'exercises', 'plan_use'] },
-  { name: 'food_entries', columns: [...SYNC, 'date', 'meal', 'name', 'source', 'source_id', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'note', 'logged_at'] },
+  { name: 'food_entries', columns: [...SYNC, 'date', 'meal', 'name', 'source', 'source_id', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'note', 'logged_at', 'plate_id', 'plate_name'] },
 ];
 
 /** Tables that must never be synced. Checked by tests. */

@@ -117,3 +117,17 @@ Record the screen (QuickTime / Control Center → Screen Recording) for each flo
 - [ ] Today rest-day copy for a team sport reads "Hard practice today", never "Hard hard …".
 - [ ] Buying Pro while signed out: paywall shows "Sign in to subscribe…" and the Apple / Google buttons instead of the buy button; after sign-in, the buy button appears. Restore still works signed out.
 - [ ] Log cardio as a basketball player: Basketball is first in the list.
+
+## Fuel (FormX layout, 2026-12-23)
+
+- [ ] Fuel shows: budget ring (today) with load chip, log buttons (Snap or describe — PRO badge when free; Search or add food; Scan a barcode), weekly calories once anything is logged, today's training & cardio, meals by day.
+- [ ] Pro: Snap or describe → consent once → photo + description → Analyse → draft plate shows skeletons, then items. Each item: drag the slider, ± buttons, rename, remove. VoiceOver: slider is adjustable (swipe up/down = 5 g).
+- [ ] Description only (no photo) → Analyse → items. (Needs the redeployed `food-photo` function; old server says "Add a photo…".)
+- [ ] Add missing item → appears on the plate; totals update. Name the meal, pick Dinner and Yesterday → Log meal → it's under Yesterday as one meal with "N items".
+- [ ] Close the plate mid-way (chevron) → Fuel shows the "Draft plate" banner → tap → resumes. Trash → Discard → banner gone, nothing logged.
+- [ ] Airplane mode: estimate fails with a clear message and Retry; Retry after reconnecting works without a new photo.
+- [ ] Today's meal → pencil → edit portions → Save meal → one meal, new numbers. Past days have no pencil.
+- [ ] Log again (↻) → asks first → added to today. Remove (trash) → Undo brings the whole meal back.
+- [ ] Log the same named meal twice → Vision log shows it under "You eat these a lot" → tap → opens on the plate (no estimate).
+- [ ] Goal: Edit target → 4 steps (Maintain / Recomp skip the target step); body weight entered here updates Settings; Cut with an event < 3 weeks away shows the target step paused.
+- [ ] Signed in on two phones: a plate logged on one shows as one meal on the other.

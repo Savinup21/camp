@@ -75,6 +75,11 @@ interface Actions {
   logFood(e: FoodEntry): Promise<void>;
   deleteFood(id: string): Promise<void>;
   restoreFood(id: string): Promise<void>;
+  /** Log a plate (several foods as one meal); `replaces`: entry ids it replaces when editing today's plate. */
+  logFoods(entries: FoodEntry[], replaces?: string[]): Promise<void>;
+  /** Remove / bring back every food of a meal at once (undo). */
+  deleteFoods(ids: string[]): Promise<void>;
+  restoreFoods(ids: string[]): Promise<void>;
   saveNutritionGoal(g: NutritionGoal | null): Promise<void>;
   /** "Short on time?" / "Swap" for one day (D17). null clears that part. */
   setDayChoice(date: string, patch: { minutes?: number | null; kind?: SessionKind | null; variant?: Variant | null }): Promise<void>;
@@ -204,6 +209,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     logFood: (e) => write((db) => repo.saveFoodEntry(db, e)),
     deleteFood: (id) => write((db) => repo.deleteFoodEntry(db, id)),
     restoreFood: (id) => write((db) => repo.restoreFoodEntry(db, id)),
+    logFoods: (entries, replaces = []) => write((db) => repo.saveFoodEntries(db, entries, replaces)),
+    deleteFoods: (ids) => write(async (db) => { for (const id of ids) await repo.deleteFoodEntry(db, id); }),
+    restoreFoods: (ids) => write(async (db) => { for (const id of ids) await repo.restoreFoodEntry(db, id); }),
     saveNutritionGoal: (g) => write((db) => (g ? repo.saveNutritionGoal(db, g) : repo.clearNutritionGoal(db))),
     logCardio: (c) => write((db) => repo.saveCardio(db, c)),
     setDayChoice: (date, patch) => write((db) => repo.setDayChoice(db, date, patch)),

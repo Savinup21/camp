@@ -1,4 +1,4 @@
-# Fuel tab: set body weight → ranges appear → log a custom food → remove → undo.
+# Fuel tab (FormX layout): set body weight → budget appears → log a custom food → it shows in Today's meals → remove → undo.
 # Needs Pro (PRO_UNLOCKED build). Search needs the food-search function deployed; this flow uses a custom food so it runs offline.
 appId: ${APP_ID}
 ---
@@ -12,7 +12,7 @@ appId: ${APP_ID}
 - tapOn: "Back"
 - tapOn: "Fuel"
 - assertVisible: "Budget .* calories.*"        # Pro budget line appears once body weight is set
-- tapOn: "Add food"
+- tapOn: "Search or add food"
 - tapOn: "Add a custom food"
 - tapOn: "Food name"
 - inputText: "Rice and chicken"

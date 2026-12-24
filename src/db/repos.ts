@@ -563,23 +563,26 @@ export async function markOnce(db: Db, key: string): Promise<boolean> {
 interface FoodEntryRow {
   id: string; date: string; meal: string; name: string; source: string; source_id: string | null; grams: number; kcal: number;
   protein_g: number; carbs_g: number; fat_g: number; note: string | null; logged_at: string;
+  plate_id?: string | null; plate_name?: string | null;
 }
 const toFoodEntry = (r: FoodEntryRow): FoodEntry => ({
   id: r.id, date: r.date, meal: r.meal as Meal, name: r.name, source: r.source as FoodSource,
   ...(r.source_id ? { sourceId: r.source_id } : {}), grams: r.grams, kcal: r.kcal, proteinG: r.protein_g, carbsG: r.carbs_g, fatG: r.fat_g,
   ...(r.note ? { note: r.note } : {}), loggedAt: r.logged_at,
+  ...(r.plate_id ? { plateId: r.plate_id } : {}), ...(r.plate_name ? { plateName: r.plate_name } : {}),
 });
 
 /** Written the moment it's logged (insert or edit-in-place by id). */
 export async function saveFoodEntry(db: Db, e: FoodEntry, at = nowIso()): Promise<void> {
   await db.runAsync(
-    `INSERT INTO food_entries (id, date, meal, name, source, source_id, grams, kcal, protein_g, carbs_g, fat_g, note, logged_at, created_at, updated_at, deleted_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+    `INSERT INTO food_entries (id, date, meal, name, source, source_id, grams, kcal, protein_g, carbs_g, fat_g, note, logged_at, plate_id, plate_name, created_at, updated_at, deleted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
      ON CONFLICT(id) DO UPDATE SET date = excluded.date, meal = excluded.meal, name = excluded.name, grams = excluded.grams,
        kcal = excluded.kcal, protein_g = excluded.protein_g, carbs_g = excluded.carbs_g, fat_g = excluded.fat_g,
-       note = excluded.note, updated_at = excluded.updated_at, deleted_at = NULL`,
+       note = excluded.note, plate_id = excluded.plate_id, plate_name = excluded.plate_name, updated_at = excluded.updated_at, deleted_at = NULL`,
     // Names from USDA / barcode data can be long; the server takes 200 characters.
-    [e.id, e.date, e.meal, e.name.slice(0, 200), e.source, e.sourceId ?? null, e.grams, e.kcal, e.proteinG, e.carbsG, e.fatG, e.note ?? null, e.loggedAt, at, at],
+    [e.id, e.date, e.meal, e.name.slice(0, 200), e.source, e.sourceId ?? null, e.grams, e.kcal, e.proteinG, e.carbsG, e.fatG, e.note ?? null, e.loggedAt,
+      e.plateId ?? null, e.plateName ? e.plateName.slice(0, 80) : null, at, at],
   );
 }
 
@@ -589,6 +592,17 @@ export async function deleteFoodEntry(db: Db, id: string, at = nowIso()): Promis
 }
 export async function restoreFoodEntry(db: Db, id: string, at = nowIso()): Promise<void> {
   await db.runAsync('UPDATE food_entries SET deleted_at = NULL, updated_at = ? WHERE id = ?', [at, id]);
+}
+
+/**
+ * Log several foods at once (a plate) and soft-delete the ones it replaces (editing today's plate), in one
+ * transaction: a half-saved meal never shows up.
+ */
+export async function saveFoodEntries(db: Db, entries: readonly FoodEntry[], replaces: readonly string[] = [], at = nowIso()): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    for (const id of replaces) await deleteFoodEntry(db, id, at);
+    for (const e of entries) await saveFoodEntry(db, e, at);
+  });
 }
 
 /** Entries between two dates (inclusive), in the order they were logged. */

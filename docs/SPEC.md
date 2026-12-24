@@ -90,7 +90,7 @@ The following rules override all other product decisions.
    - The Cut goal always shows "Talk to your coach about making weight."
 3. **Safety limits win:** Safety rules execute last in the programming engine and are comprehensively unit-tested.
 4. **No medical claims:** Include "General fitness guidance, not medical advice" on Welcome, Settings and Fuel.
-5. **Deterministic engine:** Identical inputs and dates produce identical plans. No AI anywhere in planning. The only AI call in the app is the food-photo estimate: Pro only, signed in, and the photo is never stored.
+5. **Deterministic engine:** Identical inputs and dates produce identical plans. No AI anywhere in planning. The only AI call in the app is the food estimate (from a photo, a description, or both): Pro only, signed in, and the photo is never stored.
 6. **Never lose a logged set:** Persist every set immediately.
 7. **Fixed history:** Replanning affects only future sessions that have not started. The engine never rewrites history; athletes may edit their own finished sessions (D14).
 8. **Offline-first:** Core functionality must work without an internet connection.
@@ -350,11 +350,23 @@ Full ongoing camp and season functionality requires Pro.
 
 ## Fuel
 
-- Food logging is free: search, barcode, custom and recent.
+Layout ported from FormX's fuel tab (2026-12-23), on Camp's offline storage:
+- Today's budget ring with coloured macros and today's training load; "nailed it" at 90–105%. No "eat less" copy either way (D10).
+- A resume banner for an unfinished plate.
+- Log buttons: snap or describe a meal (Pro), search or add food, scan a barcode.
+- Weekly calories (Monday–Sunday bars; Pro shows each day's budget).
+- Today's training & cardio.
+- Every meal by day, back 60 days: open for details, edit (today and later), log again (asks first), remove (with undo). A meal is a plate (several foods logged together, sharing `plate_id` / `plate_name`) or a single food.
+- Vision log (Pro): a photo, a description, or both → estimate → the draft plate. Meals logged 2+ times in 60 days show as "You eat these a lot" and open on the plate straight from history (no AI call).
+- Draft plate: portion slider per item (macros scale from the starting values), rename, remove, add a missing item, name the meal, pick meal and day (yesterday / today / tomorrow), then log as one meal. Nothing is written until "Log meal"; closing keeps the plate to resume.
+- Goal setup: four steps (goal → body stats incl. body weight → optional target weight and timeline for Cut / Build → your plan, with "I know my numbers"). Camp's limits in §3.2 apply.
+- Not ported: FormX's plate chat, AI meal plan, Apple Health burn, weekly scan quota, model names.
+
+- Food logging is free: search, barcode, custom, history, log again.
 - Pro adds:
   - a daily budget sized to the day's training;
   - goals (Cut, Build, Maintain, Recomp), within the limits in §3.2;
-  - food-photo estimates.
+  - photo / description estimates (30 a day, server-checked).
 
 ## Log
 
@@ -700,7 +712,7 @@ Do not add the following to v1.0:
 - iPad.
 - Social features.
 - Coach accounts.
-- AI-generated plans. The food-photo estimate is the only AI call.
+- AI-generated plans or meal plans. The food estimate (photo or description) is the only AI call.
 - Weight-cut features beyond Fuel's capped Cut goal (§3.2).
 
 Fuel (food logging, training-sized budget, goals and photo estimates) is in v1.0.

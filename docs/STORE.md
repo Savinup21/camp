@@ -76,7 +76,7 @@ Thanks for reviewing Camp: Lifting for Athletes.
 • The first screen asks which sport you train; the rest of the app uses that sport's words. "Other sport" covers any sport.
 • To see Pro features during review, sign in with Apple on the paywall, then buy either plan with a sandbox account (Settings → See Pro, or any gold Pro card). Yearly has a 7-day free trial for new subscribers, then $29.99/year; monthly is $4.99. Restore purchases is in Settings and on the paywall.
 • Account deletion: Settings → Delete account and data (type DELETE). It deletes all server data, revokes the Sign in with Apple token and Camp's Google access.
-• Photo food estimate: on first use the app asks for explicit permission before a meal photo is sent to OpenAI (through our server) for an estimate. The photo isn't stored, and every estimate is editable before it's logged.
+• Food estimate (Pro): on first use the app asks for explicit permission before a meal photo and/or the user's description of it is sent to OpenAI (through our server) for an estimate. The photo isn't stored, and every item is editable on a review screen before anything is logged.
 • Age: the app is for ages 13+ and stops onboarding for under-13s. Nutrition goals can't drive larger deficits in the 3 weeks before an event. The app never gives weight-cut, dehydration or weigh-in advice and shows "talk to your coach" guidance.
 • No HealthKit, no ads, no tracking. The only notifications are an optional local reminder on lifting days (off until the user turns it on).
 ```
@@ -133,6 +133,7 @@ No league, team, school, athlete or brand names, logos or uniforms anywhere on a
 - [ ] Legal pages republished from `docs/legal/` (new name and wording), and their URLs in `src/config.ts → LINKS`.
 - [ ] App Store Connect privacy label filled from `docs/PRIVACY_LABEL.md`.
 - [ ] In-app purchases attached to the version, with review screenshots of the paywall.
+- [ ] `20261223000000_food_plates.sql` pushed BEFORE the build that adds Fuel plates (otherwise food sync stalls on the new columns), and the `food-photo` Edge Function redeployed (description-only estimates).
 - [ ] Supabase migrations pushed: `20261219000000_sport_selected.sql`, `20261219010000_conversion_by_sport.sql`, `20261221000000_seasons.sql` (seasons table + cardio sport types). The app writes `seasons` rows as soon as a season sport sets dates; until the migration is pushed those rows wait in the local sync queue.
 - [ ] Production build made with `eas build --profile production`; the release guard and the sport guard must pass.
 

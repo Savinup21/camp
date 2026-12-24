@@ -10,7 +10,7 @@ import type { PhotoItem } from './photoLogic';
 
 export { rescale, type PhotoItem } from './photoLogic';
 
-export type PhotoError = 'sign_in_required' | 'pro_required' | 'daily_limit' | 'not_configured' | 'offline' | 'failed' | 'permission' | 'cancelled';
+export type PhotoError = 'sign_in_required' | 'pro_required' | 'daily_limit' | 'not_configured' | 'offline' | 'failed' | 'permission' | 'cancelled' | 'bad_request';
 
 const CONSENT_KEY = 'photo_ai_consent';
 export const hasPhotoConsent = async () => (await kvGet(await getDb(), CONSENT_KEY)) === 'yes';
@@ -28,12 +28,17 @@ export async function takePhoto(from: 'camera' | 'library'): Promise<{ base64: s
   return out.base64 ? { base64: out.base64 } : { error: 'failed' };
 }
 
-const STATUS: Record<number, PhotoError> = { 401: 'sign_in_required', 403: 'pro_required', 429: 'daily_limit', 503: 'not_configured' };
+const STATUS: Record<number, PhotoError> = { 400: 'bad_request', 401: 'sign_in_required', 403: 'pro_required', 429: 'daily_limit', 503: 'not_configured' };
 
-/** `hint`: the athlete's optional description ("chicken burrito, no cheese"); the server tidies and caps it. */
-export async function estimatePhoto(base64: string, hint = ''): Promise<{ items: PhotoItem[] } | { error: PhotoError }> {
+/**
+ * `base64`: the photo, or null for a text-only estimate (FormX). `hint`: the athlete's description ("chicken
+ * burrito, no cheese"); required without a photo. The server tidies and caps it.
+ */
+export async function estimatePhoto(base64: string | null, hint = ''): Promise<{ items: PhotoItem[] } | { error: PhotoError }> {
   if (!supabase) return { error: 'not_configured' };
-  const { data, error } = await supabase.functions.invoke('food-photo', { method: 'POST', body: { image: base64, ...(hint.trim() ? { hint: hint.trim() } : {}) } });
+  const { data, error } = await supabase.functions.invoke('food-photo', {
+    method: 'POST', body: { ...(base64 ? { image: base64 } : {}), ...(hint.trim() ? { hint: hint.trim() } : {}) },
+  });
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
     if (status && STATUS[status]) return { error: STATUS[status] };
@@ -46,12 +51,14 @@ export async function estimatePhoto(base64: string, hint = ''): Promise<{ items:
 export const PHOTO_ERROR_COPY: Record<PhotoError, string> = {
   sign_in_required: 'Sign in with Apple (Settings) to use photo estimates.',
   pro_required: 'Photo estimates are part of Pro.',
-  daily_limit: 'That’s today’s 30 photos. Search or add a custom food instead.',
+  daily_limit: 'That’s today’s 30 estimates. Search or add a custom food instead.',
   not_configured: 'Photo estimates aren’t set up in this build.',
   offline: 'You look offline. Photo estimates need a connection.',
   failed: 'Couldn’t read that photo. Try again in better light, or search instead.',
   permission: 'Allow camera or photo access in iPhone Settings to use this.',
   cancelled: '',
+  // A text-only estimate on a server that hasn't been updated yet (it only takes photos).
+  bad_request: 'Add a photo — describing food without one isn’t available yet.',
 };
 
 /** Error text. In a test build Pro is unlocked only in the app; the server still checks a real subscription. */

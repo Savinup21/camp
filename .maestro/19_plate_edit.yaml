@@ -1,0 +1,28 @@
+# Fuel plates (FormX port): a logged meal opens on the draft plate → change the portion → save → still one meal, new
+# numbers → log again → remove → undo. Offline (custom food, no estimate). Needs Pro (PRO_UNLOCKED build).
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Fuel"
+- tapOn: "Search or add food"
+- tapOn: "Add a custom food"
+- tapOn: "Food name"
+- inputText: "Oats"
+- tapOn: "Calories in kcal"
+- inputText: "300"
+- tapOn: "Log it"
+- assertVisible: "Oats"
+- tapOn: "Edit Oats"
+- assertVisible: "Edit meal"
+- tapOn: "More Oats"
+- tapOn: "Meal name, optional"
+- inputText: "Breakfast oats"
+- tapOn: "Save meal"
+- extendedWaitUntil:
+    visible: "Breakfast oats"
+    timeout: 4000
+- tapOn: "Log Breakfast oats again"
+- tapOn: "Log again"
+- tapOn: "Remove Breakfast oats"
+- tapOn: "Undo"
+- assertVisible: "Breakfast oats"

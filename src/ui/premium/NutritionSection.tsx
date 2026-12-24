@@ -1,23 +1,28 @@
-// Fuel — FormX's loop (D11/D12) in Camp's style: day switcher with the day's training load, a hero ring with the
-// day's numbers and coloured macros, quick add (search / barcode / photo), recent one-tap re-logs, all four meals as
-// cards (+ logs straight into one), training & cardio, goal. Free users see Pro's real budget for the day, blurred.
+// Fuel — FormX's fuel tab on Camp's offline storage (2026-12-23): today's budget ring with coloured macros (Pro
+// sizes it to training), a resume banner for an unfinished plate, the log buttons (photo/description estimate,
+// search, barcode), weekly calories, today's training & cardio, and every meal by day — open, edit (today on),
+// log again or remove (with undo). Free users see Pro's real budget for today, blurred.
 import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
 import type { SFSymbol } from 'expo-symbols';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { track } from '../../analytics/track';
 import { nowIso } from '../../db/driver';
-import { addDays, say, weekdayOf, type DayLoad } from '../../engine';
+import { say, startOfWeek, weekdayOf, type DayLoad } from '../../engine';
 import { localToday, newId } from '../../lib/ids';
 import { fill, fromKg, mealForHour, nutritionDay } from '../../nutrition/day';
 import { CARDIO_LABEL, fuelStatus, GOAL_LABEL, ringState } from '../../nutrition/goals';
-import type { FoodEntry, Meal } from '../../nutrition/types';
+import { dayTitle, groupMeals, historyByDay, itemsFromEntries, plateTotals, relogEntries, weekBars, type MealGroup } from '../../nutrition/plate';
+import type { Meal } from '../../nutrition/types';
 import { usePro } from '../../purchases/ProProvider';
 import { useApp } from '../../state/AppData';
+import { hasResumableDraft, usePlateDraft } from '../../state/PlateDraft';
 import type { CardioEntry } from '../../db/repos';
 import { Button } from '../Button';
 import { ProgressBar } from '../controls';
+import { MealDetailSheet } from '../fuel/MealDetailSheet';
+import { WeeklyTrends } from '../fuel/WeeklyTrends';
 import { haptics } from '../haptics';
 import { Icon } from '../Icon';
 import { longDate } from '../labels';
@@ -26,13 +31,14 @@ import { PRO, ProBadge, ProSurface } from '../pro';
 import { Pressy } from '../Pressy';
 import { safely } from '../safely';
 import { T } from '../Text';
-import { color, GUTTER, intensityColor, radius, space, themed } from '../theme';
+import { color, intensityColor, radius, space, themed } from '../theme';
 import { sessionWord } from '../sportCopy';
 import { useSport } from '../useSport';
 import { Ring } from './Ring';
 
+/** How far back the meal history goes (FormX: 60 days). */
+const HISTORY_DAYS = 60;
 export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' };
-const MEAL_ICON: Record<Meal, SFSymbol> = { breakfast: 'sunrise.fill', lunch: 'sun.max.fill', dinner: 'moon.stars.fill', snack: 'carrot.fill' };
 const LOAD_LABEL: Record<DayLoad, string> = { rest: 'Rest day', light: 'Light day', moderate: 'Training day', hard: 'Hard day' };
 // Read at render so they follow the palette.
 const LOAD_COLOR = (): Record<DayLoad, string> => ({ rest: color.textFaint, light: intensityColor.technical, moderate: intensityColor.moderate, hard: color.danger });
@@ -45,31 +51,22 @@ export function NutritionSection() {
   return <Nutrition />;
 }
 
-/** Most-logged foods in the last 30 days — one tap logs the same portion again. */
-function recentMeals(food: readonly FoodEntry[], today: string): FoodEntry[] {
-  const since = addDays(today, -30);
-  const byName = new Map<string, { e: FoodEntry; count: number }>();
-  for (const e of food) {
-    if (e.date < since) continue;
-    const k = e.name.toLowerCase();
-    const cur = byName.get(k);
-    byName.set(k, { e: cur && cur.e.loggedAt > e.loggedAt ? cur.e : e, count: (cur?.count ?? 0) + 1 });
-  }
-  return [...byName.values()].sort((a, b) => b.count - a.count || (a.e.loggedAt < b.e.loggedAt ? 1 : -1)).slice(0, 8).map((x) => x.e);
-}
-
 function Nutrition() {
   const { data, actions } = useApp();
   const sw = useSport();
+  const plate = usePlateDraft();
   const today = localToday();
-  const [date, setDate] = useState(today);
-  const [removed, setRemoved] = useState<{ kind: 'food' | 'cardio'; id: string; name: string; cardio?: CardioEntry } | null>(null);
+  const [removed, setRemoved] = useState<{ ids: string[]; name: string; cardio?: CardioEntry } | null>(null);
+  const [open, setOpen] = useState<MealGroup | null>(null);
+  const [days, setDays] = useState(7);
   const { pro } = usePro();
-  const full = useMemo(() => nutritionDay(data, date, today), [data, date, today]);
+  const full = useMemo(() => nutritionDay(data, today, today), [data, today]);
   // Free: totals only — no budget, ranges, targets or goal.
   const day = pro ? full : { ...full, range: null, budget: null, targets: null, goalMet: false, cutLocked: false };
-  const recent = useMemo(() => recentMeals(data.food, today), [data.food, today]);
-  const cardio = data.cardio.filter((c) => c.date === date);
+  const meals = useMemo(() => groupMeals(data.food), [data.food]);
+  const sections = useMemo(() => historyByDay(meals, today, HISTORY_DAYS), [meals, today]);
+  const bars = useMemo(() => weekBars(data.food, startOfWeek(today), today, (d) => (pro ? nutritionDay(data, d, today).budget : null)), [data, today, pro]);
+  const cardio = data.cardio.filter((c) => c.date === today);
   const goal = data.nutritionGoal;
   useEffect(() => { track('nutrition_viewed', { hasRange: !!day.range, hasGoal: !!goal }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -78,17 +75,30 @@ function Nutrition() {
     return () => clearTimeout(t);
   }, [removed]);
 
-  // Logging runs up to tomorrow (plan meals ahead); history goes back as far as you like.
-  const last = addDays(today, 1);
-  const label = date === today ? 'Today' : date === last ? 'Tomorrow' : date === addDays(today, -1) ? 'Yesterday' : longDate(date, weekdayOf(date));
-  const add = (meal?: Meal) => router.push({ pathname: '/food-add', params: { date, ...(meal ? { meal } : {}) } });
-  const relog = async (e: FoodEntry) => {
-    const meal = date === today ? mealForHour(new Date().getHours()) : e.meal;
-    const ok = await safely('log that food', async () => {
-      await actions.logFood({ ...e, id: newId(), date, meal, loggedAt: nowIso() });
-      return true;
+  const title = (d: string) => dayTitle(d, today, (x) => longDate(x, weekdayOf(x)));
+  const add = (date = today) => router.push({ pathname: '/food-add', params: { date } });
+  const photo = () => (pro ? router.push({ pathname: '/food-photo', params: { date: today } }) : openPaywall('food_photo'));
+  const relog = (m: MealGroup) => Alert.alert('Log this meal again?', `${m.name} — ${n(m.totals.kcal)} kcal will be added to today.`, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Log again', onPress: () => {
+      const meal = mealForHour(new Date().getHours());
+      void safely('log that meal', async () => {
+        await actions.logFoods(relogEntries(m, { date: today, meal, loggedAt: nowIso(), id: () => newId(), plateId: newId() }));
+        return true;
+      }).then((ok) => { if (ok) { haptics.commit(); track('food_logged', { source: 'relog', meal, items: m.entries.length }); } });
+    } },
+  ]);
+  const edit = (m: MealGroup) => {
+    plate.seed(itemsFromEntries(m.entries, () => newId()), {
+      origin: 'edit', name: m.entries.find((e) => e.plateName)?.plateName ?? (m.entries.length > 1 ? m.name : ''),
+      meal: m.meal, date: m.date, edit: { ids: m.entries.map((e) => e.id), loggedAt: m.loggedAt },
     });
-    if (ok) { haptics.commit(); track('food_logged', { source: 'recent', meal }); }
+    router.push('/plate');
+  };
+  const remove = async (m: MealGroup) => {
+    const ids = m.entries.map((e) => e.id);
+    const ok = await safely('remove that meal', async () => { await actions.deleteFoods(ids); return true; });
+    if (ok) { haptics.select(); setRemoved({ ids, name: m.name }); }
   };
   const ring = day.budget !== null ? ringState(day.totals.kcal, day.budget) : ringState(day.totals.kcal, 0);
   const status = fuelStatus(day.totals.kcal, day.budget);
@@ -98,39 +108,26 @@ function Nutrition() {
     const r = day.range?.[macro];
     return r ? { value: r.max, range: r } : null;
   };
-  const photo = () => (pro ? router.push({ pathname: '/food-photo', params: { date } }) : openPaywall('food_photo'));
-  const removeFood = async (e: FoodEntry) => {
-    const ok = await safely('remove that food', async () => { await actions.deleteFood(e.id); return true; });
-    if (ok) { haptics.select(); setRemoved({ kind: 'food', id: e.id, name: e.name }); }
-  };
   const cardioName = (c: CardioEntry) => (c.type === 'other' ? (c.customName ?? 'Cardio') : CARDIO_LABEL[c.type]);
   const word = sessionWord(data.profile?.sport);
   const load = LOAD_COLOR()[day.load];
   const macro = MACRO_COLOR();
+  const shown = sections.slice(0, days);
+  const logged = full.meals.reduce((k, m) => k + m.entries.length, 0);
+  const draftKcal = plateTotals(plate.draft.items).kcal;
 
   return (
     <View style={{ gap: space.lg }}>
-      {/* Day switcher: date in the middle, the day's training load as a coloured chip. */}
-      <View style={styles.nav}>
-        <Pressy onPress={() => setDate(addDays(date, -1))} accessibilityLabel="Previous day" style={styles.navBtn}>
-          <Icon name="chevron.left" size={15} color={color.text} weight="bold" />
-        </Pressy>
-        <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-          <T variant="headline">{label}</T>
-          <View style={[styles.loadChip, { borderColor: load }]}>
-            <View style={[styles.loadDot, { backgroundColor: load }]} />
-            <T variant="caption" color={color.textMuted} style={{ fontWeight: '600' }}>{LOAD_LABEL[day.load]}</T>
-          </View>
-        </View>
-        <Pressy onPress={() => setDate(addDays(date, 1))} disabled={date >= last} accessibilityLabel="Next day" style={[styles.navBtn, date >= last ? { opacity: 0.3 } : null]}>
-          <Icon name="chevron.right" size={15} color={color.text} weight="bold" />
-        </Pressy>
-      </View>
-
-      {/* Hero (FormX's budget card): ring left, macros stacked right, status pill and a footer line. */}
+      {/* Budget (FormX's budget card): today's ring, macros, status. The load chip is Camp's: today's training. */}
       <View style={styles.hero}>
         <View style={styles.heroHead}>
-          <T variant="eyebrow" color={color.textMuted}>{day.budget !== null ? 'Daily budget' : 'Eaten today'}</T>
+          <View style={{ gap: 4 }}>
+            <T variant="eyebrow" color={color.textMuted}>{day.budget !== null ? 'Daily budget' : 'Eaten today'}</T>
+            <View style={[styles.loadChip, { borderColor: load }]}>
+              <View style={[styles.loadDot, { backgroundColor: load }]} />
+              <T variant="caption" color={color.textMuted} style={{ fontWeight: '600' }}>{LOAD_LABEL[day.load]}{logged ? ` · ${logged} logged` : ''}</T>
+            </View>
+          </View>
           {pro ? (
             <Pressy onPress={() => router.push('/nutrition-goal')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Edit target">
               <T variant="footnote" color={color.accent} style={{ fontWeight: '600' }}>Edit target</T>
@@ -176,93 +173,62 @@ function Nutrition() {
         ) : null}
         {pro && !data.profile?.bodyweightKg ? (
           <View style={{ gap: space.sm }}>
-            <T variant="footnote" color={color.textMuted}>Add your body weight in Settings to get a budget sized to your training.</T>
-            <Button label="Add body weight" kind="secondary" size="md" onPress={() => router.push('/settings')} />
+            <T variant="footnote" color={color.textMuted}>Add your body weight to get a budget sized to your training.</T>
+            <Button label="Set your goal" kind="secondary" size="md" onPress={() => router.push('/nutrition-goal')} />
           </View>
         ) : null}
       </View>
 
-      {/* Free: what Pro would set for THIS day — the real number, blurred, one tap to see Pro. */}
+      {/* Free: what Pro would set for today — the real number, blurred, one tap to see Pro. */}
       {!pro ? <BudgetTeaser budget={full.budget} load={day.load} word={word} /> : null}
 
-      {/* Add: search, barcode, photo. */}
-      <View style={styles.addRow}>
-        <Button label="Add food" icon="plus" onPress={() => add()} style={{ flex: 1 }} />
-        <Pressy onPress={() => router.push({ pathname: '/food-scan', params: { date } })} style={styles.square} accessibilityRole="button" accessibilityLabel="Scan a barcode">
-          <Icon name="barcode.viewfinder" size={22} color={color.text} />
+      {/* Unfinished plate (FormX's draft banner). */}
+      {hasResumableDraft(plate.draft) ? (
+        <Pressy onPress={() => router.push('/plate')} style={styles.draft} pressedStyle={{ opacity: 0.85 }} accessibilityRole="button"
+          accessibilityLabel={plate.draft.status === 'analyzing' ? 'Plate being estimated. Open it' : `Resume your plate, ${plate.draft.items.length} items, ${n(draftKcal)} calories`}>
+          <View style={styles.draftDot} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T variant="subhead" style={{ fontWeight: '600' }}>{plate.draft.edit ? 'Unsaved meal edit' : 'Draft plate'}</T>
+            <T variant="caption" color={color.textMuted} tabular>
+              {plate.draft.status === 'analyzing' ? 'Estimating…' : plate.draft.status === 'error' ? 'Estimate failed · tap to retry' : `${plate.draft.items.length} item${plate.draft.items.length === 1 ? '' : 's'} · ${n(draftKcal)} kcal · tap to resume`}
+            </T>
+          </View>
+          <Icon name="arrow.right" size={15} color={color.accent} weight="bold" />
         </Pressy>
-        <View>
-          <Pressy onPress={photo} style={[styles.square, pro ? null : styles.squarePro]} accessibilityRole="button"
-            accessibilityLabel="Photo estimate" accessibilityHint={pro ? undefined : 'Pro feature. Opens Camp Pro.'}>
-            <Icon name="camera.fill" size={20} color={color.text} />
-          </Pressy>
-          {pro ? null : <View style={styles.squareBadge} pointerEvents="none"><ProBadge /></View>}
-        </View>
+      ) : null}
+
+      {/* Log (FormX's CTA stack). Photo estimate is Pro; search, custom and barcode are free. */}
+      <View style={{ gap: space.sm }}>
+        <Cta icon="camera.viewfinder" title="Snap or describe a meal" sub={pro ? 'Photo or words · every item estimated, you check it' : 'Pro · photo or words, every item estimated'}
+          pro={!pro} onPress={photo} label={pro ? 'Snap or describe a meal' : 'Snap or describe a meal. Pro feature, opens Camp Pro'} />
+        <Cta icon="magnifyingglass" title="Search or add food" sub="Food search, or enter your own numbers" onPress={() => add()} label="Search or add food" />
+        <Cta icon="barcode.viewfinder" title="Scan a barcode" sub="Packaged food, exact grams" onPress={() => router.push({ pathname: '/food-scan', params: { date: today } })} label="Scan a barcode" />
       </View>
 
-      {recent.length > 0 ? (
-        <View style={{ gap: space.sm }}>
-          <T variant="eyebrow" color={color.textMuted}>Recent — tap to log again</T>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recentList} style={styles.bleed}>
-            {recent.map((e) => (
-              <Pressy key={e.id} onPress={() => { void relog(e); }} style={styles.recent} pressedStyle={{ backgroundColor: color.surfacePressed }}
-                accessibilityLabel={`Log ${e.name} again, ${n(e.kcal)} calories`}>
-                <View style={styles.recentPlus}><Icon name="plus" size={11} color={color.accent} weight="bold" /></View>
-                <View>
-                  <T variant="footnote" numberOfLines={1} style={{ fontWeight: '600', maxWidth: 150 }}>{e.name}</T>
-                  <T variant="caption" color={color.textMuted} tabular>{n(e.kcal)} kcal</T>
-                </View>
-              </Pressy>
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
+      <WeeklyTrends bars={bars} today={today} />
 
       {removed ? (
         <View style={styles.undo}>
           <Icon name="trash" size={14} color={color.textMuted} />
-          <T variant="footnote" style={{ flex: 1 }} accessibilityLiveRegion="polite">Removed {removed.name}</T>
+          <T variant="footnote" style={{ flex: 1 }} numberOfLines={1} accessibilityLiveRegion="polite">Removed {removed.name}</T>
           <Button label="Undo" kind="secondary" size="md" onPress={() => {
             const r = removed;
             setRemoved(null);
             void safely('undo', async () => {
-              if (r.kind === 'food') await actions.restoreFood(r.id);
-              else if (r.cardio) await actions.logCardio(r.cardio);
+              if (r.cardio) await actions.logCardio(r.cardio);
+              else await actions.restoreFoods(r.ids);
               return true;
             });
           }} />
         </View>
       ) : null}
 
-      {/* Meals: all four, always — + logs straight into one. */}
-      <View style={{ gap: space.md }}>
-        {day.meals.map(({ meal, entries, totals }) => (
-          <View key={meal} style={styles.card}>
-            <View style={styles.cardHead}>
-              <View style={styles.tile}><Icon name={MEAL_ICON[meal]} size={15} color={color.accent} /></View>
-              <T variant="headline" accessibilityRole="header" style={{ flex: 1 }}>{MEAL_LABEL[meal]}</T>
-              {entries.length ? <T variant="footnote" color={color.textMuted} tabular>{n(totals.kcal)} kcal</T> : null}
-              <Pressy onPress={() => add(meal)} accessibilityLabel={`Add to ${MEAL_LABEL[meal]}`} style={styles.plus}>
-                <Icon name="plus" size={15} color={color.accent} weight="bold" />
-              </Pressy>
-            </View>
-            {entries.length === 0 ? (
-              <T variant="footnote" color={color.textFaint} style={styles.empty}>Nothing yet</T>
-            ) : entries.map((e) => (
-              <EntryRow key={e.id} title={e.name} badge={e.source === 'photo' ? 'PHOTO' : undefined}
-                detail={`${n(e.grams)} g · P ${n(e.proteinG)} · C ${n(e.carbsG)} · F ${n(e.fatG)}`} kcal={e.kcal}
-                onRemove={() => { void removeFood(e); }} />
-            ))}
-          </View>
-        ))}
-      </View>
-
       <View style={styles.card}>
         <View style={styles.cardHead}>
           <View style={styles.tile}><Icon name={sw.sport.icon} size={15} color={color.accent} /></View>
-          <T variant="headline" accessibilityRole="header" style={{ flex: 1 }}>Training & cardio</T>
+          <T variant="headline" accessibilityRole="header" style={{ flex: 1 }}>Today’s training & cardio</T>
           {day.burned > 0 ? <T variant="footnote" color={color.textMuted} tabular>+{n(day.burned)} kcal</T> : null}
-          <Pressy onPress={() => router.push({ pathname: '/cardio-log', params: { date } })} accessibilityLabel="Log cardio" style={styles.plus}>
+          <Pressy onPress={() => router.push({ pathname: '/cardio-log', params: { date: today } })} accessibilityLabel="Log cardio" style={styles.plus}>
             <Icon name="plus" size={15} color={color.accent} weight="bold" />
           </Pressy>
         </View>
@@ -271,11 +237,38 @@ function Nutrition() {
           <EntryRow key={c.id} title={cardioName(c)} detail={`${n(c.durationMin)} min · ${c.intensity}${c.manual ? '' : ' · estimate'}`} kcal={c.kcal} plus
             onRemove={() => {
               void safely('remove that cardio', async () => { await actions.deleteCardio(c.id); return true; }).then((ok) => {
-                if (ok) { haptics.select(); setRemoved({ kind: 'cardio', id: c.id, cardio: c, name: cardioName(c) }); }
+                if (ok) { haptics.select(); setRemoved({ ids: [c.id], cardio: c, name: cardioName(c) }); }
               });
             }} />
         ))}
       </View>
+
+      {/* Meal history by day (FormX). */}
+      {shown.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Icon name="fork.knife" size={28} color={color.textFaint} />
+          <T variant="headline" color={color.textMuted}>Nothing logged yet</T>
+          <T variant="footnote" color={color.textFaint} center>Snap a meal, search for a food, or scan a barcode.</T>
+        </View>
+      ) : (
+        <View style={{ gap: space.lg }}>
+          {shown.map((sec) => (
+            <View key={sec.date} style={{ gap: space.sm }}>
+              <View style={styles.dayHead}>
+                <T variant="headline" accessibilityRole="header" style={{ flex: 1 }}>{title(sec.date)}</T>
+                <T variant="footnote" color={color.textMuted} tabular>{n(sec.kcal)} kcal</T>
+                <Pressy onPress={() => add(sec.date)} accessibilityLabel={`Add food to ${title(sec.date)}`} style={styles.plus}>
+                  <Icon name="plus" size={14} color={color.accent} weight="bold" />
+                </Pressy>
+              </View>
+              {sec.meals.map((m) => (
+                <MealRow key={m.key} meal={m} editable={m.date >= today} onOpen={() => setOpen(m)} onEdit={() => edit(m)} onRelog={() => relog(m)} onRemove={() => { void remove(m); }} />
+              ))}
+            </View>
+          ))}
+          {sections.length > days ? <Button label="Show earlier days" kind="ghost" size="md" onPress={() => setDays((d) => d + 14)} /> : null}
+        </View>
+      )}
 
       {/* Goal: Pro sets it; free sees what it does. */}
       <Pressy onPress={() => (pro ? router.push('/nutrition-goal') : openPaywall('nutrition'))} style={[styles.goal, pro ? null : styles.goalPro]}
@@ -291,6 +284,70 @@ function Nutrition() {
       </Pressy>
 
       <T variant="caption" color={color.textFaint} center>General fitness guidance, not medical advice.</T>
+
+      <MealDetailSheet meal={open} mealLabel={open ? MEAL_LABEL[open.meal] : ''} dayLabel={open ? title(open.date) : ''} canEdit={!!open && open.date >= today}
+        onClose={() => setOpen(null)}
+        onRelog={() => { const m = open; setOpen(null); if (m) relog(m); }}
+        onEdit={() => { const m = open; setOpen(null); if (m) edit(m); }}
+        onRemove={() => { const m = open; setOpen(null); if (m) void remove(m); }} />
+    </View>
+  );
+}
+
+function Cta({ icon, title, sub, onPress, label, pro }: { icon: SFSymbol; title: string; sub: string; onPress: () => void; label: string; pro?: boolean }) {
+  return (
+    <Pressy onPress={onPress} style={[styles.cta, pro ? styles.ctaPro : null]} pressedStyle={{ backgroundColor: color.surfacePressed }}
+      accessibilityRole="button" accessibilityLabel={label}>
+      <View style={[styles.ctaIcon, pro ? { backgroundColor: PRO.glow } : null]}><Icon name={icon} size={20} color={pro ? PRO.text : color.accent} /></View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T variant="subhead" style={{ fontWeight: '600' }}>{title}</T>
+        <T variant="caption" color={color.textMuted}>{sub}</T>
+      </View>
+      {pro ? <ProBadge /> : <Icon name="chevron.right" size={13} color={color.textFaint} weight="bold" />}
+    </Pressy>
+  );
+}
+
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+/** A logged meal (FormX's MealRow): name, time and items, macros, calories; edit (today on), log again, remove. */
+function MealRow({ meal, editable, onOpen, onEdit, onRelog, onRemove }: {
+  meal: MealGroup; editable: boolean; onOpen: () => void; onEdit: () => void; onRelog: () => void; onRemove: () => void;
+}) {
+  const macro = MACRO_COLOR();
+  const items = meal.entries.length;
+  return (
+    <View style={styles.mealRow}>
+      <Pressy onPress={onOpen} style={styles.mealMain} pressedStyle={{ opacity: 0.7 }} scaleTo={1} accessibilityRole="button"
+        accessibilityLabel={`${meal.name}, ${n(meal.totals.kcal)} calories, ${MEAL_LABEL[meal.meal]} at ${clock(meal.loggedAt)}. Opens details`}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={styles.inline}>
+            <T variant="subhead" numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }}>{meal.name}</T>
+            {meal.photo ? <View style={styles.tag}><T variant="caption" color={color.textMuted} style={styles.tagText}>ESTIMATE</T></View> : null}
+          </View>
+          <T variant="caption" color={color.textMuted} tabular>
+            {MEAL_LABEL[meal.meal]} · {clock(meal.loggedAt)}{items > 1 ? ` · ${items} items` : ''}
+          </T>
+          <T variant="caption" tabular>
+            <T variant="caption" color={macro.protein}>P {n(meal.totals.protein)}</T>
+            <T variant="caption" color={color.textFaint}>  ·  </T>
+            <T variant="caption" color={macro.carbs}>C {n(meal.totals.carbs)}</T>
+            <T variant="caption" color={color.textFaint}>  ·  </T>
+            <T variant="caption" color={macro.fat}>F {n(meal.totals.fat)}</T>
+          </T>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <T variant="callout" tabular style={{ fontWeight: '700' }}>{n(meal.totals.kcal)}</T>
+          <T variant="caption" color={color.textFaint}>kcal</T>
+        </View>
+      </Pressy>
+      <View style={styles.mealActions}>
+        {editable ? (
+          <Pressy onPress={onEdit} accessibilityLabel={`Edit ${meal.name}`} style={styles.act}><Icon name="pencil" size={14} color={color.accent} /></Pressy>
+        ) : null}
+        <Pressy onPress={onRelog} accessibilityLabel={`Log ${meal.name} again`} style={styles.act}><Icon name="arrow.clockwise" size={14} color={color.textMuted} /></Pressy>
+        <Pressy onPress={onRemove} accessibilityLabel={`Remove ${meal.name}`} style={styles.act}><Icon name="trash" size={14} color={color.textMuted} /></Pressy>
+      </View>
     </View>
   );
 }
@@ -357,8 +414,6 @@ function EntryRow({ title, detail, kcal, badge, plus, onRemove }: {
 
 const TILE = 30;
 const styles = themed(() => ({
-  nav: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  navBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
   loadChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill, borderWidth: 1 },
   loadDot: { width: 7, height: 7, borderRadius: 4 },
   hero: { gap: space.lg, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.surface },
@@ -375,14 +430,6 @@ const styles = themed(() => ({
   teaser: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   blurWrap: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, overflow: 'hidden', minWidth: 88 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  addRow: { flexDirection: 'row', gap: space.sm, alignItems: 'stretch' },
-  square: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: color.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  squarePro: { borderWidth: 1, borderColor: PRO.line },
-  squareBadge: { position: 'absolute', top: -7, right: -6 },
-  bleed: { marginHorizontal: -GUTTER },
-  recentList: { gap: space.sm, paddingHorizontal: GUTTER },
-  recent: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.sm, paddingRight: space.md, paddingVertical: space.sm, borderRadius: radius.pill, backgroundColor: color.surface, minHeight: 44 },
-  recentPlus: { width: 22, height: 22, borderRadius: 11, backgroundColor: color.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
   undo: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.md, paddingVertical: space.xs, paddingRight: space.xs, borderRadius: radius.md, backgroundColor: color.surfaceRaised },
   card: { borderRadius: radius.lg, backgroundColor: color.surface, paddingHorizontal: space.lg, paddingVertical: space.sm },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
@@ -395,4 +442,15 @@ const styles = themed(() => ({
   remove: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   goal: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, backgroundColor: color.surface },
   goalPro: { borderWidth: 1, borderColor: PRO.line, backgroundColor: PRO.glow },
+  draft: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, backgroundColor: color.surface, borderWidth: 1, borderColor: color.accent },
+  draftDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.accent },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg, backgroundColor: color.surface, minHeight: 64 },
+  ctaPro: { borderWidth: 1, borderColor: PRO.line },
+  ctaIcon: { width: 40, height: 40, borderRadius: 10, backgroundColor: color.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  dayHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border },
+  mealRow: { borderRadius: radius.lg, backgroundColor: color.surface, overflow: 'hidden' },
+  mealMain: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm },
+  mealActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.xs, paddingHorizontal: space.sm, paddingBottom: space.xs },
+  act: { width: 40, height: 36, alignItems: 'center', justifyContent: 'center' },
+  emptyState: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
 }));
