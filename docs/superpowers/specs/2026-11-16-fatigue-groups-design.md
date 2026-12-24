@@ -5,7 +5,7 @@ commits a6ad932 → 043be88). Where this document and the shadow brief disagree,
 
 ## 1. Why
 
-Camp's planning protects fight training from exactly one thing: heavy leg work landing too close to a hard
+Camp's planning protects sport training from exactly one thing: heavy leg work landing too close to a hard
 session (`lowerBodyHeavy`, the 48h shadow, `heavy_before_hard`, the reveal). The owner's real experience was
 different: **heavy shoulder and triceps work ruined sparring and bag work.** Legs are one case of a general rule:
 
@@ -61,7 +61,7 @@ library already has (`pattern`, `type`, loaded or not), the same way `lowerBodyH
 | neck | `neck` — but neck work is isometric-only under safety, so in practice it never casts a heavy shadow |
 
 Accessories, mobility, recovery and core never cast a shadow. Power work (jumps, throws, speed lifts) does not
-cast a shadow (decided: power is short and fast, and is the work Camp *wants* near fight training).
+cast a shadow (decided: power is short and fast, and is the work Camp *wants* near sport training).
 
 `lowerBodyHeavy` stays as a derived alias (`heavy.includes('legs')`) so nothing reading it breaks during the change;
 remove it when nothing reads it. `hasHeavyLegs(session)` generalises to `heavyGroups(session): FatigueGroup[]`.
@@ -128,13 +128,13 @@ New behaviour:
    other groups keep their heavy work. Example: an upper day before sparring keeps heavy pulling and swaps heavy
    pressing for light pressing. This generalises today's `schedule_conflict` → strength-endurance downgrade, which
    only exists for legs.
-5. **Safety runs last and wins**, unchanged: weekly heavy-leg cap, age bands, new-lifter weeks, fight proximity,
+5. **Safety runs last and wins**, unchanged: weekly heavy-leg cap, age bands, new-lifter weeks, event proximity,
    neck isometrics. If safety removes heavy work, that is not a "conflict".
 
 ### 3.5 Weekly coverage guarantee
 
 After planning a week, each of **legs, press, pull** must have at least one heavy slot — unless safety or the camp
-phase removes it (taper, fight week, technique weeks, youth limits), or the athlete lifts fewer days than the
+phase removes it (taper, event week, technique weeks, youth limits), or the athlete lifts fewer days than the
 split can cover. When a main movement ends up with **no** heavy slot for schedule reasons, the plan carries an
 explicit reason line ("No clean slot for heavy pressing this week — kept it light."), shown on the Week screen and
 in the reveal. It is never dropped silently. Grip and neck have no guarantee.

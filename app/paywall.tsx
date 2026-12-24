@@ -3,6 +3,7 @@
 // Look: Style B like the rest of the app — outlined cards, sharp corners, eyebrow labels, bold caps primary button.
 // Layout borrows proven patterns: a personal plan preview up top (their real next week), one Free-vs-Pro card,
 // stacked plan cards with a radio and a tag riding the border, one sticky CTA, and a single quiet row of links.
+import { sportFill } from '../src/sports/tokens';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
@@ -15,7 +16,9 @@ import type { Sport } from '../src/engine/types';
 import { localToday } from '../src/lib/ids';
 import { buy, loadOptions, presentCodeSheet, restore, type PaywallOption } from '../src/purchases';
 import { describePlan } from '../src/purchases/entitlement';
-import { offerCta, offerTerms, savingsLabel, showFoundingBanner } from '../src/purchases/offerCopy';
+import { foundingTag, mustSignInToBuy, offerCta, offerTerms, savingsLabel, showFoundingBanner, SIGN_IN_TO_BUY_LINE, TRUST_LINE } from '../src/purchases/offerCopy';
+import { useAuth } from '../src/auth/AuthProvider';
+import { SignInButtons } from '../src/ui/SignInButtons';
 import { usePro } from '../src/purchases/ProProvider';
 import { useApp } from '../src/state/AppData';
 import { planWeek } from '../src/state/plan';
@@ -26,7 +29,7 @@ import { haptics } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
 import { DAY_LETTER, shortDate } from '../src/ui/labels';
 import { Pressy } from '../src/ui/Pressy';
-import { paywallHeadline, sessionWord } from '../src/ui/sportCopy';
+import { paywallHeadline, paywallSubline, sessionWord } from '../src/ui/sportCopy';
 import { T } from '../src/ui/Text';
 import { color, GUTTER, kindColor, kindLabel, LINE, onTint, radius, space, TAP, themed } from '../src/ui/theme';
 
@@ -35,7 +38,7 @@ type Cell = 'yes' | 'no' | 'week1';
 const compare = (sport: Sport | null | undefined): { label: string; free: Cell }[] => [
   { label: `Lifting planned around your ${sessionWord(sport)}`, free: 'week1' },
   { label: 'Check-ins that adjust the session', free: 'week1' },
-  { label: 'Fight-camp mode: strength → power → taper', free: 'no' },
+  { label: sportFill('{Block} mode: strength → power → taper', sport), free: 'no' },
   { label: 'Progression, deloads and lift charts', free: 'no' },
   { label: 'Fuel budget and photo food estimates', free: 'no' },
   { label: 'Logger, history and food logging', free: 'yes' },
@@ -180,12 +183,15 @@ export default function Paywall() {
   const { source = 'settings' } = useLocalSearchParams<{ source?: string }>();
   const { data } = useApp();
   const pro = usePro();
+  const auth = useAuth();
+  const signInFirst = mustSignInToBuy({ gate: FEATURES.SIGN_IN_TO_SUBSCRIBE, signInAvailable: auth.available, userId: auth.userId });
   const [options, setOptions] = useState<PaywallOption[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [picked, setPicked] = useState<string>(PRODUCTS.yearly);
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
 
-  useEffect(() => { track('paywall_viewed', { source }); }, [source]);
+  // Part 10e: `placement` names where the paywall was opened; `source` stays for the existing views. `sport` is added by track().
+  useEffect(() => { track('paywall_viewed', { source, placement: source }); }, [source]);
   const load = () => {
     setState('loading');
     void loadOptions().then((r) => { setOptions(r.options); setState(r.live ? 'ready' : 'unavailable'); });
@@ -203,16 +209,16 @@ export default function Paywall() {
   const monthly = options.find((o) => o.productId === PRODUCTS.monthly);
   const founding = showFoundingBanner(yearly?.intro ?? null, LAUNCH_OFFER_END, new Date());
   const save = savingsLabel(yearly?.price, monthly?.price);
-  const yearlyTag = founding ? 'Founding price · ends Jan 7' : save ? `Best value · ${save}` : null;
+  const yearlyTag = founding ? foundingTag(LAUNCH_OFFER_END) : save ? `Best value · ${save}` : null;
 
   const purchase = async () => {
-    if (!option?.pkg) return;
+    if (!option?.pkg || signInFirst) return;
     setBusy('buy');
     const res = await buy(option.pkg);
     setBusy(null);
     if (!res.ok) { if (!res.cancelled) Alert.alert('Purchase didn’t go through', res.message); return; }
-    if (option.intro?.kind === 'free_trial') track('trial_started', { product: option.productId });
-    track('purchase_completed', { product: option.productId });
+    if (option.intro?.kind === 'free_trial') track('trial_started', { product: option.productId, placement: source });
+    track('purchase_completed', { product: option.productId, placement: source });
     await pro.refresh(res.info);
     haptics.success();
     router.back();
@@ -266,7 +272,7 @@ export default function Paywall() {
             <View style={styles.hero}>
               <ProBadge size="md" label="Camp Pro" />
               <T variant="largeTitle">{paywallHeadline(data.profile?.sport)}</T>
-              <T variant="callout" color={color.textMuted}>Week 1 is on us. Pro builds every week after it around your training, your check-ins and your fight.</T>
+              <T variant="callout" color={color.textMuted}>{paywallSubline(data.profile?.sport, data.camp, localToday(), shortDate)}</T>
             </View>
 
             {preview?.week ? <NextWeek weekStart={preview.ws} sessions={preview.week.sessions} sport={preview.week.sport} /> : null}
@@ -286,7 +292,7 @@ export default function Paywall() {
               {options.map((o) => (
                 <PlanCard key={o.productId} o={o} on={picked === o.productId}
                   tag={o.productId === PRODUCTS.yearly ? yearlyTag : null}
-                  onPress={() => { haptics.select(); setPicked(o.productId); }} />
+                  onPress={() => { haptics.select(); if (o.productId !== picked) track('plan_selected', { product: o.productId, placement: source }); setPicked(o.productId); }} />
               ))}
             </View>
 
@@ -299,8 +305,15 @@ export default function Paywall() {
       <View style={styles.footer}>
         {pro.pro ? null : (
           <>
-            <ProButton label={cta} onPress={purchase} disabled={!option?.pkg} loading={busy === 'buy'} icon={null} />
-            <T variant="caption" color={color.textMuted} center>Cancel anytime in Settings › Apple ID › Subscriptions.</T>
+            {signInFirst ? (
+              <>
+                <T variant="footnote" color={color.textMuted} center>{SIGN_IN_TO_BUY_LINE}</T>
+                <SignInButtons verb="continue" />
+              </>
+            ) : (
+              <ProButton label={cta} onPress={purchase} disabled={!option?.pkg} loading={busy === 'buy'} icon={null} />
+            )}
+            <T variant="caption" color={color.textMuted} center>{TRUST_LINE}</T>
           </>
         )}
         <Button label={dismissLabel} kind="ghost" size="md" onPress={() => router.back()} />

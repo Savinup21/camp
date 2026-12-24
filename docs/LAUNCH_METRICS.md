@@ -10,6 +10,11 @@ node --env-file=.env scripts/launch-report.ts 2027-01-02 # a given day
 ```
 Set the key in the shell for that session only. Never put it in `.env` or commit it.
 
+After the day's row, the report prints all-time tables by sport (all-sports Parts 6 and 10e): the funnel, day 1/7/30
+active, paywall by placement, and revenue per started install and per paying user (`docs/ANALYTICS.md → By sport`).
+Revenue counts signed-in subscribers only. Read "revenue per download" next to App Store Connect, where downloads
+and proceeds per custom product page live; the app never learns which page someone came from.
+
 ## `launch_daily` (one row per day)
 | Column | Meaning |
 |---|---|

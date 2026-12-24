@@ -1,13 +1,14 @@
 // The server CHECK constraint must accept every event the app sends, or the local queue stalls on the first reject.
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { EVENT_NAMES } from '../../src/analytics/queue';
+import { EVENT_NAMES, withSport } from '../../src/analytics/queue';
 
 // The newest migration that (re)defines the constraint is the one in force.
 const dir = join(__dirname, '../../supabase/migrations');
 const latest = readdirSync(dir).sort().reverse().map((f) => readFileSync(join(dir, f), 'utf8')).find((t) => t.includes('add constraint events_name_check'))!;
 const sql = latest;
-const check = sql.slice(sql.indexOf('add constraint events_name_check'), sql.indexOf('));') + 3);
+const start = sql.indexOf('add constraint events_name_check');
+const check = sql.slice(start, sql.indexOf('));', start) + 3);
 
 describe('analytics event list', () => {
   it('matches §6.2 + Nutrition exactly', () => {
@@ -19,8 +20,15 @@ describe('analytics event list', () => {
       'onboarding_pains', 'onboarding_source', 'reminder_permission', 'onboarding_committed', 'review_prompted',
       'offer_code_redeemed', 'weekly_recap_viewed', 'weekly_recap_dismissed', 'palette_chosen',
       'onboarding_prior_lifting', 'reveal_shown', 'reveal_interacted', 'week_shadow_viewed',
-      'free_week_ended',
+      'free_week_ended', 'sport_selected',
+      'first_plan_viewed', 'plan_selected', 'replan_gate_hit',
     ].sort());
   });
   it.each(EVENT_NAMES)('server accepts %s', (name) => expect(check).toContain(`'${name}'`));
+});
+
+describe('every event carries the sport (all-sports Part 6)', () => {
+  it('adds the current sport', () => expect(withSport({ a: 1 }, 'bjj')).toEqual({ a: 1, sport: 'bjj' }));
+  it('an explicit sport prop wins', () => expect(withSport({ sport: 'mma' }, 'bjj')).toEqual({ sport: 'mma' }));
+  it('no sport yet → unchanged', () => expect(withSport({ a: 1 }, null)).toEqual({ a: 1 }));
 });

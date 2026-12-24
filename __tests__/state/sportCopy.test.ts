@@ -21,7 +21,7 @@ describe('sport-token copy', () => {
     expect(welcomePromise('boxing')).toBe('Plans your lifting around your sparring.');
     expect(paywallHeadline('bjj')).toBe('Lifting that plans around your rolling.');
     expect(soonQuestion('wrestling')).toBe('Hard wrestling later today or tomorrow?');
-    expect(welcomePromise()).toBe('Plans your lifting around your fight training.');
+    expect(welcomePromise()).toBe('Plans your lifting around practice and games.');
   });
 
   it('the app promise no longer hard-codes a sport word', () => clean(APP_PROMISE));

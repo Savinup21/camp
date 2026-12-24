@@ -1,6 +1,8 @@
 // Commitment (Duolingo/Noom pledge): say what you're signing up for, hold to commit.
 // Motion: one fill while the finger is down (feedback, rare first-run moment). Springs back if let go early.
 // Reduced motion → a normal tap commits.
+import { eventLabel } from '../../src/sports';
+import { sportFill } from '../../src/sports/tokens';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -62,7 +64,7 @@ export default function CommitStep() {
     `${draft.liftingDaysPerWeek} lifting sessions a week, ${draft.sessionMinutes} min each`,
     n > 0 ? `Planned around your ${n} training session${n === 1 ? '' : 's'}` : 'Planned around your training',
     'A 20-second check-in each day so the plan fits how you feel',
-    ...(draft.eventDate ? ['Building toward your fight, then a taper'] : []),
+    ...(draft.eventDate ? [sportFill('Building toward your {event}, then a taper', draft.sport, eventLabel(draft.sport, draft.eventType))] : []),
   ];
   return (
     <OnboardingFrame

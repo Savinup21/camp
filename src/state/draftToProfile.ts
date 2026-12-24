@@ -1,4 +1,6 @@
-import type { Camp } from '../engine/types';
+import { addDays } from '../engine/dates';
+import type { Camp, Season } from '../engine/types';
+import { getSport } from '../sports';
 import type { StoredProfile } from '../db/repos';
 import { localToday, newId } from '../lib/ids';
 import type { OnboardingResult } from './AppData';
@@ -20,10 +22,21 @@ export function draftToResult(d: Draft, today = localToday()): OnboardingResult 
     sessionMinutes: d.sessionMinutes,
     planStartDate: d.startDate && d.startDate > today ? d.startDate : today,
   };
-  const camp: Camp | null = d.eventDate
+  // Season sports (Part 4): eventDate is the season's first game and seasonEnd its last; otherwise it's the event.
+  const season = getSport(profile.sport).periodization === 'season';
+  const camp: Camp | null = d.eventDate && !season
     ? { id: newId(), eventDate: d.eventDate, eventType: d.eventType, createdAt: today, active: true }
+    : null;
+  const seasonRow: Season | null = d.eventDate && season
+    ? { id: newId(), startDate: d.eventDate, endDate: seasonEndFor(d.eventDate, d.seasonEnd), createdAt: today, active: true }
     : null;
   // Prior lifting rides alongside the profile, never inside it: the planner must not be able to see it.
   const priorLifting = d.priorLifting && d.priorLifting.length > 0 ? d.priorLifting : null;
-  return { profile, sport: d.sportSessions, camp, priorLifting };
+  return { profile, sport: d.sportSessions, camp, season: seasonRow, priorLifting };
+}
+
+/** Default season length when the last game isn't known yet: 12 weeks. Never before the first game. */
+export const DEFAULT_SEASON_WEEKS = 12;
+export function seasonEndFor(start: string, end: string | null | undefined): string {
+  return end && end >= start ? end : addDays(start, DEFAULT_SEASON_WEEKS * 7 - 1);
 }

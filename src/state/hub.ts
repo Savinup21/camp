@@ -1,9 +1,9 @@
 // Today as the hub (D17): one place that reads the schedule, the check-ins and the training log together.
 // Pure → tested. "Do" lives on Today; Week plans; Log records.
 import { addDays, applyOverrides, dayIntensity, startOfWeek, weekdayOf, type Intensity, type SessionKind, type Split, type SportSession, type Variant } from '../engine';
-import { HARD_WORD } from '../engine/copy';
+import { SESSION_WORD } from '../engine/copy';
 import type { CardioEntry } from '../db/repos';
-import { INTENSITY_FROM_SCHEDULE, SPORT_CARDIO, type CardioIntensity, type CardioType } from '../nutrition/goals';
+import { INTENSITY_FROM_SCHEDULE, sportCardio, type CardioIntensity, type CardioType } from '../nutrition/goals';
 import type { PlanData } from './planCore';
 
 type HubData = PlanData & { cardio: readonly CardioEntry[] };
@@ -13,7 +13,8 @@ export interface Prefill { value: boolean; because: string | null }
 
 export function trainingContext(data: HubData, date: string): { recent: Prefill; soon: Prefill } {
   const sport = data.profile?.sport ?? 'other';
-  const hard = HARD_WORD[sport];
+  // "hard {session}": HARD_WORD already says "hard" for some sports ("hard rolling"), so it can't follow "hard".
+  const hard = SESSION_WORD[sport];
   const scheduledHard = (d: string) => dayIntensity(applyOverrides(data.sport, data.overrides, startOfWeek(d)), weekdayOf(d)) === 'hard';
   const yesterday = addDays(date, -1);
   const loggedHard = data.cardio.some((c) => c.date === yesterday && c.intensity === 'vigorous');
@@ -61,7 +62,7 @@ export function trainingEntry(args: {
   intensity?: Intensity; minutes: number; kcal: number; loggedAt: string;
 }): CardioEntry {
   const fromSchedule = INTENSITY_FROM_SCHEDULE[args.intensity ?? args.session.intensity];
-  const type: CardioType = (args.sport && SPORT_CARDIO[args.sport]) || 'other';
+  const type: CardioType = sportCardio(args.sport) ?? 'other';
   return {
     id: args.id, date: args.date, type, ...(type === 'other' ? { customName: 'Training' } : {}), durationMin: args.minutes,
     intensity: args.result === 'easier' ? EASIER[fromSchedule] : fromSchedule, kcal: args.kcal, manual: false,

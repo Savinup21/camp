@@ -4,14 +4,16 @@ appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
-- assertVisible: "Plans your lifting around your fight training."
-- assertVisible: "General fitness guidance, not medical advice.*"
-- tapOn: "Get started"
-# Sport: one tap advances on its own.
+# Sport comes first (all-sports Part 2): one tap advances on its own, and Welcome already speaks that sport.
+- assertVisible: "What do you train?"
 - tapOn: "Boxing"
 - extendedWaitUntil:
-    visible: "What’s hardest right now?"
+    visible: "Plans your lifting around your sparring."
     timeout: 3000
+- assertVisible: "Heavy lifting lands away from sparring."
+- assertVisible: "General fitness guidance, not medical advice.*"
+- tapOn: "Get started"
+- assertVisible: "What’s hardest right now?"
 - tapOn: "Short on time"
 - tapOn: "Continue"
 # Training grid: one tap adds a session (Varies, PM), one tap sets intensity.

@@ -5,7 +5,7 @@ import type { Db } from '../db/driver';
 import * as repo from '../db/repos';
 import { ALL_TABLES } from '../db/schema';
 import { onSynced, requestSync } from '../sync/runner';
-import type { Camp, CheckIn, Profile, LoggedSet, PlannedSession, PriorLiftingDay, SavedWorkout, SessionKind, SportSession, Variant, WeekOverride } from '../engine/types';
+import type { Camp, CheckIn, Season, Profile, LoggedSet, PlannedSession, PriorLiftingDay, SavedWorkout, SessionKind, SportSession, Variant, WeekOverride } from '../engine/types';
 import { localToday } from '../lib/ids';
 import type { FoodEntry } from '../nutrition/types';
 import type { NutritionGoal } from '../nutrition/goals';
@@ -34,6 +34,8 @@ export interface OnboardingResult {
   profile: repo.StoredProfile;
   sport: SportSession[];
   camp: Camp | null;
+  /** Season sports: the season dates entered in onboarding (Part 4). */
+  season?: Season | null;
   /** Diagnostic only (shadow reveal) — saved to profile.prior_lifting_days, never planned from. */
   priorLifting: PriorLiftingDay[] | null;
 }
@@ -54,6 +56,12 @@ interface Actions {
   saveCheckIn(c: CheckIn): Promise<void>;
   setForceOriginal(date: string, on: boolean): Promise<void>;
   saveCamp(c: Camp): Promise<void>;
+  /** Season sports (Part 4). */
+  saveSeason(s: Season): Promise<void>;
+  /** End the season early: post-season starts tomorrow (endedAt = today). After the end date it just closes it. */
+  endSeason(): Promise<void>;
+  /** Close a season (no longer the active one). */
+  closeSeason(): Promise<void>;
   /** End the camp. Before the event → straight into the recovery week (endedAt = today). */
   endCamp(): Promise<void>;
   /** Close a finished camp (no longer the active one). */
@@ -85,7 +93,7 @@ interface Actions {
 
 type Status = { state: 'loading' } | { state: 'error'; error: Error } | { state: 'ready' };
 
-const EMPTY: AppData = { profile: null, sport: [], camp: null, overrides: [], logs: [], workouts: [], checkIns: [], forceOriginal: [], camps: [], campNote: null, food: [], nutritionGoal: null, cardio: [], dayChoices: [], savedWorkouts: [] };
+const EMPTY: AppData = { profile: null, sport: [], camp: null, season: null, overrides: [], logs: [], workouts: [], checkIns: [], forceOriginal: [], camps: [], campNote: null, food: [], nutritionGoal: null, cardio: [], dayChoices: [], savedWorkouts: [] };
 const DataCtx = createContext<{ data: AppData; status: Status; actions: Actions } | null>(null);
 
 async function load(db: Db): Promise<AppData> {
@@ -94,6 +102,7 @@ async function load(db: Db): Promise<AppData> {
     repo.getWeekOverrides(db), repo.getLoggedSets(db), repo.getWorkouts(db), repo.getCheckIns(db), repo.getCamps(db),
     repo.getFuturePlan(db, '0000-01-01'),
   ]);
+  const season = await repo.getActiveSeason(db);
   const campNote = camp ? await repo.getCampNote(db, camp.id) : null;
   const today = localToday();
   const food = await repo.getFoodEntries(db, addDays(today, -FOOD_DAYS), addDays(today, 1));
@@ -105,7 +114,7 @@ async function load(db: Db): Promise<AppData> {
   const runs = workouts.map((w) => ({ id: w.id, date: w.date, status: w.status, plan: w.plan, extra: w.extra }));
   // History in the athlete's current unit: a set logged in kg shows (and drives suggestions) in lb after a switch.
   const shownLogs = profile ? loadsIn(logs, profile.units) : logs;
-  return { profile, sport, camp, overrides, logs: shownLogs, workouts, runs, stored, checkIns, forceOriginal, camps, campNote, food, nutritionGoal, cardio, dayChoices, savedWorkouts };
+  return { profile, sport, camp, season, overrides, logs: shownLogs, workouts, runs, stored, checkIns, forceOriginal, camps, campNote, food, nutritionGoal, cardio, dayChoices, savedWorkouts };
 }
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
@@ -164,6 +173,17 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     saveCheckIn: (c) => write((db) => repo.saveCheckIn(db, c)),
     setForceOriginal: (date, on) => write((db) => repo.setOverrideRed(db, date, on)),
     saveCamp: (c) => write((db) => repo.saveCamp(db, c)),
+    saveSeason: (s) => write((db) => repo.saveSeason(db, s)),
+    endSeason: () => write(async (db) => {
+      const s = await repo.getActiveSeason(db);
+      if (!s) return;
+      const today = localToday();
+      await repo.saveSeason(db, today < s.endDate ? { ...s, endedAt: today } : { ...s, active: false });
+    }),
+    closeSeason: () => write(async (db) => {
+      const s = await repo.getActiveSeason(db);
+      if (s) await repo.saveSeason(db, { ...s, active: false });
+    }),
     endCamp: () => write(async (db) => {
       const c = await repo.getActiveCamp(db);
       if (!c) return;

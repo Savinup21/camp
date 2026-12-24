@@ -4,28 +4,28 @@
 **Status:** Updated product and monetization specification. Synced to the app as built; decision log D1–D28 is in `docs/AUDIT.md`.  
 **Product:** Camp  
 **Platform:** iPhone / iOS  
-**Primary audience:** Amateur combat-sports athletes
+**Primary audience:** Amateur athletes in any sport who lift (combat sports first; team and individual sports in TestFlight until each sport's config is coach-reviewed)
 
 ---
 
 # 1. Product Summary
 
-Camp is an iPhone strength and conditioning companion for amateur combat-sports athletes.
+Camp (App Store name: Camp: Lifting for Athletes) is an iPhone strength and conditioning companion for amateur athletes.
 
-It helps boxers, MMA fighters, BJJ athletes, Muay Thai fighters, wrestlers and kickboxers structure their lifting around their sport training.
+It helps athletes structure their lifting around their sport training. Each sport has one config in `src/sports` (its words, rules, emphasis, colours and event types); combat sports were first, and team and individual sports are being added.
 
 **Core promise:**
 
-Camp plans your lifting around your fight training:
-- Heavy legs never land the day before hard sparring.
+Camp plans your lifting around your sport:
+- Heavy legs never land the day before a hard session (hard sparring, a game, a hard practice).
 - A 10-second daily check-in adjusts today's session when you're fatigued.
-- Fight-camp mode progresses strength, power and tapering toward an event date.
+- Camp mode progresses strength, power and tapering toward an event date (fights, competitions, races); season mode plans pre-season, in-season and post-season around a season's dates (team and individual sports).
 
 Camp is not another workout tracker or generic lifting program. It is designed specifically for athletes balancing multiple training disciplines.
 
 **Positioning:**
 
-"The strength and conditioning companion for amateur combat-sports athletes."
+"The strength and conditioning companion for amateur athletes."
 
 **Primary differentiator:**
 
@@ -33,7 +33,7 @@ Unlike fixed workout programs, Camp adapts lifting recommendations to the athlet
 
 Every programming decision is explained in one plain-language sentence.
 
-Example: "Hard sparring tomorrow — keeping legs light today."
+Example: "Sparring tomorrow — keeping legs light today." (boxing) / "Hard practice or game tomorrow — keeping legs light today." (basketball)
 
 The product should prioritize trust, sensible programming, simplicity and consistency.
 
@@ -42,10 +42,10 @@ The product should prioritize trust, sensible programming, simplicity and consis
 ## Primary audience
 
 Amateur athletes who:
-- Train their combat sport 3–6 days per week.
+- Train their sport 3–6 days per week.
 - Lift approximately 2–6 days per week.
 - Want to improve strength, power or muscular development.
-- Need to balance lifting with sparring, rolling, drilling and conditioning.
+- Need to balance lifting with practice, games, sparring, drilling and conditioning.
 - Do not already have a dedicated strength and conditioning coach.
 
 Camp is not primarily designed for professional athletes who already have individualized strength coaches.
@@ -62,11 +62,11 @@ Supported sports:
 - Wrestling
 - Kickboxing
 
-No UI, programming rule or copy should hard-code boxing terminology where a configurable sport-specific term is appropriate. The per-sport words live in `src/ui/sportCopy.ts` (`SESSION_WORD`: sparring, rolling or wrestling) and `src/engine/copy.ts` (`HARD_WORD`). Tests render every sport.
+No UI, programming rule or copy should hard-code a sport word (combat or otherwise) where a configurable sport-specific term is appropriate. The per-sport words live in each sport's config in `src/sports` (`vocab`: session, hard, event, block, intensity names, event types) and reach copy through tokens (`{session}`, `{event}`, `{block}`…). Tests render every sport, drafts included.
 
 ## Launch strategy: Boxing-first
 
-Although the product supports multiple combat sports, initial marketing should focus on boxing.
+Although the product supports many sports, initial marketing should focus on boxing (first custom product page), adding one sport at a time (`docs/SPORT_MARKETING.md`).
 
 Reasons:
 - More concentrated initial audience.
@@ -86,7 +86,7 @@ The following rules override all other product decisions.
 1. **Code reuse:** Code from FormX (Savinu's earlier app) may be reused (D11). Confirm the rights to that code before shipping.
 2. **No weight-cut advice:** Never provide dehydration, weigh-in or weight-cut instructions. Free-text requests about cutting receive a fixed response directing the user to a coach or medical professional. Fuel's calorie goals are the one exception (D12, D16):
    - Cut is a fixed −300 kcal a day, with floors of 1,500 (male) and 1,200 (female) kcal and a ceiling of TDEE + 500.
-   - In the last 21 days before a fight, Cut is held at −300 a day. The target-weight timeline is ignored, and a custom number can't go below TDEE − 300.
+   - In the last 21 days before an event, Cut is held at −300 a day. The target-weight timeline is ignored, and a custom number can't go below TDEE − 300.
    - The Cut goal always shows "Talk to your coach about making weight."
 3. **Safety limits win:** Safety rules execute last in the programming engine and are comprehensively unit-tested.
 4. **No medical claims:** Include "General fitness guidance, not medical advice" on Welcome, Settings and Fuel.
@@ -119,7 +119,7 @@ Included:
 - One complete week of adaptive programming, with every check-in adjustment (amber included).
 - Daily readiness check-ins.
 - Readiness-based adjustments during the free week.
-- Automatic scheduling around combat-sports training.
+- Automatic scheduling around sport training.
 - Workout logger.
 - Set logging and undo.
 - Workout summaries.
@@ -133,7 +133,7 @@ Included:
 - the safety adjustments: sharp pain, mild pain swaps, red days, and hard training today or tomorrow;
 - one-week schedule changes.
 
-A free user's plan should never put heavy legs before hard sparring or load a sore region.
+A free user's plan should never put heavy legs before a hard session or load a sore region.
 
 The initial week must demonstrate the actual product, not a static demonstration.
 
@@ -156,7 +156,7 @@ Included:
 - Unlimited adaptive training plans.
 - Ongoing daily readiness adjustments (amber fine-tuning after the free week).
 - Automatic weekly replanning.
-- Full fight-camp mode.
+- Full camp mode (or season mode for season sports).
 - Strength, power and taper phases.
 - Progressive overload.
 - Deload management.
@@ -192,9 +192,9 @@ Do not artificially pressure users into purchasing through misleading scarcity o
 
 The paywall should communicate three things:
 
-1. Camp adapts lifting around combat-sports training.
+1. Camp adapts lifting around sport training.
 2. Camp adjusts workouts when readiness changes.
-3. Camp builds toward fight dates instead of treating every week identically.
+3. Camp builds toward event dates and seasons instead of treating every week identically.
 
 The paywall must clearly distinguish Free and Pro. It does this with a Free/Pro comparison:
 - what's free in week 1 only;
@@ -269,7 +269,7 @@ Seventeen steps (colours is its own step). Onboarding resumes if the app is kill
 8. Equipment selection.
 9. Lifting days, session length, start date and units.
 10. "Do you lift already?" (shadow timeline): tap the days they lift now, pick what each was (Legs / Push / Pull / Full), and switch on Heavy for hard days (off by default — only heavy days can show a conflict). Skippable ("I don't lift yet" / Skip). Diagnostic only — never an input to the plan.
-11. Optional fight date and event type.
+11. Optional event date and event type (season sports: optional season dates).
 12. Source: "How did you hear about Camp?" Skippable.
 13. Reminders: a preview notification and a time. The iOS permission prompt appears only after "Remind me".
 14. Colours.
@@ -323,7 +323,7 @@ The App Store rating prompt appears once, after the first finished session, and 
 
 ## Week
 
-Display combat-sports training and lifting together.
+Display sport training and lifting together.
 
 Users can:
 - Move a session.
@@ -346,7 +346,7 @@ Display:
 - Post-event recovery week.
 - Private post-event reflection.
 
-Full ongoing fight-camp functionality requires Pro.
+Full ongoing camp and season functionality requires Pro.
 
 ## Fuel
 
@@ -363,7 +363,7 @@ Display:
 - Individual sets.
 - Per-lift charts.
 - Top-set load progression.
-- Adding past or off-plan workouts and fight training.
+- Adding past or off-plan workouts and sport training.
 
 Estimated 1RM remains restricted to users aged 18+.
 
@@ -393,8 +393,8 @@ The programming engine remains deterministic and implemented in pure TypeScript.
 
 Inputs:
 - Athlete profile.
-- Weekly combat-sports schedule.
-- Fight-camp configuration.
+- Weekly sport schedule.
+- Camp or season configuration.
 - Workout logs.
 - Daily check-ins.
 - Equipment availability.
@@ -468,7 +468,7 @@ Preserve double progression on main lifts.
 - Trigger early deload after three or more amber/red check-ins within seven days.
 - No max testing.
 
-## Fight-camp programming
+## Camp programming (date-driven sports)
 
 Preserve the existing phases:
 
@@ -476,9 +476,13 @@ Preserve the existing phases:
 2. Power.
 3. Taper.
 
-Short camps may skip earlier phases, but taper and fight week always remain.
+Short camps may skip earlier phases, but taper and event week always remain.
 
-Fight-camp programming is a Pro feature.
+Camp programming is a Pro feature.
+
+## Season programming (season sports)
+
+Sports whose config says `periodization: 'season'` plan around a season's first and last game instead of one date (`src/engine/season.ts`): off-season (goal-driven, like general), pre-season (toward power), in-season (fewer sets by the sport's `inSeasonVolumeFactor`, real lifting capped at 3 days, no heavy legs the day before or the day of a hard session) and post-season (lighter, general strength and mobility). Every number is DRAFT until a coach for the sport reviews it, and none is presented as coaching authority. Safety limits still run last; age-band limits apply to every sport. Season programming is a Pro feature, like camp.
 
 ## Safety limits
 
@@ -555,9 +559,9 @@ Prioritize low-cost, trust-based acquisition.
 
 1. Home gym.
 2. Local boxing coaches and gyms.
-3. Other local combat-sports gyms.
+3. Other local gyms and clubs for the sport.
 4. Amateur competitions and events.
-5. Combat-sports creators with approximately 5K–50K followers.
+5. Creators in the sport with approximately 5K–50K followers.
 6. Founder-created content.
 7. Helpful participation in relevant Reddit communities.
 8. App Store search optimization.
@@ -584,32 +588,34 @@ Longer-term goal: build several gym relationships that consistently produce acti
 Use content that demonstrates the actual problem and product.
 
 Content themes:
-- Why lifting before hard sparring can be counterproductive.
+- Why heavy lifting right before a hard session can be counterproductive.
 - How Camp reorganizes a training week.
-- What happens after a difficult sparring session.
-- How fight-camp phases work.
+- What happens after a hard session.
+- How camp and season phases work.
 - Real programming decisions.
 - Athlete training examples.
 - Coach feedback and testimonials, with permission.
 
 Avoid generic fitness marketing.
 
-Camp should look and sound like a combat-sports product.
+Camp should look and sound like it was made for the athlete's own sport: each sport's words and colours come from its config.
 
 # 10. Competitive Positioning and Defensibility
 
 Relevant competitors include:
 
-- Free fixed workout programs such as Boostcamp.
-- Combat-sports training apps such as Fight Life.
-- Training trackers such as FightSteady.
-- Adaptive combat-sports programming competitors such as FightReady by Coach CG.
+- Free fixed workout programs.
+- Sport-specific training apps.
+- Training trackers.
+- Adaptive sport-specific programming apps.
+
+(No competitor, league, team or brand names in docs or store material: rule 12.)
 
 The primary positioning distinction:
 
-"Camp plans your lifting around your fight training."
+"Camp plans your lifting around your practice, games and fights."
 
-A fixed program does not know that an athlete had hard sparring yesterday.
+A fixed program does not know that an athlete had a hard session yesterday.
 
 Camp's long-term defensibility should come from:
 
@@ -617,7 +623,7 @@ Camp's long-term defensibility should come from:
 2. Trust and programming credibility.
 3. Sport-specific programming quality.
 4. Consistent athlete retention.
-5. Recognizable positioning in amateur combat sports.
+5. Recognizable positioning with amateur athletes, one sport at a time.
 6. Distribution through gyms and coaches.
 
 Do not assume the deterministic algorithm alone creates a competitive moat.
@@ -745,7 +751,7 @@ Ensure production builds cannot unlock Pro through local development flags.
 
 Preserve the existing technical quality bar:
 
-- 100% branch coverage on safety, readiness and fight-camp logic.
+- 100% branch coverage on safety, readiness, camp and season logic.
 - Cold start under 1.5 seconds on iPhone 12.
 - Replanning under 100 ms.
 - Dynamic Type through XXL.
@@ -759,19 +765,19 @@ Preserve the existing technical quality bar:
 
 # 16. Final Product Direction
 
-Camp should become the trusted strength and conditioning companion for amateur combat-sports athletes.
+Camp should become the trusted strength and conditioning companion for amateur athletes.
 
 Its business model should remain simple:
 
 - Free users experience the core product for one complete adaptive week.
-- Pro users receive ongoing adaptive programming and fight-camp functionality.
+- Pro users receive ongoing adaptive programming and camp / season functionality.
 - Monthly and annual subscriptions provide recurring revenue.
 - Coaches and gyms provide trust-based distribution.
 - Retention and paid conversion determine whether the business deserves further investment.
 
 **The central product principle:**
 
-Do not build more features to make Camp look valuable. Make the existing adaptive programming valuable enough that fighters want to keep paying for it.
+Do not build more features to make Camp look valuable. Make the existing adaptive programming valuable enough that athletes want to keep paying for it.
 
 **The central business principle:**
 

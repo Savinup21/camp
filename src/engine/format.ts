@@ -1,5 +1,6 @@
 // Plain-text rendering of a week — for coach review and snapshot tests.
-import { PHASE_LABEL } from './copy';
+import { phaseLabel } from './copy';
+import { vocabFor, type Vocab } from '../sports/tokens';
 import { weekdayOf, WEEKDAY_NAMES } from './dates';
 import { say } from './reasons';
 import { restDayReason } from './schedule';
@@ -19,10 +20,10 @@ export function formatExercise(pe: PlannedExercise, i: number, units: Profile['u
   return `    ${i + 1}. ${ex.name}: ${pe.sets} × ${pe.reps}${load}${rir}, rest ${pe.restSec}s${notes}`;
 }
 
-export function formatSession(s: PlannedSession, units: Profile['units']): string[] {
+export function formatSession(s: PlannedSession, units: Profile['units'], v: Partial<Vocab> = {}): string[] {
   const day = WEEKDAY_NAMES[weekdayOf(s.date)].slice(0, 3);
   const upper = s.variant ? ` ${s.variant}` : '';
-  const lines = [`  ${day} ${s.date} · ${KIND_LABEL[s.kind]}${upper} · ${PHASE_LABEL[s.phase]} · ${s.minutes} min`];
+  const lines = [`  ${day} ${s.date} · ${KIND_LABEL[s.kind]}${upper} · ${phaseLabel(s.phase, v)} · ${s.minutes} min`];
   lines.push(`    Why: ${s.why}`);
   s.notes.forEach((n) => lines.push(`    Note: ${n}`));
   if (s.warmup.items.length > 0) lines.push(`    Warm-up (${s.warmup.minutes} min): ${s.warmup.items.join('; ')}`);
@@ -41,7 +42,7 @@ export function formatWeek(
     const lifting = sessions.find((s) => weekdayOf(s.date) === d);
     const sportLine = today.length > 0 ? `sport: ${today.join(', ')}` : 'sport: —';
     if (lifting) {
-      lines.push(...formatSession(lifting, profile.units));
+      lines.push(...formatSession(lifting, profile.units, vocabFor(profile.sport)));
       lines.push(`    (${sportLine})`);
     } else {
       lines.push(`  ${WEEKDAY_NAMES[d].slice(0, 3)} · no lifting · ${sportLine}`);

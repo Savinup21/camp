@@ -8,7 +8,7 @@ import { getDb } from '../db/client';
 import { nowIso } from '../db/driver';
 import { kvGet, kvSet } from '../db/repos';
 import { recommendSplit, startOfWeek, type Intensity, type PlannedSession, type SessionKind, type Variant } from '../engine';
-import { HARD_WORD } from '../engine/copy';
+import { cap, HARD_WORD } from '../engine/copy';
 import { newId } from '../lib/ids';
 import { cardioKcal } from '../nutrition/goals';
 import { useApp } from '../state/AppData';
@@ -43,7 +43,7 @@ function TrainingCard({ t, date }: { t: TodayTraining; date: string }) {
   const { data, actions } = useApp();
   const [askIntensity, setAskIntensity] = useState<'done' | 'easier' | null>(null);
   const sport = data.profile?.sport;
-  const name = `${HARD_WORD[sport ?? 'other'] === 'sparring' && t.session.intensity === 'hard' ? 'Sparring' : 'Training'} · ${sportLabel(t.session)}`;
+  const name = `${t.session.intensity === 'hard' ? cap(HARD_WORD[sport ?? 'other']) : 'Training'} · ${sportLabel(t.session)}`;
 
   const log = async (result: 'done' | 'easier', intensity?: Intensity) => {
     const minutes = usualMinutes(data.cardio, t.session.id);

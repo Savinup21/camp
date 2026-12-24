@@ -12,7 +12,7 @@ const full: Draft = {
 
 describe('draft persistence', () => {
   it('runs the 2.0 flow in order (D21)', () => expect(STEPS).toEqual([
-    'welcome', 'sport', 'why', 'schedule', 'insight', 'experience', 'goal', 'equipment', 'days', 'lifting', 'fight', 'source', 'reminders', 'colours', 'commit', 'account', 'building',
+    'sport', 'welcome', 'why', 'schedule', 'insight', 'experience', 'goal', 'equipment', 'days', 'lifting', 'fight', 'source', 'reminders', 'colours', 'commit', 'account', 'building',
   ]));
 
   it('weighted progress: rises every step, front-loaded, ends full', () => {
@@ -27,7 +27,7 @@ describe('draft persistence', () => {
   });
 
   it('tolerates old/partial drafts and garbage', () => {
-    expect(parseDraft(JSON.stringify({ v: 1, draft: { sport: 'bjj' }, step: 'nope' }))).toEqual({ draft: { ...INITIAL_DRAFT, sport: 'bjj' }, step: 'welcome' });
+    expect(parseDraft(JSON.stringify({ v: 1, draft: { sport: 'bjj' }, step: 'nope' }))).toEqual({ draft: { ...INITIAL_DRAFT, sport: 'bjj' }, step: 'sport' });
     expect(parseDraft('{not json')).toBeNull();
     expect(parseDraft(JSON.stringify({ v: 2, draft: {} }))).toBeNull();
     expect(parseDraft(null)).toBeNull();
@@ -35,7 +35,9 @@ describe('draft persistence', () => {
 
   it('back from a resumed screen goes to the previous step', () => {
     expect(previousStep('goal')).toBe('experience');
-    expect(previousStep('welcome')).toBeNull();
+    expect(previousStep('sport')).toBeNull();
+    expect(previousStep('welcome')).toBe('sport');
+    expect(previousStep('why')).toBe('welcome');
     expect(previousStep('insight')).toBe('schedule');
     expect(previousStep('building')).toBe('account');
   });

@@ -1,0 +1,26 @@
+# Season mode (all-sports Part 4): a season sport's middle tab is "Season"; add dates → phase shows → end early →
+# post-season. Needs Pro and a TestFlight / dev build (season sports are drafts, not in production builds).
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Settings"
+- tapOn: "Sport, Boxing"
+- tapOn: "Search sports"
+- inputText: "soccer"
+- tapOn: "Soccer"
+- tapOn: "Switch"
+- extendedWaitUntil:
+    visible: "Sport, Soccer"
+    timeout: 4000
+- back
+- tapOn: "Season"
+- tapOn: "Add season dates"
+- assertVisible: "First match"
+- assertVisible: "Last match"
+- tapOn: "Start season"
+- assertVisible: "Your season"
+- assertVisible: "Pre-season.*"
+- assertVisible: "Starting points, not coaching rules. Your coach’s call comes first."
+- tapOn: "End season early"
+- tapOn: "End"
+- assertVisible: "Add season dates"

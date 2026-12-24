@@ -2,7 +2,7 @@
   "name": "camp",
   "version": "1.0.0",
   "private": true,
-  "description": "Lifting that knows what you did in the ring. MVP.",
+  "description": "Camp: Lifting for Athletes — plans your lifting around practice, games and fights.",
   "scripts": {
     "start": "expo start",
     "ios": "expo start --ios",

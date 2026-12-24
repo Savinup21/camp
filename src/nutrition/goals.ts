@@ -1,6 +1,7 @@
 // Nutrition goals + cardio burn (D12). Numbers ported from FormX (D11): Mifflin–St Jeor BMR × activity,
 // goal delta, adaptive timeline target, floor/ceiling, macro split, MET cardio estimate, burn-adjusted budget.
 // Pure → tested.
+import { getSport } from '../sports';
 
 export type GoalLabel = 'lose_fat' | 'gain_muscle' | 'maintain' | 'recomp';
 export type Sex = 'male' | 'female';
@@ -110,19 +111,31 @@ export function fuelStatus(eaten: number, budget: number | null): { tone: 'accen
 
 // ---------- cardio ----------
 export type CardioType =
-  | 'boxing_bag' | 'boxing_sparring' | 'kickboxing' | 'grappling' | 'wrestling' | 'mma'
+  | 'boxing_bag' | 'boxing_sparring' | 'kickboxing' | 'grappling' | 'wrestling' | 'mma' | 'martial_arts'
+  // team and individual sports (all-sports Part 4)
+  | 'basketball' | 'american_football' | 'soccer' | 'baseball' | 'softball' | 'volleyball' | 'ice_hockey' | 'lacrosse'
+  | 'rugby' | 'field_hockey' | 'handball' | 'water_polo' | 'cricket' | 'tennis' | 'badminton' | 'squash' | 'golf'
+  | 'gymnastics' | 'climbing' | 'skiing'
   | 'run' | 'cycle' | 'row' | 'swim' | 'walk' | 'hiit' | 'jump_rope' | 'stair' | 'elliptical' | 'other';
 export type CardioIntensity = 'light' | 'moderate' | 'vigorous';
 
 export const CARDIO_LABEL: Record<CardioType, string> = {
   boxing_bag: 'Boxing — bag / pads', boxing_sparring: 'Boxing — sparring', kickboxing: 'Kickboxing / Muay Thai',
-  grappling: 'BJJ / grappling', wrestling: 'Wrestling', mma: 'MMA',
+  grappling: 'Grappling (BJJ, judo)', wrestling: 'Wrestling', mma: 'MMA', martial_arts: 'Martial arts (karate, taekwondo)',
+  basketball: 'Basketball', american_football: 'American football', soccer: 'Soccer', baseball: 'Baseball', softball: 'Softball',
+  volleyball: 'Volleyball', ice_hockey: 'Ice hockey', lacrosse: 'Lacrosse', rugby: 'Rugby', field_hockey: 'Field hockey',
+  handball: 'Handball', water_polo: 'Water polo', cricket: 'Cricket', tennis: 'Tennis', badminton: 'Badminton', squash: 'Squash',
+  golf: 'Golf', gymnastics: 'Gymnastics', climbing: 'Climbing', skiing: 'Skiing',
   run: 'Run', cycle: 'Cycle', row: 'Row', swim: 'Swim', walk: 'Walk', hiit: 'HIIT', jump_rope: 'Jump rope',
   stair: 'Stair climber', elliptical: 'Elliptical', other: 'Other',
 };
 /** Compendium of Physical Activities (combat: 15100 bag 5.5, 15110 sparring 7.8, 15430 martial arts 10.3, 15730 wrestling 6.0). */
 const CARDIO_MET: Record<Exclude<CardioType, 'other'>, number> = {
-  boxing_bag: 5.5, boxing_sparring: 7.8, kickboxing: 10.3, grappling: 10.3, wrestling: 6, mma: 10.3,
+  boxing_bag: 5.5, boxing_sparring: 7.8, kickboxing: 10.3, grappling: 10.3, wrestling: 6, mma: 10.3, martial_arts: 10.3,
+  // DRAFT: general-pace Compendium values, picked without review; the intensity factor scales them. Check before relying on them.
+  basketball: 6.5, american_football: 8, soccer: 7, baseball: 5, softball: 5, volleyball: 4, ice_hockey: 8, lacrosse: 8,
+  rugby: 8.3, field_hockey: 7.8, handball: 8, water_polo: 10, cricket: 4.8, tennis: 7.3, badminton: 5.5, squash: 7.3,
+  golf: 4.8, gymnastics: 3.8, climbing: 7.5, skiing: 5.3,
   run: 9, cycle: 8, row: 7, swim: 6, walk: 3.8, hiit: 8, jump_rope: 10, stair: 9, elliptical: 5,
 };
 const INTENSITY_FACTOR: Record<CardioIntensity, number> = { light: 0.75, moderate: 1, vigorous: 1.4 };
@@ -149,16 +162,25 @@ export function cmToFtIn(cm: number): { ft: number; in: number } {
 /** feet + inches → cm (one decimal). */
 export const ftInToCm = (ft: number, inches: number): number => Math.round((ft * 12 + inches) * CM_PER_IN * 10) / 10;
 
-/** Combat types first, the athlete's own sport leading. */
-export const SPORT_CARDIO: Record<string, CardioType> = {
-  boxing: 'boxing_sparring', kickboxing: 'kickboxing', muay_thai: 'kickboxing', mma: 'mma', bjj: 'grappling', wrestling: 'wrestling',
-};
-const COMBAT: CardioType[] = ['boxing_bag', 'boxing_sparring', 'kickboxing', 'grappling', 'wrestling', 'mma'];
+/** The cardio type a sport's logged training counts as (sport config), or null. */
+export const sportCardio = (sport: string | null | undefined): CardioType | null => (sport ? getSport(sport).cardioType : null);
+
+/** General cardio (not a sport). */
+export const GENERAL_TYPES: readonly CardioType[] = ['run', 'cycle', 'row', 'swim', 'walk', 'hiit', 'jump_rope', 'stair', 'elliptical', 'other'];
+const COMBAT_TYPES: readonly CardioType[] = ['boxing_bag', 'boxing_sparring', 'kickboxing', 'grappling', 'wrestling', 'mma', 'martial_arts'];
+/** Sport-specific types (logged sport training, not general cardio). New sports add theirs to CardioType. */
+export const SPORT_TYPES: readonly CardioType[] = (Object.keys(CARDIO_LABEL) as CardioType[]).filter((t) => !GENERAL_TYPES.includes(t));
+/**
+ * The athlete's own sport first (its config's cardioType), then the other types of their sport's family (combat
+ * athletes see the combat types), then general cardio, then every other sport type, 'Other' last. No sport yet → general first.
+ */
 export function cardioOrder(sport: string | undefined): CardioType[] {
-  const mine = sport ? SPORT_CARDIO[sport] : undefined;
-  const rest = (Object.keys(CARDIO_LABEL) as CardioType[]).filter((t) => t !== mine);
-  const combat = rest.filter((t) => COMBAT.includes(t));
-  return [...(mine ? [mine] : []), ...combat, ...rest.filter((t) => !COMBAT.includes(t))];
+  const mine = sport ? getSport(sport).cardioType ?? undefined : undefined;
+  const all = (Object.keys(CARDIO_LABEL) as CardioType[]).filter((t) => t !== mine);
+  const family = sport && getSport(sport).family === 'combat' ? all.filter((t) => COMBAT_TYPES.includes(t)) : [];
+  const general = all.filter((t) => GENERAL_TYPES.includes(t) && t !== 'other');
+  const rest = all.filter((t) => !family.includes(t) && !general.includes(t) && t !== 'other');
+  return [...(mine ? [mine] : []), ...family, ...general, ...rest, 'other'];
 }
 /** Scheduled session intensity → cardio intensity (Varies counts as moderate). */
 export const INTENSITY_FROM_SCHEDULE: Record<string, CardioIntensity> = { technical: 'light', moderate: 'moderate', varies: 'moderate', hard: 'vigorous' };

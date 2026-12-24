@@ -14,7 +14,7 @@ import { revealHeadline } from '../../src/state/reveal';
 import { say } from '../../src/engine';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { ShadowTimeline, type ShadowSide } from '../../src/ui/ShadowTimeline';
-import { BlurLock, ProNudge } from '../../src/ui/Locked';
+import { BlurLock, ProNudge, ReplanGateSeen } from '../../src/ui/Locked';
 import { Button } from '../../src/ui/Button';
 import { Card } from '../../src/ui/controls';
 import { Icon } from '../../src/ui/Icon';
@@ -85,9 +85,10 @@ export default function Week() {
         <ShadowSection week={week} prevSessions={prevWeek?.sessions ?? []} sport={data.profile.sport} weekStart={weekStart} reduced={reduced} />
       ) : null}
       {locked ? (
+        <><ReplanGateSeen where="week" />
         <BlurLock title="Your free week’s done" body="Pro keeps the plan moving — every week built around your training." source="week" illustration="freeWeekDone">
           <WeekView weekStart={weekStart} sessions={week.sessions} sport={week.sport} profile={data.profile} today={today} />
-        </BlurLock>
+        </BlurLock></>
       ) : (
         <WeekView
           weekStart={weekStart}

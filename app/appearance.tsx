@@ -6,12 +6,14 @@ import { useState } from 'react';
 import { track } from '../src/analytics/track';
 import { Button } from '../src/ui/Button';
 import { PalettePicker } from '../src/ui/PalettePicker';
-import type { PaletteId } from '../src/ui/palettes';
+import type { ColourChoice } from '../src/ui/palettes';
+import { useSport } from '../src/ui/useSport';
 import { Screen } from '../src/ui/Screen';
 import { paletteId, setPalette } from '../src/ui/theme';
 
 export default function Colours() {
-  const [picked, setPicked] = useState<PaletteId>(paletteId());
+  const { sport } = useSport();
+  const [picked, setPicked] = useState<ColourChoice>(paletteId());
   const changed = picked !== paletteId();
   const apply = () => {
     if (!changed) { router.back(); return; }
@@ -22,7 +24,7 @@ export default function Colours() {
   };
   return (
     <Screen edges={['bottom']} footer={<Button label={changed ? 'Use these colours' : 'Done'} kind={changed ? 'primary' : 'secondary'} onPress={apply} />}>
-      <PalettePicker value={picked} onChange={setPicked} />
+      <PalettePicker value={picked} onChange={setPicked} sport={sport.id} />
     </Screen>
   );
 }

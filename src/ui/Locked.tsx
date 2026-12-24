@@ -1,7 +1,8 @@
 // Pro gate: shows what's behind it (blurred) + a clear, dismissible path to the paywall. No dark patterns.
 import { BlurView } from 'expo-blur';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { track } from '../analytics/track';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { DURATION } from './motion';
@@ -15,6 +16,15 @@ import { color, radius, space } from './theme';
 export type PaywallSource = 'onboarding' | 'week' | 'today' | 'camp' | 'history' | 'settings' | 'nutrition' | 'food_photo' | 'summary';
 
 export const openPaywall = (source: PaywallSource) => router.push({ pathname: '/paywall', params: { source } });
+
+/**
+ * The re-plan gate was shown (free week over: Week or Today). Renders nothing; tracks once per mount
+ * (all-sports Part 10e: replan_gate_hit). The sport is added by track().
+ */
+export function ReplanGateSeen({ where }: { where: 'week' | 'today' }) {
+  useEffect(() => { track('replan_gate_hit', { where }); }, [where]);
+  return null;
+}
 
 export function LockedCard({ title, body, source, illustration }: { title: string; body: string; source: PaywallSource; illustration?: IllustrationName }) {
   return (

@@ -1,0 +1,29 @@
+# All sports (Parts 2 and 4): Settings → Sport opens the sport list; switching asks first; cancel changes nothing;
+# confirming switches the words. Dev / TestFlight builds list draft sports too (search finds them); production
+# builds list only PRODUCTION_SPORTS (checked by Jest and the build-time sport guard, not here).
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Settings"
+- tapOn: "Sport, Boxing"
+- assertVisible: "Search sports"
+- tapOn: "Wrestling"
+- assertVisible: "Switch to Wrestling?"
+- assertVisible: "Your plan will use Wrestling words and rules from now on. Your history stays as it is."
+- tapOn: "Cancel"
+# Still on the list, nothing changed.
+- assertVisible: "Search sports"
+- tapOn: "Wrestling"
+- tapOn: "Switch"
+- extendedWaitUntil:
+    visible: "Sport, Wrestling"
+    timeout: 4000
+# A season sport (TestFlight list): the Camp tab becomes the Season tab.
+- tapOn: "Sport, Wrestling"
+- tapOn: "Search sports"
+- inputText: "basket"
+- tapOn: "Basketball"
+- tapOn: "Switch"
+- extendedWaitUntil:
+    visible: "Sport, Basketball"
+    timeout: 4000

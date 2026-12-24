@@ -1,3 +1,4 @@
+import { fill } from '../../src/sports/tokens';
 import {
   addDays, campPhase, campStatus, daysBetween, generateWeek, getExercise, phaseForDaysOut, phaseTimeline,
   type Experience, type AgeBand, type Phase,
@@ -96,10 +97,10 @@ describe('camp-driven sessions', () => {
       }
       if (out === 0 || out === 1) {
         expect(s.minutes).toBe(10);
-        expect(s.why).toBe(MSG.fightWeekRest);
+        expect(s.why).toBe(fill(MSG.fightWeekRest, { event: 'fight' }));
         s.exercises.forEach((e) => expect(getExercise(e.exerciseId).pattern).toBe('mobility'));
       }
-      if (out < 0) expect(s.why).toBe(MSG.postEvent);
+      if (out < 0) expect(s.why).toBe(fill(MSG.postEvent, { event: 'fight' }));
     }
   });
 
@@ -161,7 +162,7 @@ describe('no heavy lower body within 5 days of the event — every phase combina
 
 describe('copy', () => {
   it('camp countdown pluralises', () => {
-    expect(MSG.campCountdown(13)).toBe('Camp starts in 1 week.');
-    expect(MSG.campCountdown(15)).toBe('Camp starts in 3 weeks.');
+    expect(fill(MSG.campCountdown(13), { block: 'Camp' })).toBe('Camp starts in 1 week.');
+    expect(fill(MSG.campCountdown(15), { block: 'Season' })).toBe('Season starts in 3 weeks.');
   });
 });

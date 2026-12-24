@@ -1,3 +1,4 @@
+import { getSport } from '../../src/sports';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -42,7 +43,7 @@ export default function RemindersStep() {
       )}
     >
       <View style={styles.notif} accessibilityLabel="Example reminder">
-        <View style={styles.appIcon}><Icon name="figure.boxing" size={16} color={color.bg} /></View>
+        <View style={styles.appIcon}><Icon name={getSport(draft.sport).icon} size={16} color={color.bg} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={styles.row}>
             <T variant="footnote" style={{ fontWeight: '600', flex: 1 }}>Camp</T>

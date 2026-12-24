@@ -1,15 +1,18 @@
 // Every sentence the engine says, keyed by reason code. The UI renders these; it never invents explanations.
 // Copy rules: short, plain, coach voice. No medical words, no shaming.
+import { fill, type Vocab } from '../sports/tokens';
 import type { Reason, ReasonCode, ReasonParams } from './types';
 
 type Copy = (p: ReasonParams) => string;
 const s = (p: ReasonParams, k: string): string => String(p[k] ?? '');
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+/** Fill sport tokens from the reason's own params (session / hard / event / block); missing words fall back to generic ones. */
+const w = (t: string, p: ReasonParams): string => fill(t, p as Partial<Vocab>);
 
 export const REASONS: Record<ReasonCode, Copy> = {
   // ---- placement ----
   heavy_before_hard: (p) => `${s(p, 'what')} on ${s(p, 'day')} — ${s(p, 'hours')}h before ${s(p, 'next')} ${s(p, 'hard')}.`,
-  heavy_rest_day: (p) => `${s(p, 'what')} on ${s(p, 'day')} — no fight training that day, so you’re fresh for it.`,
+  heavy_rest_day: (p) => `${s(p, 'what')} on ${s(p, 'day')} — a day off training, so you’re fresh for it.`,
   heavy_training_day: (p) => `${s(p, 'what')} on ${s(p, 'day')} — check in that day and we’ll ease off if training’s hard.`,
   light_before_hard: (p) => `${cap(s(p, 'hard'))} tomorrow — keeping legs light today.`,
   upper_day: (p) => `${s(p, 'label')} on ${s(p, 'day')} — legs stay fresh for ${s(p, 'for')}.`,
@@ -29,13 +32,15 @@ export const REASONS: Record<ReasonCode, Copy> = {
   // ---- same-day timing ----
   same_day: () => 'Lift after skill work, or at least 6 hours apart.',
   same_day_hard: () => 'Hard session today — lift after it, never before.',
-  same_day_varies: () => 'Fight training today too — if it turns out hard, your check-in will ease this off.',
+  same_day_varies: () => 'Training today too — if it turns out hard, your check-in will ease this off.',
   // ---- camp ----
-  phase_purpose: (p) => s(p, 'text'),
-  post_event: () => 'Fight’s done — a week of easy recovery before we build again.',
-  fight_week_primer: () => 'Fight week — a few crisp jumps and throws, then mobility. Nothing loaded.',
-  fight_week_rest: () => 'Right before the event — rest, or 10 minutes of mobility. Both are fine.',
+  phase_purpose: (p) => w(s(p, 'text'), p),
+  post_event: (p) => w('{Event}’s done — a week of easy recovery before we build again.', p),
+  fight_week_primer: (p) => w('{Event} week — a few crisp jumps and throws, then mobility. Nothing loaded.', p),
+  fight_week_rest: (p) => w('Right before the {event} — rest, or 10 minutes of mobility. Both are fine.', p),
   power_phase_volume: () => 'Power phase — strength volume down 30% so you stay fast.',
+  in_season_volume: () => 'In-season — fewer sets, same strength, so you stay fresh.',
+  post_season_volume: () => 'Post-season — lighter lifting while you recover from the season.',
   taper_volume: () => 'Taper — half the volume, keep it sharp.',
   // ---- check-in ----
   low_readiness: () => 'Bit beat up today — one less set and a little more in the tank.',
@@ -54,16 +59,17 @@ export const REASONS: Record<ReasonCode, Copy> = {
   safety_new_lifter: () => 'Technique weeks — learning the lifts before loading them up.',
   safety_min_age: () => 'Swapped a lift that isn’t right for your age group yet.',
   safety_neck: () => 'Neck work stays light — isometric holds only.',
-  safety_heavy_legs: () => 'Fight’s close — no heavy legs within 5 days.',
-  safety_no_loading: () => 'Fight’s days away — nothing loaded, just move well.',
+  safety_heavy_legs: (p) => w('{Event}’s close — no heavy legs within 5 days.', p),
+  safety_no_loading: (p) => w('{Event}’s days away — nothing loaded, just move well.', p),
   safety_jumps: () => 'Capped jump contacts to look after your knees and ankles.',
   safety_recovery: () => 'Recovery day — keep everything easy.',
   safety_weekly_cap: () => 'Already two heavy-leg days this week — this one stays lighter.',
   safety_phase: () => 'No max-strength block for you yet — building the base instead.',
   // ---- rest days ----
-  rest_hard_today: (p) => `Hard ${s(p, 'hard')} today — that’s your training. No lifting.`,
+  // "Hard {session} today" ("Hard rolling", not "Hard hard rolling"); reasons stored before `session` existed use `hard`.
+  rest_hard_today: (p) => (s(p, 'session') ? `Hard ${s(p, 'session')} today — that’s your training. No lifting.` : `Hard ${s(p, 'hard')} today — that’s your training. No lifting.`),
   rest_hard_tomorrow: (p) => `${cap(s(p, 'hard'))} tomorrow — resting so you show up fresh.`,
-  rest_varies_today: () => 'Fight training today — that’s enough for one day.',
+  rest_varies_today: () => 'Training today — that’s enough for one day.',
   rest_skill_today: () => 'Skill work today — no lifting needed on top.',
   rest_plain: () => 'Rest day — recovery is where the work pays off.',
   rest_before_start: (p) => `Your plan starts ${s(p, 'date')}. Train as normal until then.`,

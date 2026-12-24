@@ -1,10 +1,12 @@
 // Horizontal phase bar with week markers and a "you are here" marker. Static — no animation (seen every visit).
 import { View } from 'react-native';
-import { daysBetween, PHASE_LABEL, type PhaseSegment } from '../engine';
+import { daysBetween, phaseLabel, type PhaseSegment } from '../engine';
+import { useSport } from './useSport';
 import { T } from './Text';
 import { color, phaseColor, radius, space, themed } from './theme';
 
 export function PhaseTimeline({ segments, today, markers = [] }: { segments: PhaseSegment[]; today: string; markers?: { date: string; weeksOut: number }[] }) {
+  const { v } = useSport();
   if (segments.length === 0) return null;
   const start = segments[0].start;
   const total = segments.reduce((n, s) => n + s.days, 0);
@@ -12,7 +14,7 @@ export function PhaseTimeline({ segments, today, markers = [] }: { segments: Pha
   const current = segments.find((s) => today >= s.start && today <= s.end);
   return (
     <View style={{ gap: space.sm }} accessible
-      accessibilityLabel={`Camp timeline: ${segments.map((s) => `${PHASE_LABEL[s.phase]} ${s.days} days`).join(', ')}. You are in ${current ? PHASE_LABEL[current.phase] : 'the end'}.`}>
+      accessibilityLabel={`${v.block.charAt(0).toUpperCase() + v.block.slice(1)} timeline: ${segments.map((s) => `${phaseLabel(s.phase, v)} ${s.days} days`).join(', ')}. You are in ${current ? phaseLabel(current.phase, v) : 'the end'}.`}>
       <View style={styles.markerRow}>
         <View style={[styles.marker, { left: `${at * 100}%` }]}>
           <T variant="caption" color={color.text} style={styles.here}>You</T>
@@ -44,7 +46,7 @@ export function PhaseTimeline({ segments, today, markers = [] }: { segments: Pha
         {segments.filter((s) => s.phase !== 'general').map((s) => (
           <View key={s.start} style={styles.legendItem}>
             <View style={[styles.swatch, { backgroundColor: phaseColor[s.phase] }]} />
-            <T variant="caption" color={s === current ? color.text : color.textMuted}>{PHASE_LABEL[s.phase]}</T>
+            <T variant="caption" color={s === current ? color.text : color.textMuted}>{phaseLabel(s.phase, v)}</T>
           </View>
         ))}
       </View>

@@ -1,6 +1,10 @@
 // Public API of the plan engine. Pure + deterministic.
 export * from './types';
-export { generatePlan, generateWeek, applyOverrides, safetyContext, type PlanInput, type WeekInput } from './week';
+export { generatePlan, generateWeek, applyOverrides, phaseStatus, safetyContext, type PlanInput, type WeekInput } from './week';
+export {
+  DEFAULT_SEASON, POST_SEASON_VOLUME, seasonDefaults, seasonLastDay, seasonOver, seasonPhase, seasonStatus, seasonTimeline,
+  type SeasonBlock, type SeasonDefaults, type SeasonPhase,
+} from './season';
 export {
   adjustForCheckIn, adjustToday, hardRecently, readinessScore, readinessLevel, trainingAdjustment,
   type Readiness, type AdjustContext,
@@ -19,7 +23,7 @@ export { placeFavourites, noteSkippedFavourites } from './favourites';
 export { applySafety, mentionsWeightCut, WEIGHT_CUT_MESSAGE, DISCLAIMER, jumpContacts } from './safety';
 export { REASONS, REASON_CODES, reason, say } from './reasons';
 export { normalizeGoal, normalizeIntensity, normalizeKind, normalizeSession, normalizeSplit, type LegacySession } from './legacy';
-export { PHASE_LABEL, PHASE_PURPOSE } from './copy';
+export { PHASE_LABEL, PHASE_PURPOSE, phaseLabel, phasePurpose } from './copy';
 export { formatWeek, formatSession } from './format';
 export { addDays, daysBetween, weekdayOf, startOfWeek, weekIndexFor } from './dates';
 export { customExercise, customSession, defaultDose, findExercises, inferKind } from './custom';

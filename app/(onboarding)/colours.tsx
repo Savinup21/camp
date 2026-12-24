@@ -4,7 +4,7 @@ import { track } from '../../src/analytics/track';
 import { useDraft } from '../../src/state/onboarding';
 import { OnboardingFrame } from '../../src/ui/OnboardingFrame';
 import { PalettePicker } from '../../src/ui/PalettePicker';
-import type { PaletteId } from '../../src/ui/palettes';
+import type { ColourChoice } from '../../src/ui/palettes';
 import { paletteId, setPalette } from '../../src/ui/theme';
 
 /**
@@ -13,8 +13,8 @@ import { paletteId, setPalette } from '../../src/ui/theme';
  * step is saved first and onboarding resumes straight on it.
  */
 export default function ColoursStep() {
-  const { saveStepNow } = useDraft();
-  const [picked, setPicked] = useState<PaletteId>(paletteId());
+  const { draft, saveStepNow } = useDraft();
+  const [picked, setPicked] = useState<ColourChoice>(paletteId());
   const next = async () => {
     if (picked === paletteId()) { router.push('/commit'); return; }
     track('palette_chosen', { palette: picked, where: 'onboarding' });
@@ -22,8 +22,8 @@ export default function ColoursStep() {
     setPalette(picked);
   };
   return (
-    <OnboardingFrame step="colours" title="Pick your colours" subtitle="Preview each one below. Change it any time in Settings." cta="Continue" onNext={() => { void next(); }}>
-      <PalettePicker value={picked} onChange={setPicked} />
+    <OnboardingFrame step="colours" title="Pick your colours" subtitle="Your sport’s colours, or pick your own. Change it any time in Settings." cta="Continue" onNext={() => { void next(); }}>
+      <PalettePicker value={picked} onChange={setPicked} sport={draft.sport} />
     </OnboardingFrame>
   );
 }

@@ -4,6 +4,7 @@ import { haptics } from '../../src/ui/haptics';
 import { TAB_ICONS } from '../../src/ui/icons';
 import { TabIcon } from '../../src/ui/TabIcon';
 import { color } from '../../src/ui/theme';
+import { useSport } from '../../src/ui/useSport';
 
 const tab = (title: string, icon: keyof typeof TAB_ICONS) => ({
   title,
@@ -12,6 +13,8 @@ const tab = (title: string, icon: keyof typeof TAB_ICONS) => ({
 
 /** Tabs are peers: no transition animation (default). */
 export default function TabsLayout() {
+  // The middle tab is the sport's block: "Camp" (date-driven sports) or "Season" (season sports), Part 4.
+  const { v } = useSport();
   return (
     <Tabs
       // A light tick when switching tabs — not when re-tapping the current one.
@@ -26,7 +29,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="today" options={tab('Today', 'today')} />
       <Tabs.Screen name="week" options={tab('Week', 'week')} />
-      <Tabs.Screen name="camp" options={tab('Camp', 'camp')} />
+      <Tabs.Screen name="camp" options={tab(v.block, 'camp')} />
       <Tabs.Screen name="fuel" options={tab('Fuel', 'fuel')} />
       <Tabs.Screen name="log" options={tab('Log', 'log')} />
     </Tabs>

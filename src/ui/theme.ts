@@ -5,10 +5,11 @@
 //  - Module-level styles use themed(() => ({...})) instead of StyleSheet.create: a live view that rebuilds
 //    itself the first time it's read after a palette change. Inline `color.x` in render is live already.
 //  - app/_layout.tsx re-keys the screen tree on change, so everything renders again with the new colours.
+import { useSyncExternalStore } from 'react';
 import { StyleSheet } from 'react-native';
 import { Storage } from 'expo-sqlite/kv-store';
 import type { Intensity, Phase, SessionKind } from '../engine/types';
-import { DEFAULT_PALETTE, isPaletteId, PALETTES, readableOn, type Palette, type PaletteId } from './palettes';
+import { colorsFor, DEFAULT_PALETTE, isColourChoice, PALETTES, readableOn, sportAccent, SPORT_CHOICE, type ColourChoice, type Palette } from './palettes';
 
 export const color: Palette = { ...PALETTES[DEFAULT_PALETTE].colors };
 
@@ -54,6 +55,10 @@ export const phaseColor: Record<Phase, string> = {
   taper: '#7EA6FF',
   fight_week: color.success,
   recovery: '#8E8E96',
+  off_season: '#4A4A52',
+  pre_season: '#F5D547',
+  in_season: '#45C9D9',
+  post_season: '#8E8E96',
 };
 
 /** 4-pt grid. */
@@ -87,18 +92,27 @@ export const type = {
 export { motion } from './motion';
 
 // ---------- palette switching ----------
+// The choice is 'sport' (default: the sport's accent on the dark base) or a palette the athlete picked (decision a:
+// their pick wins). Only an explicit pick is saved under KEY; no KEY = sport colours. The sport id is mirrored in
+// SPORT_KEY so the right accent applies synchronously, before the first screen draws.
 const KEY = 'camp_palette';
-let current: PaletteId = DEFAULT_PALETTE;
+const SPORT_KEY = 'camp_sport_theme';
+let current: ColourChoice = SPORT_CHOICE;
+let sport: string | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 
-export function paletteId(): PaletteId { return current; }
+/** The current colour choice ('sport' or a palette id). */
+export function paletteId(): ColourChoice { return current; }
+/** The sport whose colours apply when the choice is 'sport'. */
+export function themeSport(): string | null { return sport; }
 export function paletteVersion(): number { return version; }
 export function subscribePalette(fn: () => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; }
 
-function apply(id: PaletteId) {
-  current = id;
-  Object.assign(color, PALETTES[id].colors);
+function apply(choice: ColourChoice, sp: string | null) {
+  current = choice;
+  sport = sp;
+  Object.assign(color, colorsFor(choice, sp));
   // Colours that follow the palette.
   kindColor.full_body = color.accent;
   kindColor.lower = color.accent;
@@ -119,19 +133,54 @@ let returnTo: string | null = null;
 /** Where to put the athlete back after the redraw (e.g. Settings), read once by the root layout. */
 export function takePaletteReturn(): string | null { const r = returnTo; returnTo = null; return r; }
 
-/** Switch palette now, save it on the phone, and redraw the app. `stayOn`: route to come back to afterwards. */
-export function setPalette(id: PaletteId, stayOn: string | null = null): void {
-  if (id === current) return;
+function redraw(stayOn: string | null) {
   returnTo = stayOn;
-  apply(id);
-  try { Storage.setItemSync(KEY, id); } catch { /* not saved; still applied for this session */ }
   listeners.forEach((fn) => fn());
 }
 
-// Saved palette applies before the first screen draws (no flash of the default colours).
+/**
+ * Switch colours now, save the choice on the phone, and redraw the app. 'sport' clears the saved pick, so the
+ * sport's accent follows any later sport change. `stayOn`: route to come back to afterwards.
+ */
+export function setPalette(choice: ColourChoice, stayOn: string | null = null): void {
+  if (choice === current) return;
+  apply(choice, sport);
+  try { if (choice === SPORT_CHOICE) Storage.removeItemSync(KEY); else Storage.setItemSync(KEY, choice); } catch { /* still applied for this session */ }
+  redraw(stayOn);
+}
+
+/** Would switching the theme sport to `sp` change what's on screen (and so re-mount the screens)? */
+export function sportThemeChanges(sp: string | null): boolean {
+  return current === SPORT_CHOICE && colorsFor(SPORT_CHOICE, sp).accent !== color.accent;
+}
+
+/**
+ * The athlete's sport changed (onboarding pick, Settings, or a profile restored from backup). Saves it; when the
+ * colours follow the sport and the accent differs, re-colours the app. Returns true when the screens re-mount.
+ */
+export function setSportTheme(sp: string | null, stayOn: string | null = null): boolean {
+  if (sp === sport) return false;
+  const changes = sportThemeChanges(sp);
+  try { if (sp) Storage.setItemSync(SPORT_KEY, sp); else Storage.removeItemSync(SPORT_KEY); } catch { /* not saved */ }
+  if (!changes) { sport = sp; return false; }
+  apply(current, sp);
+  redraw(stayOn);
+  return true;
+}
+
+/** The current sport's accent and whether it's what the app shows (false when the athlete picked a palette). */
+export function useSportTheme(): { accent: string; accentText: string; active: boolean } {
+  useSyncExternalStore(subscribePalette, paletteVersion);
+  const accent = sportAccent(sport);
+  return { accent, accentText: accent, active: current === SPORT_CHOICE };
+}
+
+// Saved choice + sport apply before the first screen draws (no flash of the default colours).
 try {
   const saved = Storage.getItemSync(KEY);
-  if (isPaletteId(saved) && saved !== DEFAULT_PALETTE) apply(saved);
+  const sp = Storage.getItemSync(SPORT_KEY);
+  const choice: ColourChoice = isColourChoice(saved) ? saved : SPORT_CHOICE;
+  if (choice !== SPORT_CHOICE || sp) apply(choice, sp ?? null);
 } catch { /* first launch or storage unavailable → default */ }
 
 /**

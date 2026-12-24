@@ -2,33 +2,34 @@
   <img src="assets/icon.png" width="120" alt="Camp app icon" />
 </p>
 
-<h1 align="center">Camp</h1>
+<h1 align="center">Camp: Lifting for Athletes</h1>
 
-<p align="center"><b>Lifting for combat-sport athletes, scheduled around fight training.</b><br/>
+<p align="center"><b>Lifting for athletes, planned around practice, games and fights.</b><br/>
 iPhone app · iOS 17+ · built with Expo / React Native</p>
 
 <p align="center">
   <img src="docs/images/today.png" width="200" alt="Today: the session for the day" />
-  <img src="docs/images/week.png" width="200" alt="Week: lifting placed around fight training" />
+  <img src="docs/images/week.png" width="200" alt="Week: lifting placed around sport training" />
   <img src="docs/images/session.png" width="200" alt="Log: history and calendar" />
   <img src="docs/images/fuel.png" width="200" alt="Fuel: meal tracking" />
 </p>
 
 ## The idea
 
-Fighters (MMA, BJJ, Muay Thai, boxing, wrestling) lift to get stronger, but generic lifting apps ignore the thing
-that matters most to them: **fight training comes first**. Heavy squats the day before hard sparring leave you
-flat on the mats, and most programs are written as if the gym were the only training you do.
+Athletes lift to get better at their sport, but generic lifting apps ignore the thing that matters most to
+them: **the sport comes first**. Heavy squats the day before hard sparring or a hard practice leave you flat, and
+most programs are written as if the gym were the only training you do.
 
-Camp starts from your fight-training week. You tell it which days you spar, roll or hit pads, and it builds
-strength sessions **around** them:
+Camp starts from your sport week. You pick your sport (one config per sport in `src/sports`: its words, rules,
+body-part emphasis, colours and event types), tell Camp which days you train and how hard, and it builds strength
+sessions **around** them. Combat sports ship first; "Other sport" covers anyone else with generic words.
 
-- **Protects fight training.** Every body part a session loads (legs, pressing, pulling, grip, neck) gets a
-  recovery window before hard fight training. If a lift doesn't fit, Camp lightens it or moves it and says why.
-- **Adapts every day.** A daily check-in asks how hard today's fight training was and whether anything hurts.
+- **Protects your sport.** Every body part a session loads (legs, pressing, pulling, grip, neck) gets a
+  recovery window before your hard sessions. If a lift doesn't fit, Camp lightens it or moves it and says why.
+- **Adapts every day.** A daily check-in asks how hard today's training was and whether anything hurts.
   Sharp pain stops the exercise, sore areas get safe swaps, and red days become recovery.
-- **Fight camp mode.** Enter a fight date and the plan switches to a camp block with a taper, fight week and a
-  post-fight recovery week.
+- **Camp mode.** Enter a fight, competition or game date and the plan switches to a camp block with a taper,
+  an event week and a recovery week after.
 - **Your own workouts.** Build and save your own sessions, and (Pro) let the plan use them in your week.
 - **Fuel.** Log food by search, barcode or a photo estimate, and track cardio.
 - **Offline first.** Everything works without an account. Sign in (Apple or Google) only to back up and sync.

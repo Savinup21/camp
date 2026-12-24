@@ -11,6 +11,7 @@ Rules if it's ever built:
 - Update the privacy policy and App Privacy answers (email address, marketing purpose) before the first send.
 
 Voice: short, coach, one idea each, plain text, signed "— Savinu, Camp".
+Sport words: if this is ever built, fill the session/event words from the athlete's sport config (`src/sports`, tokens like {session}, {event}) instead of the generic wording below.
 
 ---
 
@@ -19,14 +20,14 @@ Voice: short, coach, one idea each, plain text, signed "— Savinu, Camp".
 
 Camp only plans as well as it knows your week.
 
-Open Settings → Your training → Usual training week and put in every session you do: sparring, pads, rolling, conditioning — and how hard each one is. That's what decides where your heavy days land.
+Open Settings → Your training → Usual training week and put in every session you do: practice, sparring, rolling, conditioning — and how hard each one is. That's what decides where your heavy days land.
 
 Takes a minute. Everything else builds on it.
 
 — Savinu, Camp
 
 ## 2. Day 2 — The 10-second check-in
-**Subject:** Beat up from sparring? Tell Camp.
+**Subject:** Beat up from practice? Tell Camp.
 
 Before you lift, do the check-in on Today. Soreness, energy, any pain, whether you trained hard.
 
@@ -36,17 +37,17 @@ Ten seconds. Do it every lifting day.
 
 — Savinu, Camp
 
-## 3. Day 5 — Sparring moved?
-**Subject:** Coach moved sparring? Change it for this week only
+## 3. Day 5 — Practice moved?
+**Subject:** Coach moved practice? Change it for this week only
 
-Weeks don't go to plan. If sparring moves to Thursday this week, open the Week tab and change it there — just for this week. Your lifting re-plans around it and your usual week stays as it was.
+Weeks don't go to plan. If a hard session moves to Thursday this week, open the Week tab and change it there — just for this week. Your lifting re-plans around it and your usual week stays as it was.
 
 Short on time today? Tap "More or less time?" on Today. Want something else? "Swap session".
 
 — Savinu, Camp
 
-## 4. Day 9 — Got a fight coming?
-**Subject:** Got a fight date? Here's what changes
+## 4. Day 9 — Got a fight, competition or game coming?
+**Subject:** Got a date coming up? Here's what changes
 
 Set it on the Camp tab. Your lifting builds toward the date: base, then max strength, then power, then a taper so you show up fresh — and a recovery week after.
 
@@ -66,11 +67,11 @@ One question: did the plan ever feel wrong? Hit reply and tell me. I read every 
 ---
 
 ## Launch email (one-off, only to opted-in people)
-**Subject:** Camp is live
+**Subject:** Camp: Lifting for Athletes is live
 
 Camp is on the App Store: [App Store link]
 
-It plans your lifting around your sparring, adjusts when you're beat up, and builds toward your fight date. Your first week is free.
+It plans your lifting around your practice, games or fights, adjusts when you're beat up, and builds toward your date. Your first week is free.
 
 Yearly starts with a 7-day free trial, then $29.99/year. Or $4.99/month.
 

@@ -1,6 +1,8 @@
 // Settings (§3.7), iOS-Settings style: an account header, then grouped rows — Pro, backup, training, appearance,
 // reminders, about, and delete on its own. Single choices open the native iOS choice sheet; equipment (several
 // at once) stays as chips. Every profile change rebuilds the plan from today; history stays.
+import { getSport } from '../src/sports';
+import { sportFill } from '../src/sports/tokens';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
@@ -27,11 +29,11 @@ import { Chip } from '../src/ui/controls';
 import { EmptyState } from '../src/ui/EmptyState';
 import { EMPTY } from '../src/ui/emptyCopy';
 import { Icon } from '../src/ui/Icon';
-import { AGE_BANDS, EQUIPMENT, EXPERIENCE, FULL_GYM, GOALS, REBUILD_NOTE, shortDate, SPLITS, SPORTS } from '../src/ui/labels';
+import { AGE_BANDS, EQUIPMENT, EXPERIENCE, FULL_GYM, GOALS, REBUILD_NOTE, shortDate, SPLITS, sportName } from '../src/ui/labels';
 import { openPaywall } from '../src/ui/Locked';
 import { PaletteSummary } from '../src/ui/PalettePicker';
 import { PRO, ProBadge, ProButton, ProSurface } from '../src/ui/pro';
-import { PALETTES } from '../src/ui/palettes';
+import { choiceName } from '../src/ui/palettes';
 import { safely } from '../src/ui/safely';
 import { Screen } from '../src/ui/Screen';
 import { chooseOne, Group, Row } from '../src/ui/SettingsList';
@@ -117,6 +119,7 @@ export default function Settings() {
     const v = await chooseOne(title, options, current);
     if (v !== null && v !== current) apply(v);
   };
+  /** Settings → Sport: confirm first; a running camp is only ended if the athlete says so (all-sports Part 2). */
   const changeReminder = async () => {
     const t = await chooseOne('Lifting-day reminder', [{ value: 'off', label: 'Off' }, ...REMINDER_TIMES.map((x) => ({ value: x as string, label: timeLabel(x) }))], reminder ?? 'off');
     if (t === null) return;
@@ -167,7 +170,7 @@ export default function Settings() {
         <ProSurface style={{ gap: space.md }}>
           <ProBadge size="md" label={`${APP_NAME} Pro`} />
           <T variant="title3">Every week built around your training</T>
-          <T variant="callout" color={color.textMuted}>New plans every week, fight-camp mode, nutrition sized to your sessions and charts for every lift.</T>
+          <T variant="callout" color={color.textMuted}>{sportFill('New plans every week, {block} mode, nutrition sized to your sessions and charts for every lift.', p.sport)}</T>
           <ProButton label="See Pro" onPress={() => openPaywall('settings')} />
         </ProSurface>
       ) : null}
@@ -203,7 +206,7 @@ export default function Settings() {
       </Group>
 
       <Group title="Your training" footer={REBUILD_NOTE}>
-        <Row icon="figure.boxing" label="Sport" value={labelOf(SPORTS, p.sport)} onPress={() => { void pick('Sport', SPORTS, p.sport, (sport) => { void patch({ sport }); }); }} />
+        <Row icon={getSport(p.sport).icon} label="Sport" value={sportName(p.sport)} onPress={() => router.push('/sport-pick')} />
         <Row icon="calendar" label="Usual training week" value={data.sport.length === 0 ? 'Not set' : `${data.sport.length} session${data.sport.length === 1 ? '' : 's'}`} onPress={() => router.push('/schedule')} />
         <Row icon="slider.horizontal.3" label="Lifting plan" value={planSummary} onPress={() => router.push('/plan-settings')} />
         <Row icon="target" label="Goal" value={labelOf(GOALS, p.goal ?? 'all_round')} onPress={() => { void pick('Goal', GOALS, p.goal ?? 'all_round', (goal) => { void patch({ goal }); }); }} />
@@ -236,9 +239,9 @@ export default function Settings() {
       </Group>
 
       <Group title="App" footer={reminder ? 'One nudge on days you lift. Nothing on rest days.' : undefined}>
-        <Row icon="paintpalette.fill" label="Colours" value={PALETTES[paletteId()].name} onPress={() => router.push('/appearance')}
+        <Row icon="paintpalette.fill" label="Colours" value={choiceName(paletteId(), p.sport)} onPress={() => router.push('/appearance')}
           accessibilityHint="Opens the colour picker">
-          <PaletteSummary id={paletteId()} />
+          <PaletteSummary id={paletteId()} sport={p.sport} />
         </Row>
         {reminder !== undefined ? (
           <Row icon="bell.fill" tint={color.warning} label="Reminders" value={reminder ? timeLabel(reminder) : 'Off'} onPress={() => { void changeReminder(); }} />

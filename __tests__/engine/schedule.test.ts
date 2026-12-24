@@ -62,7 +62,7 @@ describe('placement rules', () => {
     expect(sessions).toHaveLength(3);
     const days = sessions.map((s) => weekdayOf(s.date));
     for (let i = 1; i < days.length; i++) expect(days[i] - days[i - 1]).toBeGreaterThanOrEqual(2);
-    expect(sessions.find(hasHeavyLegs)?.why).toMatch(/no fight training that day/);
+    expect(sessions.find(hasHeavyLegs)?.why).toMatch(/a day off training/);
     expect(sessions.some((s) => s.kind === 'full_body' && s.variant === 'C')).toBe(true);
   });
 
@@ -198,7 +198,7 @@ describe('schedule helpers', () => {
     expect(e(0, { kind: 'lower_light' })).toMatch(/Light legs/);
     expect(e(0, { kind: 'strength_endurance' })).toMatch(/work capacity/);
     expect(e(0, { kind: 'recovery' })).toMatch(/Recovery/);
-    expect(say(explain(0, { kind: 'lower' }, [], p))).toMatch(/Leg day on Monday — no fight training/);
+    expect(say(explain(0, { kind: 'lower' }, [], p))).toMatch(/Leg day on Monday — a day off training/);
     expect(say(explain(0, { kind: 'lower' }, sport([[0, 'varies']]), p))).toMatch(/check in that day/);
     expect(daysToNextHard(3, s)).toBe(7);
     expect(daysToNextHard(3, [])).toBeUndefined();
@@ -208,7 +208,7 @@ describe('schedule helpers', () => {
     expect(say(restDayReason(1, BOXER_SPORT, BOXER))).toMatch(/Hard sparring today/);
     expect(say(restDayReason(0, BOXER_SPORT, BOXER))).toMatch(/Sparring tomorrow/);
     expect(say(restDayReason(4, sport([[4, 'technical']]), BOXER))).toMatch(/Skill work/);
-    expect(say(restDayReason(4, sport([[4, 'varies']]), BOXER))).toMatch(/Fight training today/);
+    expect(say(restDayReason(4, sport([[4, 'varies']]), BOXER))).toMatch(/^Training today/);
     expect(say(restDayReason(4, [], BOXER))).toMatch(/Rest day/);
   });
 });

@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { DURATION, EASE } from './motion';
-import { getExercise, PHASE_LABEL, type PlannedSession } from '../engine';
+import { getExercise, phaseLabel, type PlannedSession } from '../engine';
+import { useSport } from './useSport';
 import { Card, Pill } from './controls';
 import { sessionTitle } from './labels';
 import { T } from './Text';
@@ -10,6 +11,7 @@ import { color, kindColor, space, themed } from './theme';
 /** Compact summary of a planned session: kind, why, and the exercise list. */
 export function SessionCard({ session, children }: { session: PlannedSession; children?: React.ReactNode }) {
   const reduced = useReducedMotion();
+  const { v } = useSport();
   return (
     <Card style={{ gap: space.md }}>
       <View style={styles.head}>
@@ -17,7 +19,7 @@ export function SessionCard({ session, children }: { session: PlannedSession; ch
         <View style={{ flex: 1, gap: 2 }}>
           <View style={styles.titleRow}>
             <T variant="title2">{sessionTitle(session)}</T>
-            {session.phase !== 'general' ? <Pill label={PHASE_LABEL[session.phase]} tint={kindColor[session.kind]} /> : null}
+            {session.phase !== 'general' ? <Pill label={phaseLabel(session.phase, v)} tint={kindColor[session.kind]} /> : null}
           </View>
           <T variant="footnote" color={color.textMuted} tabular>
             {session.minutes} min · {session.exercises.length} exercise{session.exercises.length === 1 ? '' : 's'}

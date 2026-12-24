@@ -68,7 +68,7 @@ Mark each step ✅ / ❌, and add a screenshot for anything that's ❌.
 - [ ] Insight shows your hard days (flame) and protected days (shield).
 - [ ] Reminders: "Remind me" shows the iOS prompt; "Not now" never does. A reminder arrives at the set time on a lifting day only.
 - [ ] Hold to commit: fill follows the finger, lets go early springs back, completes with a haptic. With Reduce Motion on, a tap commits.
-- [ ] With a fight date: building screen shows the road-to-fight timeline.
+- [ ] With an event date: building screen shows the road-to-event timeline (season sport: the season timeline).
 - [ ] Paywall after the reveal says "Continue with the free week"; it never pops again.
 - [ ] Finish your first session: the App Store rating sheet may appear once.
 - [ ] Kill the app mid-onboarding: it reopens on the same step; Back works.
@@ -103,3 +103,17 @@ Record the screen (QuickTime / Control Center → Screen Recording) for each flo
 - [ ] Today (free week, Thursday–Sunday): one gold "Next week, planned around your training" card near the bottom. Not shown Monday–Wednesday, not shown to Pro.
 - [ ] Week (free week, this week): gold "Next week is already planned" card above "Change my usual week".
 - [ ] Summary after a lifting session (free): gold "Watch your … climb" card with today's top set. Paywall opens with source "summary".
+
+## All sports and season mode (TestFlight build: draft sports listed)
+
+- [ ] Onboarding sport list: grouped (Combat / Team / Individual), search box finds "hock" → Ice hockey and Field hockey; no match still shows "Other sport".
+- [ ] Production build (`APP_VARIANT=production`): only the six combat sports and Other sport are listed, no search box.
+- [ ] Settings → Sport opens the sport list. Pick Wrestling → "Switch to Wrestling?" → Cancel changes nothing.
+- [ ] Boxer with a camp → switch to Soccer → asks "End your camp?" (Keep / End). Keep: camp stays. Logs untouched either way.
+- [ ] Soccer athlete with a season → switch to Boxing → asks "End your season?".
+- [ ] Season sport: middle tab reads "Season". Pro: Add season dates (first and last match) → phase card + timeline; "Starting points, not coaching rules" footnote shows.
+- [ ] In-season week: no heavy legs the day before or the day of a game; notes say fewer sets; no neck exercises for non-contact sports.
+- [ ] End season early → post-season lighter weeks; Add next season works.
+- [ ] Today rest-day copy for a team sport reads "Hard practice today", never "Hard hard …".
+- [ ] Buying Pro while signed out: paywall shows "Sign in to subscribe…" and the Apple / Google buttons instead of the buy button; after sign-in, the buy button appears. Restore still works signed out.
+- [ ] Log cardio as a basketball player: Basketball is first in the list.

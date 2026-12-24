@@ -1,7 +1,7 @@
 // Typed repositories over the Db surface. Soft deletes only (sync needs tombstones).
 import type {
   AgeBand, BodyRegion, Camp, CheckIn, Equipment, Experience, Goal, Intensity, LiftingDays, LoggedSet, PlannedSession, Profile,
-  SessionKind, Phase, Split, Sport, SportSession, Units, Variant, Weekday, WeekLayout, WeekOverride, DayChoice, PriorDayType, PriorLiftingDay, PlannedExercise, SavedWorkout,
+  SessionKind, Phase, Season, Split, Sport, SportSession, Units, Variant, Weekday, WeekLayout, WeekOverride, DayChoice, PriorDayType, PriorLiftingDay, PlannedExercise, SavedWorkout,
 } from '../engine/types';
 import { normalizeGoal, normalizeIntensity, normalizeSplit } from '../engine/legacy';
 import { getExercise } from '../engine/select';
@@ -278,6 +278,38 @@ export async function saveCamp(db: Db, c: Camp): Promise<void> {
   );
 }
 
+// ---------- seasons (Part 4) ----------
+interface SeasonRow { id: string; start_date: string; end_date: string; active: number; created_at: string; ended_at: string | null }
+
+const toSeason = (r: SeasonRow): Season => ({
+  id: r.id, startDate: r.start_date, endDate: r.end_date, createdAt: r.created_at.slice(0, 10),
+  active: r.active === 1, ...(r.ended_at ? { endedAt: r.ended_at } : {}),
+});
+
+/** The one active season (newest edit wins; tie → higher id). */
+export async function getActiveSeason(db: Db): Promise<Season | null> {
+  const r = await db.getFirstAsync<SeasonRow>('SELECT * FROM seasons WHERE deleted_at IS NULL AND active = 1 ORDER BY updated_at DESC, id DESC LIMIT 1', []);
+  return r ? toSeason(r) : null;
+}
+
+/** All seasons, newest first. */
+export async function getSeasons(db: Db): Promise<Season[]> {
+  const rows = await db.getAllAsync<SeasonRow>('SELECT * FROM seasons WHERE deleted_at IS NULL ORDER BY start_date DESC, id DESC', []);
+  return rows.map(toSeason);
+}
+
+/** End date is never before the start date (the server rejects that row, which would stall sync). */
+export async function saveSeason(db: Db, s: Season): Promise<void> {
+  const t = nowIso();
+  const end = s.endDate < s.startDate ? s.startDate : s.endDate;
+  await db.runAsync(
+    `INSERT INTO seasons (id, start_date, end_date, active, ended_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET start_date = excluded.start_date, end_date = excluded.end_date,
+       active = excluded.active, ended_at = excluded.ended_at, updated_at = excluded.updated_at`,
+    [s.id, s.startDate, end, s.active ? 1 : 0, s.endedAt ?? null, s.createdAt, t],
+  );
+}
+
 /** "How did it go?" — this phone only. Never synced, never in analytics. */
 export async function getCampNote(db: Db, campId: string): Promise<string | null> {
   const r = await db.getFirstAsync<{ text: string }>('SELECT text FROM camp_notes WHERE camp_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 1', [campId]);
@@ -498,13 +530,14 @@ export const PAYWALL_HOOK_KEY = 'onboarding_paywall';
 
 /** All-or-nothing: profile + schedule + camp saved, draft cleared, one-time paywall queued. */
 export async function completeOnboarding(
-  db: Db, r: { profile: StoredProfile; sport: SportSession[]; camp?: Camp | null; priorLifting?: PriorLiftingDay[] | null },
+  db: Db, r: { profile: StoredProfile; sport: SportSession[]; camp?: Camp | null; season?: Season | null; priorLifting?: PriorLiftingDay[] | null },
 ): Promise<void> {
   await inTx(db, async () => {
     await saveProfile(db, r.profile);
     if (r.priorLifting) await savePriorLifting(db, r.profile.id, r.priorLifting);
     await replaceSportSessions(db, r.sport);
     if (r.camp) await saveCamp(db, r.camp);
+    if (r.season) await saveSeason(db, r.season);
     await kvDelete(db, ONBOARDING_DRAFT_KEY);
     // Only ever queued once: a reinstall that restores, or a second onboarding, never re-queues it.
     if ((await kvGet(db, PAYWALL_HOOK_KEY)) === null) await kvSet(db, PAYWALL_HOOK_KEY, 'pending');

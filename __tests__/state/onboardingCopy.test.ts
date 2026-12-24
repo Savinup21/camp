@@ -41,7 +41,7 @@ describe('onboarding copy', () => {
         if (word !== 'sparring') expect(line).not.toMatch(/sparring|the mat|in the ring/i);
       }
     }
-    expect(painsFor(null)[0]!.label).toBe('Lifting leaves me flat for fight training');
+    expect(painsFor(null)[0]!.label).toBe('Lifting leaves me flat for training');
   });
 
   it('short on time → 30-minute default; otherwise untouched', () => {

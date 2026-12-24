@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Protect every body part a fight session needs (legs, press, pull, grip, neck — assumed from the sport), not just legs, by changing what a lifting day contains instead of only moving it.
+**Goal:** Protect every body part a sport session needs (legs, press, pull, grip, neck — assumed from the sport), not just legs, by changing what a lifting day contains instead of only moving it.
 
 **Architecture:** A new pure module `src/engine/groups.ts` owns fatigue groups: which exercises can load a group heavily, which planned exercises actually do (by role), what each sport needs, and how to lighten a session. Placement (`schedule.ts`) generalises its heavy-legs violations to per-group violations and, instead of downgrading a session kind, hands back the groups to lighten; `week.ts` applies the lightening. The shadow model, reveal, Week overlay, check-in and onboarding read groups.
 

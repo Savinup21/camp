@@ -1,28 +1,29 @@
 # Colour palettes (D30): Settings → Colours. Tapping a palette only changes the preview; "Use these colours"
 # re-colours the app once, returns to Settings, and the choice survives a relaunch.
+# All-sports Part 3: the default is "{Sport} colours"; a picked palette wins; picking the sport row again goes back.
 appId: ${APP_ID}
 ---
 - runFlow: _onboard.yaml
 - tapOn: "Settings"
-- assertVisible: "Corner orange"          # current palette on the Settings row
+- assertVisible: "Boxing colours"          # default: the sport’s colours
 - tapOn: "Colours, .*"
-- assertVisible: "Preview of Corner orange"
-- tapOn: "Blue corner"
-- assertVisible: "Preview of Blue corner" # preview follows the tap; the app hasn't re-coloured yet
+- assertVisible: "Preview of Boxing colours"
+- tapOn: "Cobalt"
+- assertVisible: "Preview of Cobalt" # preview follows the tap; the app hasn't re-coloured yet
 - assertVisible: "Use these colours"
 - tapOn: "Use these colours"
 - extendedWaitUntil:
     visible: "Settings"                   # back on Settings after the redraw
     timeout: 4000
-- assertVisible: "Blue corner"
+- assertVisible: "Cobalt"
 - stopApp
 - launchApp
 - tapOn: "Settings"
-- assertVisible: "Blue corner"
+- assertVisible: "Cobalt"
 # Put it back.
 - tapOn: "Colours, .*"
-- tapOn: "Corner orange"
+- tapOn: "Boxing colours"
 - tapOn: "Use these colours"
 - extendedWaitUntil:
-    visible: "Corner orange"
+    visible: "Boxing colours"
     timeout: 4000

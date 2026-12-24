@@ -10,8 +10,17 @@ const { googleUrlScheme } = require('./scripts/googleScheme') as { googleUrlSche
 // Google sign-in (D20): the native module needs its reversed iOS client id as a URL scheme. No id → no plugin.
 const googleScheme = googleUrlScheme(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { productionSportErrors } = require('./scripts/sportGuard') as { productionSportErrors: () => string[] };
+
 const guard = releaseErrors(process.env);
 if (guard.length) throw new Error(`Production release guard failed: ${guard.join(' ')}`);
+
+// Rule 11: a production build fails if any sport in PRODUCTION_SPORTS is an unreviewed draft config.
+if (process.env.EAS_BUILD_PROFILE === 'production') {
+  const sportErrors = productionSportErrors();
+  if (sportErrors.length) throw new Error(`Production sport guard failed: ${sportErrors.join(' ')}`);
+}
 
 const BG = '#0B0B0D';
 

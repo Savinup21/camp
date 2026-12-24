@@ -7,7 +7,7 @@ import { track } from '../src/analytics/track';
 import { nowIso } from '../src/db/driver';
 import { localToday, newId } from '../src/lib/ids';
 import { applyOverrides, mentionsWeightCut, startOfWeek, WEIGHT_CUT_MESSAGE, weekdayOf } from '../src/engine';
-import { CARDIO_LABEL, cardioKcal, cardioOrder, INTENSITY_FROM_SCHEDULE, SPORT_CARDIO, type CardioIntensity, type CardioType } from '../src/nutrition/goals';
+import { CARDIO_LABEL, cardioKcal, cardioOrder, INTENSITY_FROM_SCHEDULE, sportCardio, type CardioIntensity, type CardioType } from '../src/nutrition/goals';
 import { useApp } from '../src/state/AppData';
 import { Button } from '../src/ui/Button';
 import { Card, Chip, Segmented, Stepper } from '../src/ui/controls';
@@ -30,7 +30,7 @@ export default function CardioLog() {
   const scheduled = applyOverrides(data.sport, data.overrides, startOfWeek(date)).filter((s) => s.weekday === weekdayOf(date));
   // Opened from a specific scheduled session (Week tab) → that one; else the hardest session that day.
   const hardest = scheduled.find((s) => s.id === sportSessionId) ?? scheduled.find((s) => s.intensity === 'hard') ?? scheduled[0];
-  const [type, setType] = useState<CardioType>(editing?.type ?? (hardest && sport && SPORT_CARDIO[sport] ? SPORT_CARDIO[sport] : types[0]));
+  const [type, setType] = useState<CardioType>(editing?.type ?? ((hardest ? sportCardio(sport) : null) ?? types[0]));
   const [byRounds, setByRounds] = useState(!!editing?.rounds);
   const [rounds, setRounds] = useState(editing?.rounds ?? 6);
   const [roundMin, setRoundMin] = useState(editing?.roundMin ?? 3);

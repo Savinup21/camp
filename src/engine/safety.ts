@@ -13,6 +13,8 @@ export interface SafetyContext {
   weekIndex: number;
   /** Days until an active camp's event (undefined = no camp). */
   daysToEvent?: number;
+  /** The event word for notes ("fight", "tournament"). Absent = the generic word. */
+  event?: string;
 }
 
 interface GuardHit { session: PlannedSession; reason: AdjustmentReason; note: ReasonCode }
@@ -48,8 +50,11 @@ export function mentionsWeightCut(text: string): boolean {
 
 // ---------- helpers ----------
 
-function withHit(s: PlannedSession, adj: AdjustmentReason, note: ReasonCode): PlannedSession {
-  return annotate(s, adj, reason(note));
+/** Notes that name the event ("Fight's close…"): they carry the event word as a param. */
+const EVENT_NOTES: readonly ReasonCode[] = [SAFETY_NOTES.heavyLegs, SAFETY_NOTES.noLoading];
+
+function withHit(s: PlannedSession, adj: AdjustmentReason, note: ReasonCode, ctx: SafetyContext): PlannedSession {
+  return annotate(s, adj, reason(note, ctx.event && EVENT_NOTES.includes(note) ? { event: ctx.event } : undefined));
 }
 
 function changed(a: PlannedSession, b: PlannedSession): boolean {
@@ -195,7 +200,7 @@ export function capJumps(s: PlannedSession, capTotal: number): PlannedSession {
 export function applySafety(session: PlannedSession, ctx: SafetyContext): PlannedSession {
   return GUARDS.reduce((s, guard) => {
     const r = guard(s, ctx);
-    return r ? withHit(r.session, r.reason, r.note) : s;
+    return r ? withHit(r.session, r.reason, r.note, ctx) : s;
   }, session);
 }
 
@@ -215,8 +220,9 @@ export function applyWeeklySafety(
     if (!hasHeavyLegs(s)) return s;
     heavy++;
     if (heavy <= MAX_HEAVY_SESSIONS_PER_WEEK) return s;
-    const after = replaceWhere(s, ctxFor(s).profile, (ex) => ex.lowerBodyHeavy, { heavy: false });
-    return withHit(after, 'safety_weekly_cap', SAFETY_NOTES.weeklyCap);
+    const ctx = ctxFor(s);
+    const after = replaceWhere(s, ctx.profile, (ex) => ex.lowerBodyHeavy, { heavy: false });
+    return withHit(after, 'safety_weekly_cap', SAFETY_NOTES.weeklyCap, ctx);
   });
   return capped.map((s) => applySafety(s, ctxFor(s)));
 }

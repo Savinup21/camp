@@ -1,15 +1,16 @@
 import { DarkTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { setAnalyticsSport } from '../src/analytics/track';
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { ProProvider, usePro } from '../src/purchases/ProProvider';
 import { AppDataProvider, useApp } from '../src/state/AppData';
 import { ReminderSync } from '../src/state/ReminderSync';
 import { T } from '../src/ui/Text';
-import { color, GUTTER, space, themed, paletteVersion, subscribePalette, takePaletteReturn } from '../src/ui/theme';
+import { color, GUTTER, space, themed, paletteVersion, setSportTheme, subscribePalette, takePaletteReturn } from '../src/ui/theme';
 
 const navTheme = () => ({
   ...DarkTheme,
@@ -68,6 +69,8 @@ function Gate() {
         <Stack.Screen name="session/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="summary/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="camp-edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="season-edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="sport-pick" options={{ presentation: 'modal' }} />
         <Stack.Screen name="paywall" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="settings" options={{ ...pushHeader(), title: 'Settings', headerLargeTitleEnabled: true }} />
         <Stack.Screen name="exercise/[id]" options={{ ...pushHeader(), title: '', headerBackTitle: 'Log', headerBackButtonDisplayMode: 'default' }} />
@@ -97,6 +100,23 @@ function Gate() {
 }
 
 /** Tells the planner whether training preferences apply (ProProvider sits inside AppDataProvider). Waits for the cached entitlement. */
+/**
+ * Keeps the theme's sport in step with the profile: an existing install's first launch, a profile restored from
+ * backup, a deleted account. Onboarding sets it itself (no profile yet), so a missing profile only clears it after
+ * there was one.
+ */
+function SportThemeSync() {
+  const { data } = useApp();
+  const sport = data.profile?.sport ?? null;
+  const had = useRef(false);
+  useEffect(() => {
+    // Onboarding sets the analytics sport from the draft until the profile exists; only a real sign-out-style change clears it.
+    if (sport) { had.current = true; setAnalyticsSport(sport); setSportTheme(sport); }
+    else if (had.current) { had.current = false; setAnalyticsSport(null); setSportTheme(null); }
+  }, [sport]);
+  return null;
+}
+
 function ProGate() {
   const { pro, ready } = usePro();
   const { actions } = useApp();
@@ -116,6 +136,7 @@ export default function RootLayout() {
             <AuthProvider>
               <ProProvider>
                 <ProGate />
+                <SportThemeSync />
                 <StatusBar style="light" />
                 <Gate key={v} />
               </ProProvider>

@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { color } from '../theme';
 
-export type IllustrationName = 'restDay' | 'noSessions' | 'chart' | 'noFight' | 'freeWeekDone' | 'syncError';
+export type IllustrationName = 'restDay' | 'noSessions' | 'chart' | 'noFight' | 'freeWeekDone' | 'syncError' | 'sport';
 
 const S = 2.5; // stroke weight, in a 120×120 box
 const line = () => ({ stroke: color.accent, strokeWidth: S, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' });
@@ -93,12 +93,125 @@ function SyncError() {
   );
 }
 
-const ART: Record<IllustrationName, () => ReactElement> = {
-  restDay: RestDay, noSessions: NoSessions, chart: Chart, noFight: NoFight, freeWeekDone: FreeWeekDone, syncError: SyncError,
+// ---------- sport marks (all-sports Part 3) ----------
+// Plain objects from each sport, never a person, team or brand. Placeholders: swap in final art per sport below.
+
+function SportDefault() {
+  return (
+    <>
+      {/* A loaded barbell. */}
+      <Line x1="16" y1="60" x2="104" y2="60" {...line()} />
+      <Rect x="28" y="42" width="10" height="36" rx="3" {...line()} />
+      <Rect x="82" y="42" width="10" height="36" rx="3" {...line()} />
+      <Rect x="18" y="48" width="8" height="24" rx="2" {...faint()} />
+      <Rect x="94" y="48" width="8" height="24" rx="2" {...faint()} />
+    </>
+  );
+}
+
+function SportGlove() {
+  return (
+    <>
+      {/* A padded glove, cuff at the bottom. */}
+      <Path d="M40 70V44a20 20 0 0 1 40 0v30a14 14 0 0 1-14 14H54a14 14 0 0 1-14-14z" {...line()} />
+      <Path d="M40 62h-6a8 8 0 0 1 0-16h6" {...line()} />
+      <Rect x="46" y="88" width="30" height="14" rx="3" {...faint()} />
+    </>
+  );
+}
+
+function SportKick() {
+  return (
+    <>
+      {/* A shin guard and two speed lines. */}
+      <Path d="M48 20h24v58a12 12 0 0 1-24 0z" {...line()} />
+      <Line x1="52" y1="34" x2="68" y2="34" {...faint()} />
+      <Line x1="52" y1="48" x2="68" y2="48" {...faint()} />
+      <Line x1="22" y1="70" x2="38" y2="70" {...faint()} />
+      <Line x1="26" y1="84" x2="40" y2="84" {...faint()} />
+    </>
+  );
+}
+
+function SportWraps() {
+  return (
+    <>
+      {/* Hand wraps rolled up, one loose end. */}
+      <Circle cx="44" cy="62" r="18" {...line()} />
+      <Circle cx="44" cy="62" r="8" {...faint()} />
+      <Path d="M62 62h30a8 8 0 0 1 0 16H70" {...line()} />
+    </>
+  );
+}
+
+function SportOpenGlove() {
+  return (
+    <>
+      {/* An open-finger glove. */}
+      <Rect x="36" y="40" width="48" height="44" rx="10" {...line()} />
+      <Line x1="48" y1="40" x2="48" y2="30" {...faint()} />
+      <Line x1="60" y1="40" x2="60" y2="28" {...faint()} />
+      <Line x1="72" y1="40" x2="72" y2="30" {...faint()} />
+      <Rect x="42" y="84" width="36" height="14" rx="3" {...line()} />
+    </>
+  );
+}
+
+function SportBelt() {
+  return (
+    <>
+      {/* A tied belt. */}
+      <Line x1="14" y1="58" x2="106" y2="58" {...line()} />
+      <Line x1="14" y1="68" x2="106" y2="68" {...line()} />
+      <Rect x="52" y="52" width="16" height="22" rx="3" {...line()} />
+      <Path d="M56 74l-10 26M64 74l10 26" {...line()} />
+      <Line x1="90" y1="58" x2="90" y2="68" {...faint()} />
+    </>
+  );
+}
+
+function SportMat() {
+  return (
+    <>
+      {/* A mat seen from above: outer circle, inner circle, start lines. */}
+      <Circle cx="60" cy="60" r="44" {...faint()} />
+      <Circle cx="60" cy="60" r="16" {...line()} />
+      <Line x1="54" y1="56" x2="54" y2="64" {...line()} />
+      <Line x1="66" y1="56" x2="66" y2="64" {...line()} />
+    </>
+  );
+}
+
+function SportWatch() {
+  return (
+    <>
+      {/* A stopwatch. */}
+      <Circle cx="60" cy="66" r="34" {...line()} />
+      <Line x1="60" y1="66" x2="60" y2="46" {...line()} />
+      <Line x1="60" y1="66" x2="74" y2="74" {...faint()} />
+      <Rect x="52" y="20" width="16" height="10" rx="2" {...line()} />
+    </>
+  );
+}
+
+/** `{state}.{illustrationId}` variants; anything missing falls back to the plain `{state}` drawing. */
+const VARIANTS: Record<string, () => ReactElement> = {
+  'sport.boxing': SportGlove, 'sport.kickboxing': SportKick, 'sport.muay_thai': SportWraps, 'sport.mma': SportOpenGlove,
+  'sport.bjj': SportBelt, 'sport.wrestling': SportMat, 'sport.other': SportWatch,
 };
 
-export function Illustration({ name, size }: { name: IllustrationName; size: number }) {
-  const Art = ART[name];
+/** The drawing for a state and a sport's illustrationId (falls back to the default drawing). */
+export function artKey(name: IllustrationName, variant?: string | null): string {
+  return variant && VARIANTS[`${name}.${variant}`] ? `${name}.${variant}` : name;
+}
+
+const ART: Record<IllustrationName, () => ReactElement> = {
+  restDay: RestDay, noSessions: NoSessions, chart: Chart, noFight: NoFight, freeWeekDone: FreeWeekDone, syncError: SyncError, sport: SportDefault,
+};
+
+export function Illustration({ name, size, variant }: { name: IllustrationName; size: number; variant?: string | null }) {
+  const key = artKey(name, variant);
+  const Art = VARIANTS[key] ?? ART[name];
   return (
     <Svg width={size} height={size} viewBox="0 0 120 120">
       <Art />

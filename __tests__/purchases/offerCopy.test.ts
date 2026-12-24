@@ -66,3 +66,21 @@ describe('yearly savings tag (store prices only)', () => {
     expect(savingsLabel(29.99, 0)).toBeNull();
   });
 });
+
+describe('paywall trust and founding copy (all-sports Part 10c)', () => {
+  const { foundingTag, TRUST_LINE } = jest.requireActual('../../src/purchases/offerCopy');
+  it('founding tag names the real end date, year included', () => {
+    expect(foundingTag('2027-01-07')).toBe('Founding price · ends Jan 7, 2027');
+  });
+  it('trust line', () => {
+    expect(TRUST_LINE).toBe('No ads. No tracking. Works offline. Cancel anytime in iOS Settings.');
+  });
+});
+
+describe('sign-in to subscribe', () => {
+  const { mustSignInToBuy } = jest.requireActual('../../src/purchases/offerCopy');
+  it('signed out + sign-in available → sign in first', () => expect(mustSignInToBuy({ gate: true, signInAvailable: true, userId: null })).toBe(true));
+  it('signed in → buy', () => expect(mustSignInToBuy({ gate: true, signInAvailable: true, userId: 'u' })).toBe(false));
+  it('a build without sign-in never blocks a purchase', () => expect(mustSignInToBuy({ gate: true, signInAvailable: false, userId: null })).toBe(false));
+  it('gate off → buy', () => expect(mustSignInToBuy({ gate: false, signInAvailable: true, userId: null })).toBe(false));
+});

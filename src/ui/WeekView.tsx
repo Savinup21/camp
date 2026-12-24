@@ -1,6 +1,7 @@
 // 7-day view: sport sessions and lifting sessions together, each lifting day with its one-line reason.
+import { useSport } from './useSport';
 import { View } from 'react-native';
-import { addDays, PHASE_LABEL, type PlannedSession, type Profile, type SportSession } from '../engine';
+import { addDays, phaseLabel, type PlannedSession, type Profile, type SportSession } from '../engine';
 import type { DayStatus } from '../state/planCore';
 import { Pill } from './controls';
 import { Icon } from './Icon';
@@ -28,6 +29,7 @@ interface Props {
 }
 
 export function WeekView({ weekStart, sessions, sport, today, status, onPressSession, onPressSport, onAddSport, loggedSport, skippedSport = [] }: Props) {
+  const { v } = useSport();
   return (
     <View style={{ gap: space.sm }}>
       {DAY_SHORT.map((label, d) => {
@@ -78,7 +80,7 @@ export function WeekView({ weekStart, sessions, sport, today, status, onPressSes
                     <View style={styles.liftHead}>
                       <T variant="headline">{sessionTitle(lift)}</T>
                       <T variant="footnote" color={color.textMuted} tabular>{lift.minutes} min</T>
-                      {lift.phase !== 'general' ? <Pill label={PHASE_LABEL[lift.phase]} tint={kindColor[lift.kind]} /> : null}
+                      {lift.phase !== 'general' ? <Pill label={phaseLabel(lift.phase, v)} tint={kindColor[lift.kind]} /> : null}
                       {st === 'done' ? <Icon name="checkmark.circle.fill" size={16} color={color.success} /> : null}
                       {st === 'started' ? <Pill label="In progress" tint={color.accent} /> : null}
                       {st === 'missed' ? <T variant="caption" color={color.textFaint}>Not logged</T> : null}

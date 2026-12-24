@@ -26,6 +26,15 @@ const ATHLETES: Array<{ title: string; input: WeekInput }> = [
       logs: [], weekStart: WEEK_START,
     },
   },
+  {
+    title: 'DRAFT basketball · in-season · 18+ · full gym · asked 4×60 min · practice Mon/Tue/Thu, game Sat',
+    input: {
+      profile: profile({ id: 'b1', sport: 'basketball', liftingDaysPerWeek: 4, sessionMinutes: 60 }),
+      sportSessions: sport([[0, 'moderate'], [1, 'moderate'], [2, 'technical'], [3, 'moderate'], [5, 'hard']]),
+      season: { id: 's1', startDate: '2026-10-31', endDate: '2027-02-27', createdAt: '2026-10-01', active: true },
+      logs: [], weekStart: WEEK_START, planStartDate: '2026-10-12',
+    },
+  },
 ];
 
 describe('determinism', () => {

@@ -38,13 +38,13 @@ export default function Building() {
   const start = result.profile.planStartDate;
   const weekStart = startOfWeek(start);
   const sessions = useMemo(
-    () => generateWeek({ profile: result.profile, sportSessions: result.sport, ...(result.camp ? { camp: result.camp } : {}), logs: [], weekStart, planStartDate: start }),
+    () => generateWeek({ profile: result.profile, sportSessions: result.sport, ...(result.camp ? { camp: result.camp } : {}), ...(result.season ? { season: result.season } : {}), logs: [], weekStart, planStartDate: start }),
     [result, weekStart, start],
   );
   // Same seven days on both sides: Camp's FULL week (Mon–Sun) vs. the athlete's current week.
   const reveal = useMemo(() => buildReveal({
     prior: draft.priorLifting,
-    campWeek: generateWeek({ profile: result.profile, sportSessions: result.sport, ...(result.camp ? { camp: result.camp } : {}), logs: [], weekStart, planStartDate: weekStart }),
+    campWeek: generateWeek({ profile: result.profile, sportSessions: result.sport, ...(result.camp ? { camp: result.camp } : {}), ...(result.season ? { season: result.season } : {}), logs: [], weekStart, planStartDate: weekStart }),
     sportSessions: result.sport, sport: result.profile.sport, weekStart,
   }), [draft.priorLifting, result, weekStart]);
 
@@ -54,7 +54,9 @@ export default function Building() {
     if (!ready || shownSent.current) return;
     shownSent.current = true;
     track('reveal_shown', revealShownProps(reveal));
-  }, [ready, reveal]);
+    // Part 10b: the first generated plan is on screen (views keep each install's first).
+    track('first_plan_viewed', { sport: result.profile.sport, sessions: sessions.length, camp: !!result.camp || !!result.season });
+  }, [ready, reveal, result, sessions.length]);
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), reduced ? 300 : STAGGER * STEPS_COPY.length + 350);
@@ -65,8 +67,9 @@ export default function Building() {
     setSaving(true);
     setError(null);
     try {
-      track('onboarding_completed', { sport: result.profile.sport, days: result.profile.liftingDaysPerWeek, goal: result.profile.goal ?? 'all_round', split: result.profile.split ?? 'recommended', camp: !!result.camp });
+      track('onboarding_completed', { sport: result.profile.sport, days: result.profile.liftingDaysPerWeek, goal: result.profile.goal ?? 'all_round', split: result.profile.split ?? 'recommended', camp: !!result.camp || !!result.season });
       if (result.camp) track('camp_created', { weeksOut: Math.ceil(daysBetween(today, result.camp.eventDate) / 7) });
+      if (result.season) track('camp_created', { weeksOut: Math.ceil(daysBetween(today, result.season.startDate) / 7), season: true });
       await actions.completeOnboarding(result); // route guard swaps to the app; Today then shows the paywall once
     } catch (e) {
       setSaving(false);

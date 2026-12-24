@@ -4,9 +4,11 @@ import { applyHard, HARD, hardApplies } from './hard';
 import { reason, say } from './reasons';
 import { available, getExercise, isBodyweightOnly, isLoaded, type Athlete } from './select';
 import {
-  BASE_RX, BODYWEIGHT_STRENGTH_REPS, bucketFor, COUNT_BOUNDS, FIXED_MINUTES, GOAL_RX, PHASE_RX, POWER_BLOCK, ROLE_NOTES,
+  BASE_RX, BODYWEIGHT_STRENGTH_REPS, bucketFor, COUNT_BOUNDS, FIXED_MINUTES, GOAL_RX, goalDriven, PHASE_RX, POWER_BLOCK, ROLE_NOTES,
   SLOT_COUNT, TEMPLATES, TIME_FITTED, VOLUME, WARMUP_MINUTES, WARMUPS, type Role, type Rx, type Slot, type TemplateKey,
 } from './templates';
+import { seasonDefaults } from './season';
+import { getSport } from '../sports';
 import type {
   AdjustmentReason, BodyRegion, Exercise, Goal, Phase, PlannedExercise, PlannedSession, Profile, Reason, SessionKind, Variant, Pattern } from './types';
 
@@ -50,7 +52,7 @@ export function pickSlots(key: TemplateKey, minutes: Profile['sessionMinutes']):
 /** Goal power block (jumps/throws first), replacing the lowest-priority slots so the count holds. */
 export function withPowerBlock(key: TemplateKey, slots: Slot[], goal: Goal, phase: Phase): Slot[] {
   const block = POWER_BLOCK[goal];
-  if (phase !== 'general' || !block || !block.templates.includes(key)) return slots;
+  if (!goalDriven(phase) || !block || !block.templates.includes(key)) return slots;
   const legs = key === 'lower' || key === 'full_a' || key === 'full_b';
   const order: Slot['patterns'][] = legs ? [['jump'], ['throw']] : [['throw'], ['jump']];
   const power = order.slice(0, block.size).map((patterns, i): Slot => ({ patterns, types: ['power'], role: 'power', priority: -2 + i }));
@@ -117,9 +119,9 @@ function pickExercise(slot: Slot, a: BuildArgs, used: string[], slotIndex: numbe
   return pool[rot % pool.length];
 }
 
-/** Camp phases drive prescriptions in camp; outside camp ('general') the goal does. */
+/** Camp / season phases drive prescriptions; outside them ('general', 'off_season') the goal does. */
 export function rxFor(role: Role, phase: Phase, goal: Goal = 'all_round'): Rx {
-  const over = phase === 'general' ? GOAL_RX[goal]?.[role] : PHASE_RX[phase]?.[role];
+  const over = goalDriven(phase) ? GOAL_RX[goal]?.[role] : PHASE_RX[phase]?.[role];
   return { ...BASE_RX[role], ...(over ?? {}) };
 }
 
@@ -130,7 +132,7 @@ export function prescribe(role: Role, phase: Phase, kind: SessionKind, ex: Exerc
   // Size: a fixed low-rep strength dose (e.g. pull-ups 3–6) moves into a muscle-building range.
   const sizeRange = goal === 'size' && strengthRole && ex.type === 'strength' && ex.dose !== undefined && /^\d+-\d+$/.test(ex.dose);
   const reps = sizeRange ? SIZE_REPS : ex.dose ?? (bodyweightStrength && role !== 'endurance' ? BODYWEIGHT_STRENGTH_REPS : rx.reps);
-  const goalNote = phase === 'general' && role === 'main' && goal === 'power' ? reason('ex_goal_power') : undefined;
+  const goalNote = goalDriven(phase) && role === 'main' && goal === 'power' ? reason('ex_goal_power') : undefined;
   const roleNote = ROLE_NOTES[role];
   const note = roleNote ? reason(roleNote) : goalNote ?? (bodyweightStrength ? reason('ex_tempo') : undefined);
   return {
@@ -143,11 +145,12 @@ export function prescribe(role: Role, phase: Phase, kind: SessionKind, ex: Exerc
   };
 }
 
-/** Phase volume changes (power −30%, taper −50%). */
-export function applyVolume(exercises: PlannedExercise[], phase: Phase, kind: SessionKind): { exercises: PlannedExercise[]; note?: Reason } {
+/** Phase volume changes (power −30%, taper −50%, in-season by sport). `factor` overrides the table's (in-season). */
+export function applyVolume(exercises: PlannedExercise[], phase: Phase, kind: SessionKind, factor?: number): { exercises: PlannedExercise[]; note?: Reason } {
   const v = VOLUME[phase];
   if (!v || !v.kinds.includes(kind)) return { exercises };
-  return { exercises: exercises.map((e) => ({ ...e, sets: Math.max(1, Math.round(e.sets * v.factor)) })), note: reason(v.note) };
+  const f = factor ?? v.factor;
+  return { exercises: exercises.map((e) => ({ ...e, sets: Math.max(1, Math.round(e.sets * f)) })), note: reason(v.note) };
 }
 
 /** Warm-up + Σ sets × (work + rest), in minutes. */
@@ -207,6 +210,23 @@ function extraSlots(key: TemplateKey, picked: readonly Slot[]): Slot[] {
   return pool.slice(0, HARD.extraAccessorySlots).map((s, i) => ({ ...s, priority: 100 + i }));
 }
 
+/**
+ * Neck work is for sports that take it (combat, or a config that protects the neck, e.g. football, rugby). Every
+ * other sport gets grip or trunk work in those accessory slots instead (all-sports Part 4).
+ */
+export function wantsNeck(sport: string): boolean {
+  const c = getSport(sport);
+  return c.family === 'combat' || c.emphasis.includes('neck');
+}
+export function forSport(slots: Slot[], sport: string): Slot[] {
+  if (wantsNeck(sport)) return slots;
+  return slots.map((s) => {
+    if (!s.patterns.includes('neck')) return s;
+    const rest = s.patterns.filter((p) => p !== 'neck');
+    return { ...s, patterns: rest.length > 0 ? rest : ['core_anti_rotation'] };
+  });
+}
+
 export function buildSession(a: BuildArgs): PlannedSession {
   const key = a.template ?? templateFor(a.kind, a.variant);
   const goal = goalOf(a.profile);
@@ -215,7 +235,7 @@ export function buildSession(a: BuildArgs): PlannedSession {
   let items: Item[] = [];
   // Hard: up to 2 extra accessory slots (trimmed first when time runs out). Fixed-length sessions stay as they are.
   const hard = hardApplies(a.profile, a.phase, a.kind) && FIXED_MINUTES[key] === undefined;
-  const baseSlots = withPowerBlock(key, pickSlots(key, a.profile.sessionMinutes), goal, a.phase);
+  const baseSlots = forSport(withPowerBlock(key, pickSlots(key, a.profile.sessionMinutes), goal, a.phase), a.profile.sport);
   const slots = hard ? [...baseSlots, ...extraSlots(key, baseSlots)] : baseSlots;
   slots.forEach((slot, i) => {
     const ex = pickExercise(slot, a, used, i);
@@ -230,7 +250,7 @@ export function buildSession(a: BuildArgs): PlannedSession {
     used.push(ex.id);
     items.push({ slot, pe: prescribe(slot.role, a.phase, a.kind, ex, goal) });
   });
-  const vol = applyVolume(items.map((i) => i.pe), a.phase, a.kind);
+  const vol = applyVolume(items.map((i) => i.pe), a.phase, a.kind, a.phase === 'in_season' ? seasonDefaults(a.profile.sport).inSeasonVolumeFactor : undefined);
   items = items.map((it, i) => ({ ...it, pe: vol.exercises[i] }));
   if (a.profile.liftingDaysPerWeek >= 4) {
     items = items.map((it) => (TRUNK_NECK_GRIP.has(getExercise(it.pe.exerciseId).pattern) && it.pe.sets > 2 ? { ...it, pe: { ...it.pe, sets: 2 } } : it));

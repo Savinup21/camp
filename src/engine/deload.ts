@@ -1,11 +1,14 @@
 // Deloads (§4.8): every 4th week of a block outside camp, or early after 3+ rough check-ins in 7 days.
-// Camp phases replace scheduled deloads (the taper is the deload).
+// Camp phases replace scheduled deloads (the taper is the deload). Season: off- and pre-season deload as usual;
+// in- and post-season already run lower volume.
 import { annotate } from './annotate';
 import { addDays } from './dates';
 import { reason } from './reasons';
 import { readinessLevel, readinessScore } from './readiness';
 import { DELOAD } from './templates';
 import type { CheckIn, Phase, PlannedSession } from './types';
+
+const DELOAD_PHASES: readonly Phase[] = ['general', 'off_season', 'pre_season'];
 
 /** 0-based week index within the plan → is this the 4th week of its block? */
 export function isDeloadWeek(weekIndex: number): boolean {
@@ -22,7 +25,7 @@ export function roughCheckIns(checkIns: readonly CheckIn[], date: string): numbe
 export function deloadFor(
   s: Pick<PlannedSession, 'kind' | 'date'>, phase: Phase, weekIndex: number, checkIns: readonly CheckIn[],
 ): 'scheduled' | 'early' | null {
-  if (phase !== 'general' || s.kind === 'recovery') return null;
+  if (!DELOAD_PHASES.includes(phase) || s.kind === 'recovery') return null;
   if (roughCheckIns(checkIns, addDays(s.date, -1)) >= DELOAD.earlyRoughCheckIns) return 'early';
   if (weekIndex > 0 && isDeloadWeek(weekIndex)) return 'scheduled';
   return null;

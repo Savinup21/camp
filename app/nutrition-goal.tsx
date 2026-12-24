@@ -1,5 +1,6 @@
 // Nutrition goal (D12, FormX's goal setup in one Camp-style sheet): goal, body stats, activity, optional
 // target weight + timeline, optional "I know my numbers". Shows the resulting targets live.
+import { useSport } from '../src/ui/useSport';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
@@ -21,6 +22,7 @@ const num = (s: string) => { const v = Number(s.replace(',', '.')); return s.tri
 
 export default function NutritionGoalScreen() {
   const { data, actions } = useApp();
+  const { t } = useSport();
   const p = data.profile;
   const units = p?.units ?? 'kg';
   const g = data.nutritionGoal;
@@ -118,11 +120,11 @@ export default function NutritionGoalScreen() {
       </View>
       {goal === 'lose_fat' ? (
         <Card style={{ gap: space.xs, borderColor: color.warning }}>
-          <T variant="subhead" style={{ fontWeight: '600' }}>Talk to your coach about making weight.</T>
+          <T variant="subhead" style={{ fontWeight: '600' }}>Talk to your coach before cutting weight.</T>
           <T variant="footnote" color={color.textMuted}>
             {cutLocked
-              ? 'Your fight is under 3 weeks away, so Cut stays at the standard −300 a day. Target weight and timeline are paused until after the event.'
-              : 'Cut is a steady, small deficit for training. In the last 3 weeks before a fight it stays at −300 a day.'}
+              ? t('Your {event} is under 3 weeks away, so Cut stays at the standard −300 a day. Target weight and timeline are paused until after it.')
+              : t('Cut is a steady, small deficit for training. In the last 3 weeks before a {event} it stays at −300 a day.')}
           </T>
         </Card>
       ) : null}

@@ -1,3 +1,4 @@
+import { sportFill } from '../../src/sports/tokens';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { useLocalDate } from '../../src/lib/useLocalDate';
@@ -5,7 +6,7 @@ import { track } from '../../src/analytics/track';
 import { usePro } from '../../src/purchases/ProProvider';
 import { getDb } from '../../src/db/client';
 import { markOnce, takePaywallHook } from '../../src/db/repos';
-import { LockedCard, openPaywall, ProNudge } from '../../src/ui/Locked';
+import { LockedCard, openPaywall, ProNudge, ReplanGateSeen } from '../../src/ui/Locked';
 import { sessionWord } from '../../src/ui/sportCopy';
 import { Pressy } from '../../src/ui/Pressy';
 import { ActionSheetIOS, View } from 'react-native';
@@ -91,8 +92,8 @@ export default function Today() {
         <>
           {session.adjustedBy?.includes('sharp_pain') ? <SharpPain /> : null}
           {locked ? (
-            <LockedCard title="Today’s session is ready" source="today"
-              body={`Week 1 was free. Pro keeps building your plan around your training — today is ${sessionTitle({ kind: session.kind, variant: session.variant }).toLowerCase()}.`} />
+            <><ReplanGateSeen where="today" /><LockedCard title="Today’s session is ready" source="today"
+              body={`Week 1 was free. Pro keeps building your plan around your training — today is ${sessionTitle({ kind: session.kind, variant: session.variant }).toLowerCase()}.`} /></>
           ) : (
           // Re-keyed by the check-in result: submitting a check-in slides the (possibly changed) session up into place.
           <Animated.View key={`${session.id}|${checkIn?.id ?? 'none'}|${(session.adjustedBy ?? []).join(',')}`} entering={cardIn}>
@@ -119,7 +120,7 @@ export default function Today() {
       {/* Free week, from Thursday: next week is where Pro starts. A plain fact, no countdown (spec §4). */}
       {!pro && !freeWeekOver && weekdayOf(today) >= 3 ? (
         <ProNudge source="today" title="Next week, planned around your training"
-          body={`Week 1 is free. Pro builds every week after it around your ${sessionWord(data.profile.sport)}, your check-ins and your fight.`} />
+          body={sportFill(`Week 1 is free. Pro builds every week after it around your ${sessionWord(data.profile.sport)}, your check-ins and your {event}.`, data.profile.sport)} />
       ) : null}
       <HowCampWorks />
     </Screen>

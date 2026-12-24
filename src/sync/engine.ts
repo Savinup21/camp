@@ -19,6 +19,7 @@ export const SYNC_TABLES: readonly TableSpec[] = [
   { name: 'sport_sessions', columns: [...SYNC, 'weekday', 'intensity', 'time_of_day'] },
   { name: 'week_overrides', columns: [...SYNC, 'week_start', 'op', 'sport_session_id', 'weekday', 'intensity', 'time_of_day', 'sessions_json'] },
   { name: 'camps', columns: [...SYNC, 'event_date', 'event_type', 'active', 'ended_at'] },
+  { name: 'seasons', columns: [...SYNC, 'start_date', 'end_date', 'active', 'ended_at'] },
   { name: 'check_ins', columns: [...SYNC, 'date', 'hard_sport', 'hard_soon', 'soreness', 'energy', 'pain_region', 'pain_severity', 'training', 'training_intensity', 'override_red'] },
   { name: 'planned_sessions', columns: [...SYNC, 'date', 'kind', 'variant', 'phase', 'status', 'reasons_json', 'adjusted_by_json', 'warmup_json', 'minutes', 'deload', 'origin'] },
   { name: 'planned_exercises', columns: [...SYNC, 'planned_session_id', 'position', 'exercise_id', 'sets', 'reps', 'target_rir', 'suggested_load', 'rest_sec', 'note_json', 'skipped', 'role'] },

@@ -1,6 +1,6 @@
 // Weekly placement of lifting sessions around fight training (§4.2) and split recommendation (§4.3).
 import { SESSION_HOUR, UNKNOWN_HOUR } from './clock';
-import { HARD_WORD } from './copy';
+import { HARD_WORD, SESSION_WORD } from './copy';
 import { MAIN_GROUPS, SPORT_NEEDS } from './groups';
 import { templateFor } from './sessions';
 import { TEMPLATES } from './templates';
@@ -50,14 +50,18 @@ export function splitMix(split: Split, days: LiftingDays): Slotted[] {
   return [...table[days]];
 }
 
-/** Camp phases take over the split (§4.6). */
-const CAMP_MIX: Record<Exclude<Phase, 'general'>, { 2: Slotted[]; 3: Slotted[]; extra: Slotted[] }> = {
+/** Camp and season phases take over the split (§4.6; season = Part 4, DRAFT — coach review). */
+const CAMP_MIX: Record<Exclude<Phase, 'general' | 'off_season'>, { 2: Slotted[]; 3: Slotted[]; extra: Slotted[] }> = {
   base: { 2: [SE, FA], 3: [FA, SE, UP], extra: [SE, R, R] },
   max_strength: { 2: [FA, P], 3: [FA, P, UP], extra: [SE, R, R] },
   power: { 2: [P, FA], 3: [P, FA, P], extra: [SE, R, R] },
   taper: { 2: [P, UP], 3: [P, UP, R], extra: [R, R, R] },
   fight_week: { 2: [R, R], 3: [R, R, R], extra: [R, R, R] },
   recovery: { 2: [R, R], 3: [R, R, R], extra: [R, R, R] },
+  pre_season: { 2: [P, FA], 3: [FA, P, UP], extra: [SE, R, R] },
+  // In-season caps real lifting at 3 days: extra days become recovery (mobility).
+  in_season: { 2: [FA, UP], 3: [FA, UP, P], extra: [R, R, R] },
+  post_season: { 2: [FA, R], 3: [FA, UP, R], extra: [R, R, R] },
 };
 
 /** Heavy-leg sessions: full body A/B and lower days. */
@@ -84,7 +88,7 @@ export function hardDayCount(sessions: readonly SportSession[]): number {
 
 /** The session mix for this week, before placement. */
 export function kindMix(phase: Phase, days: LiftingDays, profile: Pick<Profile, 'goal' | 'split'>): Slotted[] {
-  if (phase === 'general') return splitMix(profile.split ?? recommendSplit(profile.goal ?? 'all_round', days).split, days);
+  if (phase === 'general' || phase === 'off_season') return splitMix(profile.split ?? recommendSplit(profile.goal ?? 'all_round', days).split, days);
   const m = CAMP_MIX[phase];
   return days > 3 ? [...m[3], ...m.extra.slice(0, days - 3)] : [...m[days as 2 | 3]];
 }
@@ -357,7 +361,7 @@ export function explain(d: Weekday, slot: Slotted, sessions: readonly SportSessi
 export function restDayReason(d: Weekday, sessions: readonly SportSession[], profile: Pick<Profile, 'sport'>): Reason {
   const hard = HARD_WORD[profile.sport];
   const load = dayIntensity(sessions, d);
-  if (load === 'hard') return reason('rest_hard_today', { hard });
+  if (load === 'hard') return reason('rest_hard_today', { hard, session: SESSION_WORD[profile.sport] });
   if (daysToNextHard(d, sessions) === 1) return reason('rest_hard_tomorrow', { hard });
   if (load === 'varies') return reason('rest_varies_today');
   if (load !== 'none') return reason('rest_skill_today');

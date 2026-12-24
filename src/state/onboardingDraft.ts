@@ -1,4 +1,5 @@
 // Onboarding draft persistence — pure (de)serialisation, tested. Stored in kv so a killed app resumes where it stopped.
+import type { EventTypeId } from '../sports';
 import type { AgeBand, Equipment, Experience, Goal, LiftingDays, PriorLiftingDay, Sport, SportSession, Units } from '../engine/types';
 
 export type SplitChoice = 'recommended' | 'full_body' | 'upper_lower' | 'ppl';
@@ -20,9 +21,12 @@ export interface Draft {
   split: SplitChoice;
   sessionMinutes: 30 | 45 | 60;
   units: Units;
-  /** null = no fight booked. */
+  /** null = no event booked (season sports: no season dates). */
   eventDate: string | null;
-  eventType: 'fight' | 'tournament' | 'match';
+  /** Stable event type id (src/sports EventTypeId). */
+  eventType: EventTypeId;
+  /** Season sports: eventDate is the first game, this the last (null = not known; 12 weeks by default). */
+  seasonEnd: string | null;
   /** Plan start. null = today. */
   startDate: string | null;
   pains: Pain[];
@@ -34,15 +38,20 @@ export interface Draft {
 export const INITIAL_DRAFT: Draft = {
   sport: null, sportSessions: [], experience: null, ageBand: null, equipment: ['bodyweight'],
   liftingDaysPerWeek: 2, goal: 'all_round', split: 'recommended', sessionMinutes: 45, units: 'kg',
-  eventDate: null, eventType: 'fight', startDate: null, pains: [], source: null, priorLifting: null,
+  eventDate: null, eventType: 'fight', seasonEnd: null, startDate: null, pains: [], source: null, priorLifting: null,
 };
 
-/** Onboarding 2.0 (D21). Index drives the progress bar. */
+/**
+ * Onboarding 2.0 (D21). Index drives the progress bar. All-sports brief Part 2: the sport comes FIRST, so the
+ * welcome promise and everything after it already speak that sport.
+ */
 export const STEPS = [
-  'welcome', 'sport', 'why', 'schedule', 'insight', 'experience', 'goal', 'equipment', 'days', 'lifting', 'fight',
+  'sport', 'welcome', 'why', 'schedule', 'insight', 'experience', 'goal', 'equipment', 'days', 'lifting', 'fight',
   'source', 'reminders', 'colours', 'commit', 'account', 'building',
 ] as const;
 export type Step = (typeof STEPS)[number];
+/** Where a fresh install starts. */
+export const FIRST_STEP: Step = STEPS[0];
 
 export { ONBOARDING_DRAFT_KEY as DRAFT_KEY } from '../db/repos';
 
@@ -58,7 +67,7 @@ export function parseDraft(raw: string | null): SavedOnboarding | null {
   try {
     const o = JSON.parse(raw) as { v?: number; draft?: Partial<Draft>; step?: string };
     if (o.v !== 1 || !o.draft) return null;
-    const step = (STEPS as readonly string[]).includes(o.step ?? '') ? (o.step as Step) : 'welcome';
+    const step = (STEPS as readonly string[]).includes(o.step ?? '') ? (o.step as Step) : FIRST_STEP;
     return { draft: { ...INITIAL_DRAFT, ...o.draft }, step };
   } catch {
     return null;

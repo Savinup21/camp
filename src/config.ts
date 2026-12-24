@@ -4,7 +4,10 @@ import identity from './app-identity.json';
 /** Single source: src/app-identity.json (also read by app.config.ts). */
 export const APP_NAME: string = identity.name;
 /** Sport-neutral promise (B5). Per-sport version: welcomePromise(sport) in src/ui/sportCopy.ts. */
-export const APP_PROMISE = 'Plans your lifting around your fight training.';
+export const APP_PROMISE = 'Plans your lifting around practice and games.';
+
+/** Sports real users can pick (rule 11). Lives in src/sports/production.ts so app.config.ts can read it. */
+export { PRODUCTION_SPORTS } from './sports/production';
 
 export const FEATURES = {
   /**
@@ -17,6 +20,12 @@ export const FEATURES = {
    * offer codes, and the release guard fails a production build that turns it on.
    */
   OFFER_CODES: process.env.EXPO_PUBLIC_OFFER_CODES === 'true',
+  /**
+   * Buying Pro needs an account (Sign in with Apple or Google), so the subscription follows the athlete to a new
+   * phone and their plan is backed up (owner decision 2026-12-21). Restore and everything free stay signed-out.
+   * App Review risk: guideline 5.1.1(v) — see docs/STORE.md "Sign-in to subscribe". Set false to drop the gate.
+   */
+  SIGN_IN_TO_SUBSCRIBE: true,
 } as const;
 
 export const PRODUCTS = {

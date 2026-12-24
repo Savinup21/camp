@@ -75,10 +75,12 @@ describe('combat cardio', () => {
     expect(k('kickboxing', 60, 'moderate', 80)).toBe(824);
     expect(k('wrestling', 60, 'light', 70)).toBe(315);
   });
-  it('own sport first, then combat, then the rest', () => {
+  it('own sport first, then its family (combat), then general cardio, then the rest', () => {
     expect(cardioOrder('boxing').slice(0, 3)).toEqual(['boxing_sparring', 'boxing_bag', 'kickboxing']);
     expect(cardioOrder('bjj')[0]).toBe('grappling');
-    expect(cardioOrder(undefined)[0]).toBe('boxing_bag');
+    expect(cardioOrder(undefined)[0]).toBe('run');
+    expect(cardioOrder('basketball').slice(0, 2)).toEqual(['basketball', 'run']);
+    expect(new Set(cardioOrder('judo')).size).toBe(cardioOrder('judo').length);
     expect(cardioOrder('other').at(-1)).toBe('other');
   });
 });

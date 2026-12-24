@@ -5,7 +5,8 @@ import { EmptyState } from '../../src/ui/EmptyState';
 import { EMPTY } from '../../src/ui/emptyCopy';
 import { useMemo, useState } from 'react';
 import { ActionSheetIOS, TextInput, View } from 'react-native';
-import { addDays, getExercise, PHASE_LABEL, weekdayOf } from '../../src/engine';
+import { addDays, getExercise, phaseLabel, weekdayOf } from '../../src/engine';
+import { useSport } from '../../src/ui/useSport';
 import { localToday } from '../../src/lib/ids';
 import { CARDIO_LABEL } from '../../src/nutrition/goals';
 import { useApp } from '../../src/state/AppData';
@@ -21,9 +22,9 @@ import { T } from '../../src/ui/Text';
 import { color, kindColor, radius, space, themed } from '../../src/ui/theme';
 
 type View_ = 'history' | 'lifts' | 'bests';
-const DOT = (): Record<Category, string> => ({ lifting: color.accent, fight: color.chartLine2, cardio: color.success });
+const DOT = (): Record<Category, string> => ({ lifting: color.accent, sport: color.chartLine2, cardio: color.success });
 const FILTERS: { value: HistoryFilter; label: string }[] = [
-  { value: 'all', label: 'All' }, { value: 'lifting', label: 'Lifting' }, { value: 'fight', label: 'Fight training' },
+  { value: 'all', label: 'All' }, { value: 'lifting', label: 'Lifting' }, { value: 'sport', label: 'Sport training' },
   { value: 'cardio', label: 'Cardio' }, { value: 'offplan', label: 'Off-plan' },
 ];
 const monthName = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
@@ -46,6 +47,7 @@ export default function Log() {
 
 function History() {
   const { data, actions } = useApp();
+  const { sport } = useSport();
   const today = localToday();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [filter, setFilter] = useState<HistoryFilter>('all');
@@ -76,7 +78,7 @@ function History() {
     <View style={{ gap: space.lg }}>
       <View style={{ gap: space.sm }}>
         <Button label="Add past workout" icon="plus" size="md" onPress={() => router.push({ pathname: '/workout-new', params: { date: day ?? addDays(today, -1) } })} />
-        <Button label="Add past training" kind="secondary" icon="figure.boxing" size="md" onPress={() => router.push({ pathname: '/cardio-log', params: { date: day ?? addDays(today, -1) } })} />
+        <Button label="Add past training" kind="secondary" icon={sport.icon} size="md" onPress={() => router.push({ pathname: '/cardio-log', params: { date: day ?? addDays(today, -1) } })} />
         <Button label="My workouts" kind="ghost" icon="list.bullet" size="md" onPress={() => router.push('/workouts')} />
       </View>
 
@@ -110,8 +112,8 @@ function History() {
           ))}
         </View>
         <View style={styles.legend}>
-          {(Object.keys(DOT) as Category[]).map((c) => (
-            <View key={c} style={styles.row}><View style={[styles.dot, { backgroundColor: DOT()[c] }]} /><T variant="caption" color={color.textMuted}>{c === 'fight' ? 'Fight training' : c[0].toUpperCase() + c.slice(1)}</T></View>
+          {(Object.keys(DOT()) as Category[]).map((c) => (
+            <View key={c} style={styles.row}><View style={[styles.dot, { backgroundColor: DOT()[c] }]} /><T variant="caption" color={color.textMuted}>{c === 'sport' ? 'Sport training' : c[0].toUpperCase() + c.slice(1)}</T></View>
           ))}
         </View>
       </Card>
@@ -147,9 +149,10 @@ function History() {
 }
 
 function HistoryRow({ item, onLongPressTraining }: { item: HistoryItem; onLongPressTraining: (id: string, name: string) => void }) {
+  const { v } = useSport();
   if (item.type === 'lift') {
     const w = item.w;
-    const tags = [w.phase !== 'general' ? PHASE_LABEL[w.phase] : null, w.plan.origin === 'custom' ? 'Own workout' : null, w.extra ? 'Extra' : null,
+    const tags = [w.phase !== 'general' ? phaseLabel(w.phase, v) : null, w.plan.origin === 'custom' ? 'Own workout' : null, w.extra ? 'Extra' : null,
       ...[...new Set((w.plan.adjustedBy ?? []).map((r) => ADJUST_LABEL[r]))]].filter(Boolean).join(' · ');
     return (
       <Pressy onPress={() => router.push({ pathname: '/summary/[id]', params: { id: w.id } })} style={styles.item} pressedStyle={{ backgroundColor: color.surfacePressed }}

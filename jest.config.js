@@ -17,6 +17,7 @@ module.exports = {
     './src/engine/safety.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './src/engine/readiness.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './src/engine/camp.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
+    './src/engine/season.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
     './src/engine/fuel.ts': { branches: 100, functions: 100, lines: 100, statements: 100 },
   },
 };

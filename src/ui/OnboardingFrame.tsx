@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../analytics/track';
 import { useDraft, type Step } from '../state/onboarding';
-import { previousStep, progressFor } from '../state/onboardingDraft';
+import { FIRST_STEP, previousStep, progressFor } from '../state/onboardingDraft';
 import { Button } from './Button';
 import { ProgressBar } from './controls';
 import { Icon } from './Icon';
@@ -30,7 +30,7 @@ interface Props {
 }
 
 export function OnboardingFrame({ step, title, subtitle, children, cta, onNext, ctaDisabled, ctaLoading, below, scroll = true, skip }: Props) {
-  const first = step === 'welcome';
+  const first = step === FIRST_STEP;
   const { setStep } = useDraft();
   useEffect(() => { setStep(step); track('onboarding_step_viewed', { step }); }, [step, setStep]);
   // Resumed screens have no history: back goes to the previous step instead.

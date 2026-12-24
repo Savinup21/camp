@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import type { Intensity, Sport, SportSession, Weekday } from '../engine/types';
 import { Button } from './Button';
+import { hardHint } from './sportCopy';
 import { Segmented } from './controls';
 import { haptics } from './haptics';
 import { Icon } from './Icon';
@@ -16,15 +17,6 @@ import { color, intensityColor, intensityLabel, motion, radius, space, themed, o
 
 const INTENSITIES: Intensity[] = ['technical', 'moderate', 'hard', 'varies'];
 const layout = LinearTransition.duration(200).easing(motion.easeOut);
-const HARD_HINT: Record<Sport, string> = {
-  boxing: 'Hard = live sparring or fight pace. Varies = decided on the day.',
-  kickboxing: 'Hard = live sparring or fight pace. Varies = decided on the day.',
-  muay_thai: 'Hard = live sparring, hard clinch or fight pace. Varies = decided on the day.',
-  mma: 'Hard = live sparring or fight pace. Varies = decided on the day.',
-  bjj: 'Hard = live rolling at competition pace. Varies = decided on the day.',
-  wrestling: 'Hard = live wrestling or competition pace. Varies = decided on the day.',
-  other: 'Hard = live, full-intensity work. Varies = decided on the day.',
-};
 
 interface Props {
   sessions: SportSession[];
@@ -88,7 +80,7 @@ export function ScheduleEditor({ sessions, onChange, newId, sport }: Props) {
                   </View>
                   <Button label="Remove" kind="danger" size="md" icon="trash" onPress={() => remove(editing.id)} />
                 </View>
-                <T variant="footnote" color={color.textMuted}>{HARD_HINT[sport ?? 'other']}</T>
+                <T variant="footnote" color={color.textMuted}>{hardHint(sport)}</T>
               </Animated.View>
             ) : null}
           </Animated.View>

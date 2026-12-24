@@ -13,5 +13,11 @@ appId: ${APP_ID}
 # One-time paywall, opened from onboarding.
 - assertVisible: "Lifting that plans around your sparring."
 - assertVisible: "Pain and red-day changes stay free, always."
+# Signed out: buying needs an account (FEATURES.SIGN_IN_TO_SUBSCRIBE). Skipped when the build has no sign-in configured.
+- runFlow:
+    when:
+      visible: "Sign in to subscribe.*"
+    commands:
+      - assertVisible: "Continue with Google|Continue with Apple|Sign in with Apple"
 - tapOn: "Continue with the free week"
 - assertVisible: "Today"

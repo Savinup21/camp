@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, TextInput, View } from 'react-native';
-import { addDays, campStatus, campWeekMarkers, mentionsWeightCut, PHASE_LABEL, PHASE_PURPOSE, phaseTimeline, recoveryStart, WEIGHT_CUT_MESSAGE, type Camp } from '../../engine';
+import { addDays, campStatus, campWeekMarkers, mentionsWeightCut, phaseLabel, phasePurpose, phaseTimeline, recoveryStart, WEIGHT_CUT_MESSAGE, type Camp, type Sport } from '../../engine';
 import { track } from '../../analytics/track';
 import { MSG } from '../../engine/copy';
 import { localToday } from '../../lib/ids';
@@ -9,7 +9,9 @@ import { usePro } from '../../purchases/ProProvider';
 import { useApp } from '../../state/AppData';
 import { LockedCard } from '../../ui/Locked';
 import { Button } from '../../ui/Button';
-import { countdown, EVENT_LABEL } from '../../ui/campCopy';
+import { countdown, eventTypeLabel } from '../../ui/campCopy';
+import { useSport } from '../../ui/useSport';
+import { campPitch } from '../../ui/sportCopy';
 import { Card } from '../../ui/controls';
 import { EmptyState } from '../../ui/EmptyState';
 import { noFightLine } from '../../ui/emptyCopy';
@@ -18,6 +20,8 @@ import { safely } from '../../ui/safely';
 import { Icon } from '../../ui/Icon';
 import { shortDate } from '../../ui/labels';
 import { PhaseTimeline } from '../../ui/PhaseTimeline';
+import { getSport } from '../../sports';
+import { SeasonSection } from './SeasonSection';
 import { T } from '../../ui/Text';
 import { color, phaseColor, radius, space, themed } from '../../ui/theme';
 
@@ -28,19 +32,25 @@ export function CampSection() {
   const camp = data.camp;
   const profile = data.profile;
   const { pro } = usePro();
+  const { v, t } = useSport();
   if (!profile) return null;
+  const isSeason = getSport(profile.sport).periodization === 'season';
 
   if (!pro) {
     return (
       <>
         <LockedCard
-          title={camp ? 'Your fight date is saved' : 'Fight-camp mode'}
-          body="Pro builds your lifting toward the date: base, max strength, power, then a taper so you show up fresh."
+          title={isSeason ? (data.season ? t('Your {block} dates are saved') : t('{Block} mode')) : camp ? t('Your {event} date is saved') : t('{Block} mode')}
+          body={isSeason
+            ? `${campPitch(profile.sport)} Pro plans your pre-season, in-season and post-season around your dates.`
+            : `${campPitch(profile.sport)} Pro builds toward the date: base, max strength, power, then a taper so you show up fresh.`}
           source="camp"
         />
       </>
     );
   }
+
+  if (isSeason) return <SeasonSection />;
 
   if (!camp) {
     return (
@@ -74,27 +84,27 @@ export function CampSection() {
 
   return (
     <>
-      <T variant="subhead" color={color.textMuted}>{`${EVENT_LABEL[camp.eventType]} · ${shortDate(camp.eventDate)}`}</T>
+      <T variant="subhead" color={color.textMuted}>{`${eventTypeLabel(profile.sport, camp.eventType)} · ${shortDate(camp.eventDate)}`}</T>
       {!after ? (
         <Card style={{ gap: space.sm }}>
-          <T variant="eyebrow" color={color.textMuted}>{s.daysOut === 0 ? `${EVENT_LABEL[camp.eventType]} day` : 'Countdown'}</T>
+          <T variant="eyebrow" color={color.textMuted}>{s.daysOut === 0 ? `${eventTypeLabel(profile.sport, camp.eventType)} day` : 'Countdown'}</T>
           <T variant="number" tabular>{s.daysOut === 0 ? 'Go get it.' : countdown(s)}</T>
           <View style={styles.phase}>
             <View style={[styles.dot, { backgroundColor: phaseColor[s.phase] }]} />
-            <T variant="headline">{s.phase === 'general' ? 'Camp hasn’t started' : PHASE_LABEL[s.phase]}</T>
+            <T variant="headline">{s.phase === 'general' ? t('{Block} hasn’t started') : phaseLabel(s.phase, v)}</T>
           </View>
           <T variant="callout" color={color.textMuted}>
-            {s.phase === 'general' ? MSG.campCountdown(s.weeksOut) : PHASE_PURPOSE[s.phase]}
+            {s.phase === 'general' ? t(MSG.campCountdown(s.weeksOut)) : phasePurpose(s.phase, v)}
           </T>
         </Card>
       ) : (
-        <PostEvent recoveryUntil={s.postEventRecovery ? addDays(recoveryStart(camp), 6) : null} early={!!camp.endedAt && camp.endedAt <= camp.eventDate} reflection={data.campNote ?? undefined}
+        <PostEvent doneLine={t(MSG.postEvent)} recoveryUntil={s.postEventRecovery ? addDays(recoveryStart(camp), 6) : null} early={!!camp.endedAt && camp.endedAt <= camp.eventDate} reflection={data.campNote ?? undefined}
           onSave={(t) => safely('save your note', async () => { await actions.saveReflection(t); return true; }).then((ok) => !!ok)} />
       )}
 
       {segments.length > 0 && !after ? (
         <Card style={{ gap: space.md }}>
-          <T variant="headline">Your camp</T>
+          <T variant="headline">{t('Your {block}')}</T>
           <PhaseTimeline segments={segments} today={today} markers={campWeekMarkers(camp, segments[0].start)} />
         </Card>
       ) : null}
@@ -104,13 +114,13 @@ export function CampSection() {
         {after ? <Button label="Start a new camp" icon="plus" onPress={() => router.push('/camp-edit?fresh=1')} /> : null}
         <Button label={after ? 'Close out this camp' : 'End camp early'} kind="danger" size="md" onPress={endCamp} />
       </View>
-      <PastCamps camps={data.camps.filter((c) => c.id !== camp.id)} />
+      <PastCamps camps={data.camps.filter((c) => c.id !== camp.id)} sport={profile.sport} />
     </>
   );
 }
 
 /** §3.5: past camps listed with their dates. */
-function PastCamps({ camps }: { camps: Camp[] }) {
+function PastCamps({ camps, sport }: { camps: Camp[]; sport: Sport }) {
   const past = camps.filter((c) => !c.active);
   if (past.length === 0) return null;
   return (
@@ -119,7 +129,7 @@ function PastCamps({ camps }: { camps: Camp[] }) {
       {past.map((c) => (
         <Card key={c.id} style={styles.pastRow}>
           <Icon name="flag.checkered" size={16} color={color.textMuted} />
-          <T variant="subhead" style={{ flex: 1 }}>{EVENT_LABEL[c.eventType]}</T>
+          <T variant="subhead" style={{ flex: 1 }}>{eventTypeLabel(sport, c.eventType)}</T>
           <T variant="footnote" color={color.textMuted} tabular>
             {shortDate(c.createdAt)} – {shortDate(c.endedAt && c.endedAt < c.eventDate ? c.endedAt : c.eventDate)}{c.endedAt && c.endedAt < c.eventDate ? ' · ended early' : ''}
           </T>
@@ -129,7 +139,7 @@ function PastCamps({ camps }: { camps: Camp[] }) {
   );
 }
 
-function PostEvent({ recoveryUntil, early, reflection, onSave }: { recoveryUntil: string | null; early: boolean; reflection?: string; onSave: (t: string) => Promise<boolean> }) {
+function PostEvent({ doneLine, recoveryUntil, early, reflection, onSave }: { doneLine: string; recoveryUntil: string | null; early: boolean; reflection?: string; onSave: (t: string) => Promise<boolean> }) {
   const [text, setText] = useState(reflection ?? '');
   const [saved, setSaved] = useState(!!reflection);
   const flagged = mentionsWeightCut(text);
@@ -139,7 +149,7 @@ function PostEvent({ recoveryUntil, early, reflection, onSave }: { recoveryUntil
         <T variant="title3">{recoveryUntil ? 'Recovery week' : 'Camp complete'}</T>
         <T variant="callout" color={color.textMuted}>
           {recoveryUntil
-            ? `${early ? 'Camp ended early.' : MSG.postEvent} Easy sessions until ${shortDate(recoveryUntil)}, then back to your normal plan.`
+            ? `${early ? 'Camp ended early.' : doneLine} Easy sessions until ${shortDate(recoveryUntil)}, then back to your normal plan.`
             : 'Back to normal training. Start a new camp when the next one’s booked.'}
         </T>
       </Card>

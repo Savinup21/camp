@@ -14,7 +14,7 @@ export const HARD = {
 
 const MAX_SETS = 6;
 const MIN_REST = 30;
-const NO_HARD_PHASES: readonly Phase[] = ['taper', 'fight_week', 'recovery'];
+const NO_HARD_PHASES: readonly Phase[] = ['taper', 'fight_week', 'recovery', 'in_season', 'post_season'];
 
 export function hardApplies(profile: Pick<Profile, 'intensity' | 'ageBand'>, phase: Phase, kind: SessionKind): boolean {
   return profile.intensity === 'hard' && profile.ageBand !== '13_15' && !NO_HARD_PHASES.includes(phase) && kind !== 'recovery';

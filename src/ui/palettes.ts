@@ -1,6 +1,10 @@
 // Colour palettes (design pass, D30). The athlete picks one in onboarding or Settings → Colours.
 // Every palette is dark, keeps red for hard days (danger) and green for "ready" (success), and is checked in
 // __tests__/state/palettes.test.ts for contrast. Pure data → tested in Node.
+//
+// All-sports brief Part 3 (decision a): "Sport colours" is the default choice — the dark base with the athlete's
+// sport accent. A palette the athlete picks themselves wins over it.
+import { getSport } from '../sports';
 
 export interface Palette {
   bg: string;
@@ -24,13 +28,14 @@ export interface Palette {
   chartLine2: string;
 }
 
+/** Ids are stored (kv-store) and never renamed; only the display names changed (all-sports brief). */
 export type PaletteId = 'corner_orange' | 'blood_bone' | 'title_belt' | 'blue_corner' | 'red_corner' | 'army' | 'volt' | 'canvas';
 
 export const DEFAULT_PALETTE: PaletteId = 'corner_orange';
 
 export const PALETTES: Record<PaletteId, { name: string; colors: Palette }> = {
   corner_orange: {
-    name: 'Corner orange',
+    name: 'Ember',
     colors: {
       bg: '#0B0B0D', surface: '#141417', surfaceRaised: '#1D1D21', surfacePressed: '#25252A', border: '#26262B', borderStrong: '#3A3A42',
       text: '#F4F3EF', textMuted: '#A1A1A8', textFaint: '#6B6B73',
@@ -50,7 +55,7 @@ export const PALETTES: Record<PaletteId, { name: string; colors: Palette }> = {
     },
   },
   title_belt: {
-    name: 'Title belt',
+    name: 'Gold',
     colors: {
       bg: '#0E0E10', surface: '#16161A', surfaceRaised: '#1F1F23', surfacePressed: '#28282D', border: '#25241F', borderStrong: '#3E3C36',
       text: '#F5F1E8', textMuted: '#A7A196', textFaint: '#736E64',
@@ -60,7 +65,7 @@ export const PALETTES: Record<PaletteId, { name: string; colors: Palette }> = {
     },
   },
   blue_corner: {
-    name: 'Blue corner',
+    name: 'Cobalt',
     colors: {
       bg: '#0A0F1C', surface: '#101727', surfaceRaised: '#172033', surfacePressed: '#1E2940', border: '#1A2335', borderStrong: '#2C3954',
       text: '#EEF2F8', textMuted: '#97A3B8', textFaint: '#66728A',
@@ -70,7 +75,7 @@ export const PALETTES: Record<PaletteId, { name: string; colors: Palette }> = {
     },
   },
   red_corner: {
-    name: 'Red corner',
+    name: 'Signal red',
     colors: {
       bg: '#0A0E17', surface: '#0F1522', surfaceRaised: '#161E2E', surfacePressed: '#1D2639', border: '#1A2234', borderStrong: '#2C3850',
       text: '#EEF1F6', textMuted: '#97A0B2', textFaint: '#666F84',
@@ -148,4 +153,56 @@ export function hue(hex: string): number {
   if (d === 0) return 0;
   const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return (h * 60 + 360) % 360;
+}
+
+// ---------- sport colours (all-sports Part 3) ----------
+/** The colour choice: the sport's own accent ('sport', default) or one of the palettes, picked by the athlete. */
+export const SPORT_CHOICE = 'sport' as const;
+export type ColourChoice = typeof SPORT_CHOICE | PaletteId;
+export const isColourChoice = (v: unknown): v is ColourChoice => v === SPORT_CHOICE || isPaletteId(v);
+
+/** AA for text: 4.5:1. Icons and large UI: 3:1. */
+export const AA_TEXT = 4.5;
+
+function shade(hex: string, f: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v * (1 - f)))).toString(16).padStart(2, '0');
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`.toUpperCase();
+}
+
+/**
+ * The accent a sport actually uses on the dark base: its accent when that reads as text (AA 4.5:1), otherwise its
+ * accentText. The accent is used for text, icons and fills alike, so it must pass as text.
+ */
+export function effectiveAccent(t: { accent: string; accentText?: string }, bg: string = PALETTES[DEFAULT_PALETTE].colors.bg): string {
+  return contrast(t.accent, bg) >= AA_TEXT ? t.accent : t.accentText ?? t.accent;
+}
+export const sportAccent = (sport: string | null | undefined): string => effectiveAccent(getSport(sport).theme);
+
+/**
+ * Sport colours: the default dark base, only the accent changes (buttons, selected tab, progress ring, highlights).
+ * No sport yet (first screen of a fresh install) → the default palette as it is.
+ */
+export function sportColors(sport: string | null | undefined): Palette {
+  const base = PALETTES[DEFAULT_PALETTE].colors;
+  if (!sport) return base;
+  const accent = sportAccent(sport);
+  if (accent.toUpperCase() === base.accent.toUpperCase()) return base;
+  return { ...base, accent, accentPressed: shade(accent, 0.1), onAccent: readableOn(accent), chartBar: accent };
+}
+
+/** Colours for a choice. */
+export function colorsFor(choice: ColourChoice, sport: string | null | undefined): Palette {
+  return choice === SPORT_CHOICE ? sportColors(sport) : PALETTES[choice].colors;
+}
+
+/** Display name for a choice ("Boxing colours" / "Cobalt"). */
+export function choiceName(choice: ColourChoice, sport: string | null | undefined): string {
+  return choice === SPORT_CHOICE ? (sport ? `${getSport(sport).displayName} colours` : 'Camp colours') : PALETTES[choice].name;
+}
+
+/** Picker swatches for any choice: ground, raised surface, accent, ready (green), hard (red). */
+export function choiceSwatches(choice: ColourChoice, sport: string | null | undefined): string[] {
+  const c = colorsFor(choice, sport);
+  return [c.bg, c.surfaceRaised, c.accent, c.success, c.danger];
 }

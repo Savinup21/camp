@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - `src/engine/` stays pure (no React, no I/O) and deterministic: the same input must give the same plan.
-- Safety wins. Red days, sharp or mild pain, fight-training protection, heavy legs ≤ 2/week, deload weeks, taper and fight week are never weakened by Hard mode, favourites or saved workouts.
+- Safety wins. Red days, sharp or mild pain, sport-training protection, heavy legs ≤ 2/week, deload weeks, taper and event week are never weakened by Hard mode, favourites or saved workouts.
 - SQLite migrations are append-only (`MIGRATIONS` in `src/db/schema.ts`). Never edit a shipped migration.
 - Every synced table needs the same SQLite columns, a Supabase migration (RLS + `lww_guard` trigger, mirroring `supabase/migrations/20261118000000_day_choices.sql`) and a `SYNC_TABLES` entry.
 - Perf: two-week regeneration stays < 100 ms (`__tests__/engine/perf.test.ts`).
@@ -235,7 +235,7 @@ it('new lifters keep 1 rep in reserve', () => { /* experience 'new' → every ta
 it('hard adds up to 2 exercises but stays within session minutes', () => {});
 it('13-15 ignores hard', () => { expect(plan({ ageBand: '13_15', intensity: 'hard' })).toEqual(plan({ ageBand: '13_15' })); });
 it('deload weeks are identical to normal', () => { /* weekIndex 4 deload week: hard plan === normal plan */ });
-it('taper and fight week ignore hard', () => {});
+it('taper and event week ignore hard', () => {});
 it('red day recovery is identical to normal', () => { /* adjustForCheckIn(red) on hard and normal sessions yields equal exercises */ });
 it('hard progression steps twice when top of range is hit', () => { expect(suggestLoad(bb, pe, logsHitTop, 'kg', true)).toBe(top + 2 * increment(bb, 'kg')); });
 ```
@@ -318,7 +318,7 @@ it('hard progression steps twice when top of range is hit', () => { expect(sugge
 it('a push-only saved workout replaces the plan push day', () => { /* ppl profile; saved push; the push session has origin 'saved', id `${date}-upper` */ });
 it('never replaces lower_light, strength_endurance, power, recovery or full body C', () => {});
 it('rotates two matching workouts week to week', () => {});
-it('taper and fight week use Camp sessions', () => {});
+it('taper and event week use Camp sessions', () => {});
 it('keeps sets/reps as built and is not trimmed even when longer than sessionMinutes', () => {});
 it('hard lowers RIR but never adds or changes exercises', () => {});
 it('heavy-leg rules see inferred roles: only the first loaded compound is main', () => {});

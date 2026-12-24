@@ -119,6 +119,21 @@ describe('readiness.ts remaining branches', () => {
     });
   });
 
+  it('amber notes when the only low-impact swap is on the Never list', () => {
+    jest.isolateModules(() => {
+      jest.doMock('../../src/engine/select', () => {
+        const real = jest.requireActual('../../src/engine/select');
+        return { ...real, findSubstitute: () => real.getExercise('mb_chest_pass') };
+      });
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { applyAmber } = require('../../src/engine/readiness') as typeof import('../../src/engine/readiness');
+      const out = applyAmber(session([pe('box_jump', { sets: 3, reps: '3', targetRir: 3 })]),
+        { profile: { ...profile(), never: ['mb_chest_pass'] }, weekIndex: 3 });
+      expect(out.exercises[0]!.exerciseId).toBe('mb_chest_pass');
+      expect(out.reasons.map((x) => x.code)).toContain('never_safety_fallback');
+    });
+  });
+
   it('camp: negative days out is general before the recovery logic applies', () => {
     expect(phaseForDaysOut(-1)).toBe('general');
   });
@@ -142,7 +157,7 @@ describe('misc branches', () => {
   });
 
   it('reason copy tolerates missing params', () => {
-    expect(REASONS.heavy_rest_day({})).toMatch(/no fight training that day/);
+    expect(REASONS.heavy_rest_day({})).toMatch(/a day off training/);
   });
 
   it('applyOverrides fills defaults for a bare move / add', () => {

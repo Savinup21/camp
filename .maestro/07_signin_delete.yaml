@@ -22,4 +22,5 @@ appId: ${APP_ID}
     visible: "Your account and data are deleted"
     timeout: 15000
 - assertVisible: "Manage subscriptions"
-- assertVisible: "Get started"
+- assertVisible: "What do you train?"     # back on the first screen (sport picker)
+- assertVisible: "I already have an account"

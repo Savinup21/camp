@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
-import { cap, HARD_WORD, REGION_NAME } from '../engine/copy';
+import { cap, REGION_NAME, SESSION_WORD } from '../engine/copy';
 import type { BodyRegion, CheckIn, Sport } from '../engine/types';
 import { readinessOf } from '../state/planCore';
 import { Button } from './Button';
@@ -77,7 +77,7 @@ export function CheckInCard({ date, checkIn, sport, hardRecent, hardSoon, recent
 
   if (checkIn && ((!editing && !fullScreen) || locked)) {
     const r = READINESS_COPY[readinessOf(checkIn)];
-    const t = [checkIn.hardSportLast24h ? `Hard ${HARD_WORD[sport]} recently` : null, checkIn.hardSoon ? soonSummary(sport) : null].filter(Boolean).join(' · ');
+    const t = [checkIn.hardSportLast24h ? `Hard ${SESSION_WORD[sport]} recently` : null, checkIn.hardSoon ? soonSummary(sport) : null].filter(Boolean).join(' · ');
     const extra = [t || null, checkIn.pain ? `${cap(REGION_NAME[checkIn.pain.region])} · ${checkIn.pain.severity}` : null].filter(Boolean).join(' · ');
     return (
       <Animated.View layout={layout}>

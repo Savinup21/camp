@@ -3,6 +3,9 @@
 import { campStatus, type CampOptions, type CampStatus } from './camp';
 import { annotate } from './annotate';
 import { PHASE_PURPOSE, SESSION_WORD } from './copy';
+import { planVocab, type Vocab } from '../sports/tokens';
+import { getSport } from '../sports';
+import { seasonStatus } from './season';
 import { addDays, startOfWeek, WEEKDAY_NAMES, weekdayOf, weekIndexFor } from './dates';
 import { GROUP_NOUN, groupPhrase, heavyGroups, lightenGroups, MAIN_GROUPS, SPORT_NEEDS } from './groups';
 import { applyDeload, deloadFor } from './deload';
@@ -16,7 +19,7 @@ import { buildSession, type BuildArgs } from './sessions';
 import { getExercise } from './select';
 import type { TemplateKey } from './templates';
 import type {
-  AdjustmentReason, Camp, CheckIn, DayChoice, FatigueGroup, LoggedSet, PastSession, Phase, PlannedSession, Profile, Reason, SavedWorkout, SessionKind, SportSession, WeekOverride, Pattern, Variant, Weekday,
+  AdjustmentReason, Camp, CheckIn, Season, DayChoice, FatigueGroup, LoggedSet, PastSession, Phase, PlannedSession, Profile, Reason, SavedWorkout, SessionKind, SportSession, WeekOverride, Pattern, Variant, Weekday,
 } from './types';
 
 export interface PlanInput {
@@ -24,6 +27,8 @@ export interface PlanInput {
   recurringSchedule: readonly SportSession[];
   weekOverrides: readonly WeekOverride[];
   camp?: Camp;
+  /** Season sports (config periodization 'season') plan from this instead of the camp (Part 4). */
+  season?: Season;
   logs: readonly LoggedSet[];
   sessions: readonly PastSession[];
   checkIns: readonly CheckIn[];
@@ -47,23 +52,35 @@ export function campOptions(profile: Profile): CampOptions {
 }
 
 /** Camp / recovery overrides on top of the weekly placement. */
-export function dayPlan(p: Placement, status: CampStatus): DayPlan {
+export function dayPlan(p: Placement, status: CampStatus, v: Vocab): DayPlan {
   const adjustedBy: AdjustmentReason[] = [...(p.conflict ? ['schedule_conflict' as const] : []), ...(p.lightened ? ['many_hard_days' as const] : [])];
-  if (status.phase === 'recovery') return { kind: 'recovery', why: reason('post_event'), notes: [], adjustedBy: [...adjustedBy, 'post_event'] };
+  const ev = { event: v.event };
+  if (status.phase === 'recovery') return { kind: 'recovery', why: reason('post_event', ev), notes: [], adjustedBy: [...adjustedBy, 'post_event'] };
   if (status.phase === 'fight_week') {
     const rest = status.daysOut <= 1;
     return {
       kind: 'recovery', template: rest ? 'mobility_short' : 'primer',
-      why: reason(rest ? 'fight_week_rest' : 'fight_week_primer'), notes: [], adjustedBy: [...adjustedBy, 'camp_phase'],
+      why: reason(rest ? 'fight_week_rest' : 'fight_week_primer', ev), notes: [], adjustedBy: [...adjustedBy, 'camp_phase'],
     };
   }
-  const notes = status.inCamp ? [...p.notes, reason('phase_purpose', { text: PHASE_PURPOSE[status.phase] })] : p.notes;
+  const notes = status.inCamp ? [...p.notes, reason('phase_purpose', { text: PHASE_PURPOSE[status.phase], event: v.event, block: v.block })] : p.notes;
   return { kind: p.kind, why: p.why, notes, adjustedBy };
 }
 
-export function safetyContext(input: Pick<PlanInput, 'camp' | 'profile'>, date: string, weekIndex: number): SafetyContext {
-  const status = campStatus(input.camp, date, campOptions(input.profile));
-  return { profile: input.profile, weekIndex, ...(Number.isFinite(status.daysOut) ? { daysToEvent: status.daysOut } : {}) };
+/**
+ * The phase source for a day: season sports read the season (seasonPhase), every other sport reads the camp
+ * (campPhase). The engine still takes the sport config as input, through profile.sport.
+ */
+export function phaseStatus(input: Pick<PlanInput, 'camp' | 'season' | 'profile'>, date: string): CampStatus {
+  return getSport(input.profile.sport).periodization === 'season'
+    ? seasonStatus(input.profile.sport, input.season, date)
+    : campStatus(input.camp, date, campOptions(input.profile));
+}
+
+export function safetyContext(input: Pick<PlanInput, 'camp' | 'season' | 'profile'>, date: string, weekIndex: number): SafetyContext {
+  const status = phaseStatus(input, date);
+  if (!Number.isFinite(status.daysOut)) return { profile: input.profile, weekIndex };
+  return { profile: input.profile, weekIndex, daysToEvent: status.daysOut, event: planVocab(input.profile.sport, input.camp).event };
 }
 
 /** The sport schedule for one week: recurring + that week's one-week changes, in order. */
@@ -110,7 +127,9 @@ function protectGroups(
   return [...built].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((s) => {
     const d = weekdayOf(s.date);
     const hg = heavyGroups(s);
-    const blocked = blockedGroups(ctx, d, needs);
+    // In-season: no heavy legs the day before or the day of a game or hard practice, whatever the sport's emphasis.
+    const dayNeeds = s.phase === 'in_season' && !needs.includes('legs') ? [...needs, 'legs' as const] : needs;
+    const blocked = blockedGroups(ctx, d, dayNeeds);
     const bySport = hg.filter((g) => blocked.includes(g));
     // Spacing is for the main movements only: grip rides on pulls and hinges, so spacing it would quietly strip
     // heavy pulling the day after a deadlift day.
@@ -136,7 +155,7 @@ function nextBlockingDay(ctx: { sessions: readonly SportSession[]; nextWeek: rea
 
 /** Safety adjustments that mean the week's shape was set by a guardrail — no coverage claim then. */
 const SAFETY_SHAPED: readonly AdjustmentReason[] = ['safety_age', 'safety_new_lifter', 'safety_event_proximity', 'safety_recovery'];
-const COVERED_PHASES: readonly Phase[] = ['general', 'base', 'max_strength', 'power'];
+const COVERED_PHASES: readonly Phase[] = ['general', 'base', 'max_strength', 'power', 'off_season', 'pre_season'];
 
 /**
  * Spec §3.5: main groups (legs / press / pull) the week's sessions loaded heavily as BUILT (before protection — so
@@ -154,7 +173,7 @@ export function missingMainGroups(week: readonly PlannedSession[], couldBe: read
 
 function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup[]): PlannedSession[] {
   const { profile } = input;
-  const opts = campOptions(profile);
+  const words = planVocab(profile.sport, getSport(profile.sport).periodization === 'season' ? null : input.camp);
   const start = input.planStartDate ?? input.fromDate;
   const weekIndex = weekIndexFor(start, weekStart);
   const fixed = fixedDays(input.sessions, weekStart);
@@ -164,7 +183,7 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
   const nextWeek = applyOverrides(input.recurringSchedule, input.weekOverrides, addDays(weekStart, 7));
   const nextMonday = dayIntensity(nextWeek, 0);
   const prevSunday = dayIntensity(applyOverrides(input.recurringSchedule, input.weekOverrides, addDays(weekStart, -7)), 6);
-  const phase = campStatus(input.camp, weekStart, opts).phase;
+  const phase = phaseStatus(input, weekStart).phase;
   const seen: Partial<Record<string, number>> = {};
   // The athlete's per-day calls (D17): a chosen kind is a fixed slot, so the rest of the mix is placed around it.
   const choices = (input.dayChoices ?? []).filter((c) => startOfWeek(c.date) === weekStart && openDays.includes(weekdayOf(c.date)));
@@ -207,8 +226,8 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
     const date = addDays(weekStart, p.weekday);
     const mins = minutesOn(date);
     const dayProfile = mins !== undefined && mins !== profile.sessionMinutes ? { ...profile, sessionMinutes: Math.min(90, Math.max(20, mins)) } : profile;
-    const status = campStatus(input.camp, date, opts);
-    const plan = dayPlan(p, status);
+    const status = phaseStatus(input, date);
+    const plan = dayPlan(p, status, words);
     // A deload week is the same in Hard as in Normal: decide it first, and build it without Hard.
     const dl = input.features?.deloads === false ? null : deloadFor({ kind: plan.kind, date }, status.phase, weekIndex, input.checkIns);
     const buildProfile = dl && dayProfile.intensity === 'hard' ? { ...dayProfile, intensity: 'normal' as const } : dayProfile;
@@ -273,6 +292,7 @@ export interface WeekInput {
   profile: Profile;
   sportSessions: readonly SportSession[];
   camp?: Camp;
+  season?: Season;
   logs: readonly LoggedSet[];
   /** Monday of the week. */
   weekStart: string;
@@ -288,6 +308,7 @@ export function generateWeek(input: WeekInput): PlannedSession[] {
     profile: input.profile, recurringSchedule: input.sportSessions, weekOverrides: [], logs: input.logs,
     sessions: input.sessions ?? [], checkIns: input.checkIns ?? [], fromDate: input.weekStart, horizonDays: 6,
     ...(input.camp ? { camp: input.camp } : {}),
+    ...(input.season ? { season: input.season } : {}),
     planStartDate: input.planStartDate ?? input.weekStart,
     ...(input.features ? { features: input.features } : {}),
   });

@@ -28,6 +28,7 @@ import { safely } from '../safely';
 import { T } from '../Text';
 import { color, GUTTER, intensityColor, radius, space, themed } from '../theme';
 import { sessionWord } from '../sportCopy';
+import { useSport } from '../useSport';
 import { Ring } from './Ring';
 
 export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snacks' };
@@ -59,6 +60,7 @@ function recentMeals(food: readonly FoodEntry[], today: string): FoodEntry[] {
 
 function Nutrition() {
   const { data, actions } = useApp();
+  const sw = useSport();
   const today = localToday();
   const [date, setDate] = useState(today);
   const [removed, setRemoved] = useState<{ kind: 'food' | 'cardio'; id: string; name: string; cardio?: CardioEntry } | null>(null);
@@ -170,7 +172,7 @@ function Nutrition() {
           </View>
         ) : null}
         {day.cutLocked ? (
-          <T variant="footnote" color={color.warning}>Fight in under 3 weeks: Cut stays at −300 a day. Talk to your coach about making weight.</T>
+          <T variant="footnote" color={color.warning}>{sw.t('{Event} in under 3 weeks: Cut stays at −300 a day. Talk to your coach before cutting weight.')}</T>
         ) : null}
         {pro && !data.profile?.bodyweightKg ? (
           <View style={{ gap: space.sm }}>
@@ -257,14 +259,14 @@ function Nutrition() {
 
       <View style={styles.card}>
         <View style={styles.cardHead}>
-          <View style={styles.tile}><Icon name="figure.boxing" size={15} color={color.accent} /></View>
+          <View style={styles.tile}><Icon name={sw.sport.icon} size={15} color={color.accent} /></View>
           <T variant="headline" accessibilityRole="header" style={{ flex: 1 }}>Training & cardio</T>
           {day.burned > 0 ? <T variant="footnote" color={color.textMuted} tabular>+{n(day.burned)} kcal</T> : null}
           <Pressy onPress={() => router.push({ pathname: '/cardio-log', params: { date } })} accessibilityLabel="Log cardio" style={styles.plus}>
             <Icon name="plus" size={15} color={color.accent} weight="bold" />
           </Pressy>
         </View>
-        {cardio.length === 0 ? <T variant="footnote" color={color.textFaint} style={styles.empty}>Boxing, pads, rolling, runs — logged training adds to today’s budget.</T> : null}
+        {cardio.length === 0 ? <T variant="footnote" color={color.textFaint} style={styles.empty}>{sw.t('{Session}, runs, rides — logged training adds to today’s budget.')}</T> : null}
         {cardio.map((c) => (
           <EntryRow key={c.id} title={cardioName(c)} detail={`${n(c.durationMin)} min · ${c.intensity}${c.manual ? '' : ' · estimate'}`} kcal={c.kcal} plus
             onRemove={() => {

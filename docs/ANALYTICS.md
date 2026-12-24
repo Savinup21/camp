@@ -11,6 +11,7 @@
 - **User id:** `user_id` is set server-side (`auth.uid()`) only while signed in, and nulled on account deletion.
 - **Not used:** third-party SDKs, IDFA, ATT, device fingerprinting.
 - **Camp notes:** never part of any event.
+- **Sport:** every event carries `sport` (the sport config id, e.g. `bjj`; from the onboarding pick, then the profile). Added by `track()`; an explicit `sport` prop wins. Not personal data: it's the same value the plan already stores.
 
 ## Events
 The list lives in `src/analytics/queue.ts` (`EVENT_NAMES`). The server CHECK constraint must accept every name, and `__tests__/analytics/events.test.ts` fails if the two drift.
@@ -19,9 +20,12 @@ The list lives in `src/analytics/queue.ts` (`EVENT_NAMES`). The server CHECK con
 |---|---|
 | `onboarding_step_viewed` | `step` |
 | `onboarding_completed` | `sport, days, goal, split, camp` |
-| `paywall_viewed` | `source` |
-| `trial_started` | `product` |
-| `purchase_completed` | `product` |
+| `paywall_viewed` | `source`, `placement` (same value: where it opened — onboarding, week, today, settings, …; `source` kept for older views) |
+| `trial_started` | `product`, `placement` |
+| `purchase_completed` | `product`, `placement` |
+| `plan_selected` | `product`, `placement` — the athlete switched plan on the paywall (yearly is pre-selected, so this fires on a change only) |
+| `first_plan_viewed` | `sport, sessions, camp` — the first generated week is on screen (onboarding, after "Building your week") |
+| `replan_gate_hit` | `where` (week / today) — the free week is over and the plan shows the Pro lock; once per screen visit |
 | `restore_completed` | `pro` |
 | `checkin_submitted` | `readiness, pain` (severity only — no body region) |
 | `session_started` | `kind, phase` |
@@ -31,14 +35,15 @@ The list lives in `src/analytics/queue.ts` (`EVENT_NAMES`). The server CHECK con
 | `exercise_swapped` | `from, to` |
 | `set_undone` | — |
 | `week_changed` | `type` (added / moved / removed / reset) |
-| `camp_created` | `weeksOut` |
-| `camp_edited` | `weeksOut` |
-| `camp_ended` | `early` |
+| `camp_created` | `weeksOut`; `season: true` when a season sport sets season dates (weeksOut = weeks to the first game) |
+| `camp_edited` | `weeksOut`; `season: true` for a season |
+| `camp_ended` | `early`; `season: true` for a season |
 | `deload_started` | `trigger` (scheduled / early) |
 | `account_deleted` | `signedIn` |
 | `nutrition_viewed` | `hasRange` |
 | `food_logged` | `source` (usda / photo / custom), `meal` |
 | `free_week_ended` | — (once per install: Today first shows the Pro lock after week 1) |
+| `sport_selected` | `sport` (config id), `source` (onboarding / settings). Onboarding: the sport they leave the first screen with. Settings: after they confirm the switch. |
 | `food_photo_estimated` | `items, logged, edited` |
 | `workout_custom_started` | `extra, backfill, from` |
 | `session_edited` | `kind` |
@@ -59,6 +64,16 @@ All views are in `supabase/migrations/20261112000000_analytics_v1.sql`, revoked 
 | `retention_week3` | Users with ≥ 1 `session_completed` in days 14–20 after `onboarding_completed`, ÷ users who completed onboarding, by weekly cohort. `complete` = the cohort is old enough to judge. |
 | `trial_to_paid` | Trials (`INITIAL_PURCHASE` + `TRIAL`) that later got a paid `RENEWAL` for the same product, by trial-start week and product. |
 | `sessions_per_active_user` | `session_completed` events ÷ distinct users with ≥ 1 completed session, per week. |
+
+### By sport (`20261219010000_conversion_by_sport.sql`)
+Definitions are in the migration's header. `install sport` = the sport on the install's latest event that has one.
+| View | Definition |
+|---|---|
+| `install_sport` | One row per install: its current sport. |
+| `funnel_by_sport` | Started (in-app stand-in for a download) → onboarded → first plan viewed → activated → re-plan gate → paywall → trial → purchase, installs per step. |
+| `active_days_by_sport` | Day 1 / 7 / 30 active after onboarding (any event on that UTC day), with the cohort old enough to count. |
+| `paywall_by_placement_sport` | Paywall views, viewers, plan switches, trials and purchases by `placement` and sport. |
+| `revenue_by_sport` | Revenue (RevenueCat `price_usd`) per started install and per paying user. **Signed-in subscribers only**: anonymous RevenueCat ids can't be joined to an install, so per-install revenue is a floor. Compare with App Store Connect proceeds. |
 
 ### Shadow timeline (`20261124000000_shadow_events.sql`)
 | View | Definition |

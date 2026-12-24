@@ -5,7 +5,7 @@ import { getDb } from '../db/client';
 import { kvGet, kvSet } from '../db/repos';
 import { newId } from '../lib/ids';
 import { supabase } from '../sync/supabase';
-import { enqueue, flush, type EventName, type Props } from './queue';
+import { enqueue, flush, withSport, type EventName, type Props } from './queue';
 
 export type { EventName, Props } from './queue';
 
@@ -20,10 +20,16 @@ async function getAnonId(): Promise<string> {
 
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
+// All-sports Part 6: every event carries the athlete's sport (config id), so funnels split by sport.
+// First-party only; set from the onboarding pick and from the profile. An explicit `sport` prop wins.
+let currentSport: string | null = null;
+export function setAnalyticsSport(sport: string | null): void { currentSport = sport; }
+
 export function track(name: EventName, props: Props = {}): void {
+  const p = withSport(props, currentSport);
   void (async () => {
     try {
-      await enqueue(await getDb(), newId(), name, props);
+      await enqueue(await getDb(), newId(), name, p);
       if (!flushTimer) flushTimer = setTimeout(() => { flushTimer = null; void flushEvents(); }, 5000);
     } catch {
       // ignore

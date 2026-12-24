@@ -24,7 +24,7 @@ ASC → `camp_pro_yearly` → Subscription Prices → **Introductory Offers** �
 - [ ] Type **Free trial**, duration **1 week**, eligibility **new subscribers**, start on launch day, no end date.
 
 The paywall reads the offer from the App Store: it shows "7 days free, then $29.99/year" and the trial timeline automatically.
-(Not used: a pay-up-front "founding price". The app still supports one — it shows "Founding price — ends Jan 7" only if a
+(Not used: a pay-up-front "founding price". The app still supports one — it shows "Founding price · ends Jan 7, 2027" only if a
 pay-up-front yearly offer is live and it's on or before `LAUNCH_OFFER_END` in `src/config.ts` — so nothing changes unless
 you create one.)
 

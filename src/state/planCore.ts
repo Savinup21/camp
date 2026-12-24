@@ -1,7 +1,7 @@
 // Pure plan assembly: engine week + per-day check-in adjustments. No React, no I/O → unit-tested.
 import {
   addDays, adjustToday, daysBetween, generatePlan, noteSkippedFavourites, trainingAdjustment, readinessLevel, readinessScore, safetyContext, weekIndexFor,
-  applyOverrides, type Camp, type CheckIn, type LoggedSet, type PlannedSession, type Readiness, type PlanInput, type SportSession, type WeekInput,
+  applyOverrides, type Camp, type CheckIn, type Season, type LoggedSet, type PlannedSession, type Readiness, type PlanInput, type SportSession, type WeekInput,
   type DayChoice, type SavedWorkout, type WeekOverride,
 } from '../engine';
 import type { StoredProfile } from '../db/repos';
@@ -13,6 +13,8 @@ export interface PlanData {
   profile: StoredProfile | null;
   sport: SportSession[];
   camp: Camp | null;
+  /** Season sports (Part 4). Absent on data loaded before seasons existed. */
+  season?: Season | null;
   /** One-week changes (move / add / drop / legacy replace_week). */
   overrides: WeekOverride[];
   logs: LoggedSet[];
@@ -107,13 +109,13 @@ export function planWeek(data: PlanData, weekStart: string, requested: AdjustMod
   const inWeek = (d: string) => d >= weekStart && d <= weekEnd;
   const from = today > weekStart ? today : weekStart;
   const input: PlanInput = {
-    profile, recurringSchedule: data.sport, weekOverrides: data.overrides, ...(data.camp ? { camp: data.camp } : {}), dayChoices: data.dayChoices ?? [],
+    profile, recurringSchedule: data.sport, weekOverrides: data.overrides, ...(data.camp ? { camp: data.camp } : {}), ...(data.season ? { season: data.season } : {}), dayChoices: data.dayChoices ?? [],
     savedWorkouts: enabled ? data.savedWorkouts ?? [] : [],
     logs: data.logs, sessions: runs.map((r) => ({ id: r.id, date: r.date, status: r.status, plan: r.plan })),
     checkIns: data.checkIns, fromDate: from, horizonDays: daysBetween(from, weekEnd), planStartDate: profile.planStartDate,
   };
   const weekIndex = weekIndexFor(profile.planStartDate, weekStart);
-  const legacy: WeekInput = { profile, sportSessions: sport, ...(data.camp ? { camp: data.camp } : {}), logs: data.logs, weekStart, planStartDate: profile.planStartDate };
+  const legacy: WeekInput = { profile, sportSessions: sport, ...(data.camp ? { camp: data.camp } : {}), ...(data.season ? { season: data.season } : {}), logs: data.logs, weekStart, planStartDate: profile.planStartDate };
   const originals: Record<string, PlannedSession> = {};
   const status: Record<string, DayStatus> = {};
   const runDates = new Set(runs.map((r) => r.date));
@@ -145,7 +147,7 @@ export function futurePlan(data: PlanData, today: string): PlannedSession[] {
   const runs = all.filter((r) => !r.extra);
   const runDates = new Set(runs.map((r) => r.date));
   return generatePlan({
-    profile, recurringSchedule: data.sport, weekOverrides: data.overrides, ...(data.camp ? { camp: data.camp } : {}), dayChoices: data.dayChoices ?? [],
+    profile, recurringSchedule: data.sport, weekOverrides: data.overrides, ...(data.camp ? { camp: data.camp } : {}), ...(data.season ? { season: data.season } : {}), dayChoices: data.dayChoices ?? [],
     savedWorkouts: enabled ? data.savedWorkouts ?? [] : [],
     logs: data.logs, sessions: runs.map(({ extra: _e, ...r }) => r), checkIns: data.checkIns, fromDate: today, horizonDays: STORED_HORIZON,
     planStartDate: profile.planStartDate,

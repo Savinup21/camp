@@ -8,7 +8,9 @@ import { addDays, daysBetween, type Camp } from '../src/engine';
 import { localToday, newId } from '../src/lib/ids';
 import { useApp } from '../src/state/AppData';
 import { Button } from '../src/ui/Button';
+import { eventTypeOptions } from '../src/sports';
 import { campLine } from '../src/ui/campCopy';
+import { useSport } from '../src/ui/useSport';
 import { Card, Segmented } from '../src/ui/controls';
 import { haptics } from '../src/ui/haptics';
 import { safely } from '../src/ui/safely';
@@ -22,8 +24,9 @@ export default function CampEdit() {
   const { data, actions } = useApp();
   const today = localToday();
   const existing = fresh ? null : data.camp;
+  const { sport, t } = useSport();
   const [eventDate, setEventDate] = useState(existing?.eventDate ?? addDays(today, 56));
-  const [eventType, setEventType] = useState<Camp['eventType']>(existing?.eventType ?? 'fight');
+  const [eventType, setEventType] = useState<Camp['eventType']>(existing?.eventType ?? sport.vocab.eventTypes[0].id);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -45,16 +48,15 @@ export default function CampEdit() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       <View style={{ gap: 2 }}>
-        <T variant="title2">{existing ? 'Edit camp' : 'New camp'}</T>
+        <T variant="title2">{t(existing ? 'Edit {block}' : 'New {block}')}</T>
         <T variant="footnote" color={color.textMuted}>Your plan rebuilds around the new date straight away.</T>
       </View>
-      <Segmented options={[{ value: 'fight', label: 'Fight' }, { value: 'tournament', label: 'Tournament' }, { value: 'match', label: 'Match' }] as const}
-        value={eventType} onChange={setEventType} />
+      <Segmented options={eventTypeOptions(sport.id, existing?.eventType)} value={eventType} onChange={setEventType} />
       <Card style={{ paddingHorizontal: space.sm }}>
         <DateTimePicker value={fromIso(eventDate)} mode="date" display="inline" themeVariant="dark" accentColor={color.accent}
           minimumDate={fromIso(addDays(today, 1))} onValueChange={(_e, d) => setEventDate(localToday(d))} />
       </Card>
-      <T variant="callout" color={color.textMuted}>{campLine(eventDate, today)}</T>
+      <T variant="callout" color={color.textMuted}>{campLine(eventDate, today, sport.id, eventType)}</T>
       <Button label={existing ? 'Save' : 'Start camp'} onPress={save} loading={saving} />
       <Button label="Cancel" kind="ghost" size="md" onPress={() => router.back()} />
     </ScrollView>

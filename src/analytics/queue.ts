@@ -22,6 +22,10 @@ export const EVENT_NAMES = [
   'onboarding_prior_lifting', 'reveal_shown', 'reveal_interacted', 'week_shadow_viewed',
   // Launch metrics
   'free_week_ended',
+  // All sports (sport picker first, change sport in Settings)
+  'sport_selected',
+  // Conversion (all-sports Part 10e)
+  'first_plan_viewed', 'plan_selected', 'replan_gate_hit',
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 
@@ -57,3 +61,6 @@ export async function flush(db: Db, send: (batch: QueuedEvent[]) => Promise<void
   }
   return sent;
 }
+
+/** Adds the athlete's sport to an event's props (all-sports Part 6). An explicit `sport` prop wins. */
+export const withSport = (props: Props, sport: string | null): Props => (sport && props.sport === undefined ? { ...props, sport } : props);

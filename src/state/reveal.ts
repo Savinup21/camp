@@ -38,7 +38,7 @@ export interface Reveal {
 export const CAMP_ADDS: readonly string[] = [
   'Loads go up as you log, week to week.',
   'A lighter week when your check-ins say you’re worn down.',
-  'Book a fight and the plan builds a camp toward it.',
+  'Add a date and the plan builds toward it.',
 ];
 
 export interface RevealInput {

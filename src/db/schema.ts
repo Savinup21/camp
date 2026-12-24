@@ -206,6 +206,13 @@ export const MIGRATIONS: readonly Migration[] = [
     created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
   );
   `,
+  // v16 — seasons (all-sports Part 4): season sports plan around these, mirroring camps. Syncs.
+  `
+  CREATE TABLE IF NOT EXISTS seasons (
+    id TEXT PRIMARY KEY NOT NULL, user_id TEXT, start_date TEXT NOT NULL, end_date TEXT NOT NULL, active INTEGER NOT NULL,
+    ended_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+  );
+  `,
 ];
 
 /** The migration that added profile.prior_lifting_days (1-based user_version). */
@@ -220,13 +227,15 @@ export const LOAD_UNITS_VERSION = 13;
 export const EXERCISE_PREFS_VERSION = 14;
 /** The migration that added saved_workouts. */
 export const SAVED_WORKOUTS_VERSION = 15;
+/** The migration that added seasons. */
+export const SEASONS_VERSION = 16;
 
 /** Every table holding the athlete's data — used by "delete account and data". */
 export const ALL_TABLES = [
   'kv', 'profile', 'sport_sessions', 'week_overrides', 'camps', 'camp_notes', 'check_ins',
   'planned_sessions', 'planned_exercises', 'session_runs', 'logged_sets', 'events_queue', 'sync_state',
   'food_entries', 'food_cache', 'food_search_cache', 'nutrition_goal', 'cardio_entries', 'day_choices',
-  'saved_workouts',
+  'saved_workouts', 'seasons',
 ] as const;
 
 /** Run pending migrations (optionally only up to version `upTo` — used by migration tests). */

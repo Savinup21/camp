@@ -1,12 +1,10 @@
-// Empty-state lines (design polish Part 4). Coach voice; sport words only through tokens. Pure → tested.
+// Empty-state lines (design polish Part 4). Coach voice; sport words only through the sport config. Pure → tested.
 import type { Sport } from '../engine/types';
+import { getSport } from '../sports';
+import { DEFAULT_VOCAB, sportFill } from '../sports/tokens';
 
 /** The event a camp builds toward, per sport (used where no event type is known yet). */
-const EVENT_WORD: Record<Sport, string> = {
-  boxing: 'fight', kickboxing: 'fight', muay_thai: 'fight', mma: 'fight',
-  bjj: 'competition', wrestling: 'match', other: 'event',
-};
-export const eventWord = (sport: Sport | null | undefined): string => (sport ? EVENT_WORD[sport] : 'event');
+export const eventWord = (sport: Sport | null | undefined): string => (sport ? getSport(sport).vocab.event : DEFAULT_VOCAB.event);
 
 export const EMPTY = {
   noSessions: { line: 'Your first session shows up here.', action: 'Go to Today' },
@@ -16,5 +14,6 @@ export const EMPTY = {
 } as const;
 
 export function noFightLine(sport: Sport | null | undefined): string {
-  return `No ${eventWord(sport)} booked. Add a date and Camp builds toward it.`;
+  const own = sport ? getSport(sport).copy.empty?.noEvent : undefined;
+  return sportFill(own ?? 'No {event} booked. Add a date and Camp builds toward it.', sport);
 }

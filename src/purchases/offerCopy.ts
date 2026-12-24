@@ -74,3 +74,23 @@ export function nyDate(now: Date): string {
 export function showFoundingBanner(yearlyIntro: Intro | null, end: string, now: Date): boolean {
   return yearlyIntro?.kind === 'pay_up_front' && nyDate(now) <= end;
 }
+
+/** Part 10c trust line: every claim is true of the build (no ad or tracking SDKs, offline-first, Apple-managed billing). */
+export const TRUST_LINE = 'No ads. No tracking. Works offline. Cancel anytime in iOS Settings.';
+
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Founding price · ends Jan 7, 2027", from the real end date (LAUNCH_OFFER_END), never a rolling deadline. */
+export function foundingTag(end: string): string {
+  const [y, m, d] = end.split('-').map(Number);
+  return `Founding price · ends ${MONTH[(m ?? 1) - 1]} ${d}, ${y}`;
+}
+
+/**
+ * Sign-in to subscribe: true when the buy button must be replaced by the sign-in buttons. A build where sign-in
+ * isn't configured never blocks a purchase (the athlete would have no way through).
+ */
+export function mustSignInToBuy(o: { gate: boolean; signInAvailable: boolean; userId: string | null }): boolean {
+  return o.gate && o.signInAvailable && !o.userId;
+}
+
+export const SIGN_IN_TO_BUY_LINE = 'Sign in to subscribe. Pro stays with your account, so it follows you to a new phone and your plan is backed up.';

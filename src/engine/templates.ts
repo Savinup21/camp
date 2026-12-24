@@ -155,7 +155,11 @@ export const BASE_RX: Record<Role, Rx> = {
   mobility: { sets: 1, reps: '60s', rir: 4, restSec: 15 },
 };
 
-/** Phase-specific overrides (camp). */
+/** Phases where the athlete's goal and split drive the plan (no camp or season block shaping it). */
+export const GOAL_PHASES: readonly Phase[] = ['general', 'off_season'];
+export const goalDriven = (phase: Phase): boolean => GOAL_PHASES.includes(phase);
+
+/** Phase-specific overrides (camp; season ones are DRAFT — coach review). */
 export const PHASE_RX: Partial<Record<Phase, Partial<Record<Role, Partial<Rx>>>>> = {
   base: { main: { sets: 3, reps: '5-6', rir: 2 }, secondary: { reps: '5-6' } },
   max_strength: {
@@ -165,6 +169,10 @@ export const PHASE_RX: Partial<Record<Phase, Partial<Record<Role, Partial<Rx>>>>
   },
   taper: { main: { reps: '3-5', rir: 2 } },
   fight_week: { power: { sets: 2 } },
+  // DRAFT — coach review (season mode, Part 4)
+  pre_season: { main: { reps: '3-5', rir: 2 } },
+  in_season: { main: { sets: 3, reps: '3-5', rir: 2 }, accessory: { sets: 2 } },
+  post_season: { main: { sets: 2, reps: '6-8', rir: 3 }, secondary: { rir: 3 } },
 };
 
 /** Goal overrides — general phase only (camp phases take over). Safety clamps still win. (§4.3) */
@@ -193,6 +201,9 @@ export const BODYWEIGHT_STRENGTH_REPS = '8-12';
 export const VOLUME: Partial<Record<Phase, { factor: number; kinds: readonly SessionKind[]; note: ReasonCode }>> = {
   power: { factor: 0.7, kinds: ['full_body', 'upper', 'lower'], note: 'power_phase_volume' },
   taper: { factor: 0.5, kinds: ['full_body', 'upper', 'lower', 'lower_light', 'power', 'strength_endurance'], note: 'taper_volume' },
+  // DRAFT — coach review. in_season's factor is the sport's seasonDefaults.inSeasonVolumeFactor when it has one.
+  in_season: { factor: 0.7, kinds: ['full_body', 'upper', 'lower', 'lower_light'], note: 'in_season_volume' },
+  post_season: { factor: 0.6, kinds: ['full_body', 'upper', 'lower', 'lower_light', 'power', 'strength_endurance'], note: 'post_season_volume' },
 };
 
 /** Deload: volume −40%, RIR +2 (§4.8). */
@@ -200,15 +211,15 @@ export const DELOAD = { factor: 0.6, rirPlus: 2, everyNthWeek: 4, earlyRoughChec
 
 export const ROLE_NOTES: Partial<Record<Role, ReasonCode>> = { power: 'ex_power', speed: 'ex_speed' };
 
-const W_FULL = ['2 min skipping or easy shadowboxing', 'Hip 90/90 + world’s greatest stretch', 'Two ramp-up sets of your first lift'];
-const W_UPPER = ['2 min skipping or easy shadowboxing', 'Band pull-aparts + arm circles', 'Two ramp-up sets of your first lift'];
+const W_FULL = ['2 min skipping or an easy jog', 'Hip 90/90 + world’s greatest stretch', 'Two ramp-up sets of your first lift'];
+const W_UPPER = ['2 min skipping or an easy jog', 'Band pull-aparts + arm circles', 'Two ramp-up sets of your first lift'];
 const W_POWER = ['3 min skipping', 'Leg swings + ankle rocks', 'A few build-up jumps at half effort'];
 
 export const WARMUPS: Record<TemplateKey, readonly string[]> = {
   full_a: W_FULL, full_b: W_FULL, full_c: W_POWER, lower: W_FULL, lower_light: W_POWER,
-  upper: W_UPPER, push: W_UPPER, pull: ['2 min skipping or easy shadowboxing', 'Band pull-aparts + dead hang', 'Two ramp-up sets of your first lift'],
+  upper: W_UPPER, push: W_UPPER, pull: ['2 min skipping or an easy jog', 'Band pull-aparts + dead hang', 'Two ramp-up sets of your first lift'],
   power: W_POWER,
-  strength_endurance: ['2 min skipping or easy shadowboxing', 'World’s greatest stretch', 'One light set of each movement'],
+  strength_endurance: ['2 min skipping or an easy jog', 'World’s greatest stretch', 'One light set of each movement'],
   recovery: ['3 min easy walk or bike', 'Slow nasal breathing'],
   primer: ['3 min skipping', 'Leg swings + ankle rocks'],
   mobility_short: [],

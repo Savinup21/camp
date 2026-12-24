@@ -1,14 +1,10 @@
+import { getSport, listSports } from '../sports';
 import type { AdjustmentReason, AgeBand, Equipment, Experience, Goal, Reason, SessionKind, Sport, Variant } from '../engine/types';
 
-export const SPORTS: { value: Sport; label: string }[] = [
-  { value: 'boxing', label: 'Boxing' },
-  { value: 'mma', label: 'MMA' },
-  { value: 'bjj', label: 'Brazilian jiu-jitsu' },
-  { value: 'muay_thai', label: 'Muay Thai' },
-  { value: 'wrestling', label: 'Wrestling' },
-  { value: 'kickboxing', label: 'Kickboxing' },
-  { value: 'other', label: 'Something else' },
-];
+/** Every sport the build offers (src/sports registry: production sports in production, all configs in TestFlight). */
+export const SPORTS: { value: Sport; label: string }[] = listSports().map((c) => ({ value: c.id, label: c.displayName }));
+/** Label for any stored sport id, offered or not (e.g. a draft sport picked in TestFlight). */
+export const sportName = (id: Sport): string => getSport(id).displayName;
 
 export const EXPERIENCE: { value: Experience; label: string; short: string; detail: string }[] = [
   { value: 'new', label: 'New to lifting', short: 'New', detail: 'Under a year, or never followed a plan' },
@@ -46,7 +42,7 @@ export const EQUIPMENT: { value: Exclude<Equipment, 'bodyweight'>; label: string
 export const FULL_GYM: Equipment[] = [...EQUIPMENT.map((e) => e.value), 'bodyweight'];
 
 export const GOALS: { value: Goal; label: string; detail: string }[] = [
-  { value: 'all_round', label: 'All-round', detail: 'Strength and power that carry into the ring' },
+  { value: 'all_round', label: 'All-round', detail: 'Strength and power that carry into your sport' },
   { value: 'strength', label: 'Strength', detail: 'Heavier lifts, lower reps' },
   { value: 'size', label: 'Size', detail: 'More muscle — moderate weights, more reps and sets' },
   { value: 'power', label: 'Power', detail: 'Explosive jumps, throws and fast lifts' },
@@ -106,9 +102,9 @@ export function sessionTitle(s: { kind: SessionKind; variant?: Variant; reasons?
 export const ADJUST_LABEL: Record<AdjustmentReason, string> = {
   schedule_conflict: 'Moved around training', many_hard_days: 'Lighter — busy week', low_readiness: 'Eased off',
   very_low_readiness: 'Recovery day', pain: 'Pain swap', sharp_pain: 'Sharp pain', hard_training_soon: 'Fresh for training',
-  lift_before_training: 'Fresh for training', hard_sport_today: 'Hard training today', camp_phase: 'Camp', post_event: 'Post-fight',
+  lift_before_training: 'Fresh for training', hard_sport_today: 'Hard training today', camp_phase: 'Camp', post_event: 'After the event',
   deload_scheduled: 'Deload', deload_early: 'Early deload', safety_age: 'Age limits', safety_new_lifter: 'New-lifter limits',
-  safety_weekly_cap: 'Weekly cap', safety_event_proximity: 'Close to fight', safety_jump_cap: 'Jump cap', safety_neck: 'Neck limits',
+  safety_weekly_cap: 'Weekly cap', safety_event_proximity: 'Close to the event', safety_jump_cap: 'Jump cap', safety_neck: 'Neck limits',
   safety_recovery: 'Recovery limits',
 };
 

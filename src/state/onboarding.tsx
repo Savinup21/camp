@@ -1,8 +1,9 @@
 // Onboarding draft — saved to SQLite after every change and every screen, so a killed app resumes where it stopped.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { setAnalyticsSport } from '../analytics/track';
 import { getDb } from '../db/client';
 import { kvGet, kvSet } from '../db/repos';
-import { DRAFT_KEY, INITIAL_DRAFT, parseDraft, serializeDraft, type Draft, type Step } from './onboardingDraft';
+import { DRAFT_KEY, FIRST_STEP, INITIAL_DRAFT, parseDraft, serializeDraft, type Draft, type Step } from './onboardingDraft';
 
 export { INITIAL_DRAFT, STEPS, type Draft, type Step, type SplitChoice } from './onboardingDraft';
 
@@ -21,8 +22,8 @@ const DraftCtx = createContext<Ctx | null>(null);
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   const [draft, setDraft] = useState<Draft>(INITIAL_DRAFT);
-  const [savedStep, setSavedStep] = useState<Step>('welcome');
-  const state = useRef<{ draft: Draft; step: Step }>({ draft: INITIAL_DRAFT, step: 'welcome' });
+  const [savedStep, setSavedStep] = useState<Step>(FIRST_STEP);
+  const state = useRef<{ draft: Draft; step: Step }>({ draft: INITIAL_DRAFT, step: FIRST_STEP });
 
   useEffect(() => {
     void (async () => {
@@ -60,6 +61,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     try { await kvSet(await getDb(), DRAFT_KEY, serializeDraft(state.current)); } catch { /* resume falls back to the last saved step */ }
   }, []);
 
+  // Onboarding events carry the sport picked so far (Part 6), also after a resumed draft.
+  useEffect(() => { if (draft.sport) setAnalyticsSport(draft.sport); }, [draft.sport]);
   const value = useMemo(() => ({ draft, savedStep, update, setStep, saveStepNow }), [draft, savedStep, update, setStep, saveStepNow]);
   if (!loaded) return null;
   return <DraftCtx.Provider value={value}>{children}</DraftCtx.Provider>;

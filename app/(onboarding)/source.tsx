@@ -27,7 +27,7 @@ export default function SourceStep() {
     timer.current = setTimeout(() => router.push('/reminders'), 280);
   };
   return (
-    <OnboardingFrame step="source" title="How did you hear about Camp?" subtitle="Helps us reach more fighters." skip={{ onPress: () => router.push('/reminders') }}>
+    <OnboardingFrame step="source" title="How did you hear about Camp?" subtitle="Helps us reach more athletes." skip={{ onPress: () => router.push('/reminders') }}>
       <View style={{ gap: space.sm }} accessibilityRole="radiogroup">
         {SOURCES.map((s) => <OptionRow key={s.value} label={s.label} selected={draft.source === s.value} onPress={() => pick(s.value)} />)}
       </View>

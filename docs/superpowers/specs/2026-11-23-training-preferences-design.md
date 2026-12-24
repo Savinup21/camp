@@ -7,7 +7,7 @@ Date: 2026-11-23 · Status: ready for approval (reviewed)
 Lifters say plan sessions feel too easy. They also want more control over *what* they lift: lifts they want
 every week, lifts they never want, and workouts of their own that they can start anytime and that the plan
 can use. The goal is more ownership and more challenge **without** giving up the safety promises (free tier):
-sharp pain → stop, pain-area swaps, red-day recovery, protecting fight training, heavy legs ≤ 2/week.
+sharp pain → stop, pain-area swaps, red-day recovery, protecting sport training, heavy legs ≤ 2/week.
 
 ## Goals
 
@@ -105,7 +105,7 @@ interface SavedWorkout { id: string; name: string; exercises: PlannedExercise[];
   heavy legs), using `defaultDose`/`prescribe`. The session's minute budget still applies: trim accessories first
   (existing `TRIM_ORDER`), never the favourite.
 - Placement happens before fatigue/spacing checks, so heavy-leg rules and blocked groups see it.
-- **Safety wins:** pain-area swaps, red days, deload weeks, taper and fight week may drop or swap a favourite;
+- **Safety wins:** pain-area swaps, red days, deload weeks, taper and event week may drop or swap a favourite;
   the session shows a reason, e.g. "Back squat skipped: knee pain today."
 - Favourite also on the Never list: impossible; adding to one removes from the other.
 
@@ -122,8 +122,8 @@ Applies only when `profile.intensity === 'hard'`, in `prescribe`/`rxFor` and pro
 | Load progression | as today | faster step when the top of the range is hit (e.g. double `increment`) |
 
 - The session-minute budget still caps the session (extra work is trimmed first).
-- **No effect** on: recovery sessions, red check-in days, fight-training protection adjustments, deload weeks,
-  camp taper and fight week. Build phases in camp do use Hard.
+- **No effect** on: recovery sessions, red check-in days, sport-training protection adjustments, deload weeks,
+  camp taper and event week. Build phases in camp do use Hard.
 - **Age 13–15:** switch hidden; engine ignores `hard` for that band.
 - Plan settings shows: "Hard: closer to failure, more sets, shorter rest. Safety adjustments still apply."
 
@@ -148,7 +148,7 @@ Applies only when `profile.intensity === 'hard'`, in `prescribe`/`rxFor` and pro
   changes exercises** in a saved workout), safety (pain swaps, red day, protection).
 - Favourites: if a favourite is in the saved workout, nothing is added; otherwise the favourite is placed on another
   session that week (never appended to a saved workout).
-- Camp: taper and fight week use Camp's own sessions; build phases may use saved workouts.
+- Camp: taper and event week use Camp's own sessions; build phases may use saved workouts.
 - A saved workout whose kind never occurs in the athlete's split shows: "Your split (Push/Pull/Legs) never uses
   Full body." It is still startable.
 

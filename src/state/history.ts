@@ -2,16 +2,15 @@
 // Pure → tested.
 import { estimate1RM, type AgeBand, type LoggedSet } from '../engine';
 import type { CardioEntry, Workout } from '../db/repos';
-import type { CardioType } from '../nutrition/goals';
+import { SPORT_TYPES } from '../nutrition/goals';
 
-export type Category = 'lifting' | 'fight' | 'cardio';
+export type Category = 'lifting' | 'sport' | 'cardio';
 export type HistoryFilter = 'all' | Category | 'offplan';
 export type HistoryItem =
   | { type: 'lift'; date: string; at: string; w: Workout }
   | { type: 'training'; date: string; at: string; c: CardioEntry };
 
-const COMBAT: readonly CardioType[] = ['boxing_bag', 'boxing_sparring', 'kickboxing', 'grappling', 'wrestling', 'mma'];
-export const categoryOf = (i: HistoryItem): Category => (i.type === 'lift' ? 'lifting' : COMBAT.includes(i.c.type) ? 'fight' : 'cardio');
+export const categoryOf = (i: HistoryItem): Category => (i.type === 'lift' ? 'lifting' : SPORT_TYPES.includes(i.c.type) ? 'sport' : 'cardio');
 
 function matches(i: HistoryItem, f: HistoryFilter): boolean {
   if (f === 'all') return true;
@@ -42,7 +41,7 @@ export function monthActivity(workouts: readonly Workout[], training: readonly C
   for (const g of buildHistory(workouts, training, 'all', month)) {
     for (const i of g.items) (days[g.date] ??= new Set()).add(categoryOf(i));
   }
-  const order: Category[] = ['lifting', 'fight', 'cardio'];
+  const order: Category[] = ['lifting', 'sport', 'cardio'];
   return Object.fromEntries(Object.entries(days).map(([d, s]) => [d, order.filter((c) => s.has(c))]));
 }
 

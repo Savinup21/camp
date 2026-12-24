@@ -93,11 +93,11 @@ describe('history + bests', () => {
     const all = buildHistory(ws, ts);
     expect(all.map((g) => g.date)).toEqual(['2026-11-08', '2026-11-06', '2026-10-30']);
     expect(all[0].items.map((i) => (i.type === 'lift' ? i.w.id : i.c.id))).toEqual(['x', 'a', 'c']);
-    expect(buildHistory(ws, ts, 'fight').flatMap((g) => g.items).length).toBe(1);
+    expect(buildHistory(ws, ts, 'sport').flatMap((g) => g.items).length).toBe(1);
     expect(buildHistory(ws, ts, 'cardio').map((g) => g.date)).toEqual(['2026-10-30']);
     expect(buildHistory(ws, ts, 'offplan').flatMap((g) => g.items).map((i) => (i.type === 'lift' ? i.w.id : ''))).toEqual(['c', 'b']);
     expect(buildHistory(ws, ts, 'all', '2026-10').map((g) => g.date)).toEqual(['2026-10-30']);
-    expect(monthActivity(ws, ts, '2026-11')).toEqual({ '2026-11-08': ['lifting', 'fight'], '2026-11-06': ['lifting'] });
+    expect(monthActivity(ws, ts, '2026-11')).toEqual({ '2026-11-08': ['lifting', 'sport'], '2026-11-06': ['lifting'] });
   });
 
   it('best load at ≥ N reps; e1RM only for 18+', () => {

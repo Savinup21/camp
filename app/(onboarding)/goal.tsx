@@ -1,3 +1,4 @@
+import { sportFill } from '../../src/sports/tokens';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { recommendSplit, say } from '../../src/engine';
@@ -15,7 +16,7 @@ export default function GoalStep() {
     <OnboardingFrame
       step="goal"
       title="Your lifting goal"
-      subtitle="What should the lifting do for you? During a fight camp, the camp plan takes over."
+      subtitle={sportFill('What should the lifting do for you? When you’re building toward a date, the {block} plan takes over.', draft.sport)}
       cta="Continue"
       onNext={() => router.push('/equipment')}
     >

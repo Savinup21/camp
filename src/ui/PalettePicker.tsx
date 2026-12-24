@@ -3,20 +3,21 @@
 // The app re-colours once, when the screen applies the choice (Continue / "Use these colours") — re-colouring
 // re-mounts the screen tree, so doing it on every tap made the picker jump, flash and lose its place.
 // Rows reuse the paywall's plan-card pattern: outlined, radio on the left, accent border when chosen.
+// All-sports Part 3: the first row is "{Sport} colours" (the sport's accent on the dark base) — the default.
 import { View } from 'react-native';
 import { Radio } from './controls';
 import { haptics } from './haptics';
-import { paletteSwatches, PALETTE_IDS, PALETTES, type Palette, type PaletteId } from './palettes';
+import { choiceName, choiceSwatches, colorsFor, PALETTE_IDS, SPORT_CHOICE, type ColourChoice, type Palette } from './palettes';
 import { Pressy } from './Pressy';
 import { T } from './Text';
 import { color, LINE, radius, space, themed } from './theme';
 
 /** A slice of Today, in `c`'s colours, with real type and parts — what the app will actually look like. */
-export function PalettePreview({ id }: { id: PaletteId }) {
-  const c: Palette = PALETTES[id].colors;
+export function PalettePreview({ id, sport }: { id: ColourChoice; sport: string | null }) {
+  const c: Palette = colorsFor(id, sport);
   return (
     <View style={[styles.preview, { backgroundColor: c.bg, borderColor: c.borderStrong }]}
-      accessible accessibilityLabel={`Preview of ${PALETTES[id].name}`}>
+      accessible accessibilityLabel={`Preview of ${choiceName(id, sport)}`}>
       <View style={styles.previewHead}>
         <T variant="eyebrow" color={c.textMuted}>Today · Tue</T>
         <View style={[styles.tag, { borderColor: c.success }]}>
@@ -42,8 +43,8 @@ export function PalettePreview({ id }: { id: PaletteId }) {
   );
 }
 
-function Swatches({ id }: { id: PaletteId }) {
-  const s = paletteSwatches(id);
+function Swatches({ id, sport }: { id: ColourChoice; sport: string | null }) {
+  const s = choiceSwatches(id, sport);
   return (
     <View style={styles.swatches} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {s.map((hex, i) => <View key={`${hex}-${i}`} style={[styles.swatch, { backgroundColor: hex }, i === 0 ? styles.swatchGround : null]} />)}
@@ -51,20 +52,22 @@ function Swatches({ id }: { id: PaletteId }) {
   );
 }
 
-export function PalettePicker({ value, onChange }: { value: PaletteId; onChange: (id: PaletteId) => void }) {
+const CHOICES: ColourChoice[] = [SPORT_CHOICE, ...PALETTE_IDS];
+
+export function PalettePicker({ value, onChange, sport }: { value: ColourChoice; onChange: (id: ColourChoice) => void; sport: string | null }) {
   return (
     <View style={{ gap: space.lg }}>
-      <PalettePreview id={value} />
+      <PalettePreview id={value} sport={sport} />
       <View style={{ gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel="App colours">
-        {PALETTE_IDS.map((id) => {
+        {CHOICES.map((id) => {
           const on = id === value;
           return (
             <Pressy key={id} onPress={() => { if (!on) { haptics.select(); onChange(id); } }}
-              accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={PALETTES[id].name}
+              accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={choiceName(id, sport)}
               style={[styles.row, on ? styles.rowOn : null]} scaleTo={0.98}>
               <Radio on={on} />
-              <T variant="headline" style={{ flex: 1 }} numberOfLines={1}>{PALETTES[id].name}</T>
-              <Swatches id={id} />
+              <T variant="headline" style={{ flex: 1 }} numberOfLines={2}>{choiceName(id, sport)}</T>
+              <Swatches id={id} sport={sport} />
             </Pressy>
           );
         })}
@@ -74,11 +77,11 @@ export function PalettePicker({ value, onChange }: { value: PaletteId; onChange:
 }
 
 /** Settings row: the current palette at a glance; opens the picker screen. */
-export function PaletteSummary({ id }: { id: PaletteId }) {
+export function PaletteSummary({ id, sport }: { id: ColourChoice; sport: string | null }) {
   return (
     <View style={styles.summary}>
-      <T variant="callout" style={{ flex: 1 }} numberOfLines={1}>{PALETTES[id].name}</T>
-      <Swatches id={id} />
+      <T variant="callout" style={{ flex: 1 }} numberOfLines={1}>{choiceName(id, sport)}</T>
+      <Swatches id={id} sport={sport} />
     </View>
   );
 }

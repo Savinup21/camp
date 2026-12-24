@@ -1,7 +1,9 @@
 // Core domain types for the plan engine. Pure data — no React, no I/O.
 import type { Role } from './templates';
+import type { EventTypeId, SportId } from '../sports';
 
-export type Sport = 'boxing' | 'mma' | 'bjj' | 'muay_thai' | 'wrestling' | 'kickboxing' | 'other';
+/** A sport id from the registry (src/sports). Adding a sport = adding a config file; no engine change. */
+export type Sport = SportId;
 /**
  * hard = live sparring / rolling / competition pace.
  * varies = "I train this day; how hard is decided on the day" (the check-in asks).
@@ -94,14 +96,30 @@ export interface Camp {
   id: string;
   /** ISO date (YYYY-MM-DD) */
   eventDate: string;
-  eventType: 'fight' | 'tournament' | 'match';
+  /** Stable id (src/sports/types.ts EventTypeId); the label comes from the sport config. */
+  eventType: EventTypeId;
   createdAt: string;
   active: boolean;
   /** Set when the athlete ends camp early: recovery week starts that day. */
   endedAt?: string;
 }
 
-/** Body parts a heavy lift tires and a fight session needs fresh (spec 2026-11-16 §3.1). */
+/**
+ * Season mode (all-sports Part 4) for sports whose config says periodization: 'season'. Stored and synced like Camp.
+ * Pre-season runs before startDate, post-season after endDate (or after endedAt when ended early).
+ */
+export interface Season {
+  id: string;
+  /** ISO dates (YYYY-MM-DD): first and last game of the season. */
+  startDate: string;
+  endDate: string;
+  createdAt: string;
+  active: boolean;
+  /** Set when the athlete ends the season early: post-season starts the day after. */
+  endedAt?: string;
+}
+
+/** Body parts a heavy lift tires and a sport session needs fresh (spec 2026-11-16 §3.1). */
 export type FatigueGroup = 'legs' | 'press' | 'pull' | 'grip' | 'neck';
 
 export type BodyRegion =
@@ -129,7 +147,9 @@ export type SessionKind =
   | 'full_body' | 'upper' | 'lower' | 'power' | 'lower_light' | 'strength_endurance' | 'recovery';
 /** Full-body A/B/C (C is power-biased); push/pull for push/pull/legs upper days. */
 export type Variant = 'A' | 'B' | 'C' | 'push' | 'pull';
-export type Phase = 'general' | 'base' | 'max_strength' | 'power' | 'taper' | 'fight_week' | 'recovery';
+export type Phase = 'general' | 'base' | 'max_strength' | 'power' | 'taper' | 'fight_week' | 'recovery'
+  // season mode (all-sports Part 4): sports whose config says periodization: 'season'
+  | 'off_season' | 'pre_season' | 'in_season' | 'post_season';
 
 /** Machine-readable adjustments applied to a session (analytics + UI badges). */
 export type AdjustmentReason =
@@ -166,6 +186,8 @@ export type ReasonCode =
   | 'same_day' | 'same_day_hard' | 'same_day_varies'
   // camp
   | 'phase_purpose' | 'post_event' | 'fight_week_primer' | 'fight_week_rest' | 'power_phase_volume' | 'taper_volume'
+  // season
+  | 'in_season_volume' | 'post_season_volume'
   // check-in
   | 'low_readiness' | 'very_low_readiness' | 'sharp_pain' | 'pain_region' | 'hard_training_soon'
   | 'lift_before_training' | 'hard_sport_today'
