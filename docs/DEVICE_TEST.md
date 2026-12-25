@@ -145,7 +145,7 @@ Record the screen (QuickTime / Control Center → Screen Recording) for each flo
 - [ ] Chevron (top left) minimises: every tab shows the live bar above the tab bar (name, sets, clock); tap → back in. Force-quit → relaunch → bar / Resume still there, sets intact, rest timer resumes.
 - [ ] Finish with sets left → "Finish early?"; all done → summary. Finish with nothing logged → "Nothing logged yet".
 - [ ] Keyboard never covers the row being typed in (KeyboardAvoidingView). Dynamic Type XXL: table still readable.
-- [ ] Onboarding: new "How do you want to lift?" step after Goal; pick "I'll build my own" → Today shows "Build your first workout" → Create workout with a starting weight → Today lists it with Start. With Pro, next lifting days show that workout's name.
+- [ ] Onboarding: new "How do you want to lift?" step after Goal; pick "I'll build my own" → Today shows "Build your first workout" → Create workout with a starting weight → Today lists it with Start. Without Pro too, next lifting days show that workout's name (own mode is free). In Camp mode without Pro, "Let the plan use this" shows the Pro lock.
 - [ ] Plan settings: "Who builds the sessions" switches Camp / I build my own; preview updates.
 - [ ] Today always shows "Your workouts" / Create workout (Camp style too).
 - [ ] Onboarding look: accent eyebrow + big headline on every step, option cards fill on select; welcome shows "YOUR WEEK · {sport}" sample week assembling row by row (Reduce Motion: fades). Non-combat sport (e.g. Soccer): no sparring / fight / rounds words anywhere in onboarding.

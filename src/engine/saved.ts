@@ -1,4 +1,4 @@
-// Saved workouts used by the plan (Pro): a regular session of the same kind is replaced by one of the athlete's
+// Saved workouts used by the plan (Camp mode: Pro; "I'll build my own": free): a regular session of the same kind is replaced by one of the athlete's
 // own workouts, exercises as built. The rest of the pipeline (progression, deload, protection, safety) still runs.
 import { render } from './annotate';
 import { inferKind } from './custom';

@@ -75,6 +75,16 @@ describe('Pro gating', () => {
     expect(planWeek({ ...data, pro: true }, later)!.sessions.some((s) => s.origin === 'saved')).toBe(true);
   });
 
+  it('"I build my own" uses saved workouts without Pro (own mode is free)', () => {
+    const own = { ...old, split: 'ppl' as const, liftingDaysPerWeek: 3 as const, planStyle: 'own' as const };
+    const push = { id: 'w1', name: 'My Push Day', planUse: true, exercises: [{ exerciseId: 'db_bench', sets: 4, reps: '6', targetRir: 2, restSec: 120 }] };
+    const data: PlanData = { ...base, profile: own, savedWorkouts: [push], pro: false };
+    expect(futurePlan(data, later).some((s) => s.origin === 'saved')).toBe(true);
+    expect(planWeek(data, later)!.sessions.some((s) => s.origin === 'saved')).toBe(true);
+    // Other Pro fine-tuning still drops without Pro.
+    expect(planProfile({ ...own, intensity: 'hard' }, false)).not.toHaveProperty('intensity');
+  });
+
   it('planWeek in the free week gets the full experience', () => {
     const fresh: PlanData = { ...base, profile: { ...SP, ...PREFS }, pro: false };
     expect(planWeek(fresh, WEEK_START)!.sessions).not.toEqual(planWeek(base, WEEK_START)!.sessions);

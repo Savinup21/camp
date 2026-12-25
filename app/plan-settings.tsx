@@ -122,7 +122,7 @@ export default function PlanSettings() {
         <Segmented options={[{ value: 'camp' as const, label: 'Camp' }, { value: 'own' as const, label: 'I build my own' }]} value={style} onChange={setStyle} />
         <T variant="footnote" color={color.textMuted}>
           {style === 'own'
-            ? `Your workouts go on your lifting days${pro ? '' : ' (with Pro)'}; days with nothing to fit get Camp’s session. Taper weeks and protective days stay Camp’s.`
+            ? 'Your workouts go on your lifting days; days with nothing to fit get Camp’s session. Taper weeks and protective days stay Camp’s.'
             : 'Camp picks the exercises, sets and weights. You can still create and start your own workouts from Today.'}
         </T>
       </View>

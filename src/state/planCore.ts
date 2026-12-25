@@ -34,6 +34,14 @@ export interface PlanData {
 }
 
 /** The profile the planner sees: without Pro, training preferences are kept in storage but ignored. */
+/**
+ * Saved workouts the plan may place. "I build my own" is free (2026-12-26): the athlete's own workouts always go on
+ * their lifting days. Camp mode slotting saved workouts in for matching sessions stays Pro.
+ */
+export function planSaved(data: Pick<PlanData, 'savedWorkouts'>, profile: StoredProfile, enabled: boolean): SavedWorkout[] {
+  return enabled || profile.planStyle === 'own' ? data.savedWorkouts ?? [] : [];
+}
+
 export function planProfile(p: StoredProfile, enabled: boolean): StoredProfile {
   if (enabled) return p;
   const { intensity: _i, favourites: _f, never: _n, ...rest } = p;
@@ -110,7 +118,7 @@ export function planWeek(data: PlanData, weekStart: string, requested: AdjustMod
   const from = today > weekStart ? today : weekStart;
   const input: PlanInput = {
     profile, recurringSchedule: data.sport, weekOverrides: data.overrides, ...(data.camp ? { camp: data.camp } : {}), ...(data.season ? { season: data.season } : {}), dayChoices: data.dayChoices ?? [],
-    savedWorkouts: enabled ? data.savedWorkouts ?? [] : [],
+    savedWorkouts: planSaved(data, profile, enabled),
     logs: data.logs, sessions: runs.map((r) => ({ id: r.id, date: r.date, status: r.status, plan: r.plan })),
     checkIns: data.checkIns, fromDate: from, horizonDays: daysBetween(from, weekEnd), planStartDate: profile.planStartDate,
   };
@@ -148,7 +156,7 @@ export function futurePlan(data: PlanData, today: string): PlannedSession[] {
   const runDates = new Set(runs.map((r) => r.date));
   return generatePlan({
     profile, recurringSchedule: data.sport, weekOverrides: data.overrides, ...(data.camp ? { camp: data.camp } : {}), ...(data.season ? { season: data.season } : {}), dayChoices: data.dayChoices ?? [],
-    savedWorkouts: enabled ? data.savedWorkouts ?? [] : [],
+    savedWorkouts: planSaved(data, profile, enabled),
     logs: data.logs, sessions: runs.map(({ extra: _e, ...r }) => r), checkIns: data.checkIns, fromDate: today, horizonDays: STORED_HORIZON,
     planStartDate: profile.planStartDate,
   }).filter((s) => !runDates.has(s.date));

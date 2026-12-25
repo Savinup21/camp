@@ -33,6 +33,9 @@ export default function WorkoutEdit() {
   const { pro } = usePro();
   const p = data.profile;
   if (!p) return null;
+  // Own mode is free: the plan always uses your workouts. Camp mode slotting them in is Pro.
+  const own = p.planStyle === 'own';
+  const canPlanUse = pro || own;
   const canSave = name.trim().length > 0 && list.length > 0;
   // "Your split (Push / Pull / Legs) never uses Full body." The workout can still be started by hand.
   const slot = list.length > 0 ? savedSlot({ id: '', name: '', exercises: list, planUse: true }) : null;
@@ -68,7 +71,7 @@ export default function WorkoutEdit() {
       <TextInput value={name} onChangeText={setName} placeholder="Name (e.g. Push day)" placeholderTextColor={color.textFaint}
         maxLength={NAME_MAX} style={styles.input} accessibilityLabel="Workout name" returnKeyType="done" />
       <ExerciseListEditor list={list} onChange={setList} />
-      {pro ? (
+      {canPlanUse ? (
         <View style={styles.field}>
           <T variant="subhead" style={{ flex: 1 }}>Let the plan use this</T>
           <Switch value={planUse} onValueChange={setPlanUse} accessibilityLabel="Let the plan use this" />
@@ -81,7 +84,7 @@ export default function WorkoutEdit() {
         </Pressy>
       )}
       <T variant="footnote" color={color.textMuted}>
-        {unused ?? 'With Pro, the plan can put this in place of a matching session. Safety changes still apply.'}
+        {unused ?? (own ? 'Your plan puts this on a matching lifting day. Safety changes still apply.' : pro ? 'The plan can put this in place of a matching session. Safety changes still apply.' : 'With Pro, the plan can put this in place of a matching session. Safety changes still apply.')}
       </T>
       <Button label="Save workout" icon="checkmark" disabled={!canSave} loading={saving} onPress={() => { void save(); }} />
       {existing ? <Button label="Delete workout" kind="ghost" size="md" icon="trash" onPress={remove} /> : null}
