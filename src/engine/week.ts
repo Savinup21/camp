@@ -14,7 +14,7 @@ import { applyProgression } from './progression';
 import { reason } from './reasons';
 import { applyWeeklySafety, hasHeavyLegs, type SafetyContext } from './safety';
 import { blockedGroups, dayIntensity, placeSessions, type FixedDay, type Placement, type Slotted } from './schedule';
-import { matchSaved, savedSession } from './saved';
+import { matchOwn, matchSaved, savedSession } from './saved';
 import { buildSession, type BuildArgs } from './sessions';
 import { getExercise } from './select';
 import type { TemplateKey } from './templates';
@@ -245,7 +245,7 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
     // It runs as built, so a day the athlete made shorter or longer gets Camp's session, fitted to that time.
     const variant = plan.kind === p.kind ? p.variant : undefined;
     const mine = plan.template === undefined && dayProfile === profile
-      ? matchSaved({ kind: plan.kind, ...(variant ? { variant } : {}) }, status.phase, input.savedWorkouts ?? [], weekIndex, occurrence) : undefined;
+      ? (profile.planStyle === 'own' ? matchOwn : matchSaved)({ kind: plan.kind, ...(variant ? { variant } : {}) }, status.phase, input.savedWorkouts ?? [], weekIndex, occurrence) : undefined;
     let s = mine
       ? savedSession(mine, { date, kind: plan.kind, ...(variant ? { variant } : {}), phase: status.phase, profile: buildProfile })
       : buildSession(args);

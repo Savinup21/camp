@@ -17,7 +17,7 @@ import { color, space } from '../../src/ui/theme';
 const toIso = (d: Date) => localToday(d);
 const fromIso = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 
-export default function FightStep() {
+export default function EventDateStep() {
   const { draft } = useDraft();
   return getSport(draft.sport).periodization === 'season' ? <SeasonStep /> : <EventStep />;
 }
@@ -32,7 +32,7 @@ function SeasonStep() {
   const end = seasonEndFor(start, draft.seasonEnd);
   return (
     <OnboardingFrame
-      step="fight"
+      step="event"
       title={t('{Block} coming up?')}
       subtitle="Add your season dates and we’ll plan around them: power before it starts, fresh legs for games during it."
       cta="Build my week"
@@ -78,7 +78,7 @@ function EventStep() {
   const eventType = types.some((o) => o.value === draft.eventType) ? draft.eventType : types[0].value;
   return (
     <OnboardingFrame
-      step="fight"
+      step="event"
       title={t('{Event} coming up?')}
       subtitle="Set a date and we’ll build toward it — strength, then power, then a taper."
       cta="Build my week"

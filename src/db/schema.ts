@@ -220,6 +220,14 @@ export const MIGRATIONS: readonly Migration[] = [
     if (!(await has('plate_id'))) await db.execAsync('ALTER TABLE food_entries ADD COLUMN plate_id TEXT;');
     if (!(await has('plate_name'))) await db.execAsync('ALTER TABLE food_entries ADD COLUMN plate_name TEXT;');
   },
+  // v18 — logged_sets.set_type (session screen, from FormX): 'warmup' | 'drop' | 'fail'; NULL = a working set.
+  // profile.plan_style: 'own' = the athlete builds the sessions; NULL = Camp does. Both sync.
+  async (db) => {
+    const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(logged_sets)', []);
+    if (!cols.some((c) => c.name === 'set_type')) await db.execAsync('ALTER TABLE logged_sets ADD COLUMN set_type TEXT;');
+    const pcols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(profile)', []);
+    if (!pcols.some((c) => c.name === 'plan_style')) await db.execAsync('ALTER TABLE profile ADD COLUMN plan_style TEXT;');
+  },
 ];
 
 /** The migration that added profile.prior_lifting_days (1-based user_version). */
@@ -238,6 +246,8 @@ export const SAVED_WORKOUTS_VERSION = 15;
 export const SEASONS_VERSION = 16;
 /** The migration that added food_entries.plate_id / plate_name. */
 export const PLATES_VERSION = 17;
+/** The migration that added logged_sets.set_type. */
+export const SET_TYPES_VERSION = 18;
 
 /** Every table holding the athlete's data — used by "delete account and data". */
 export const ALL_TABLES = [

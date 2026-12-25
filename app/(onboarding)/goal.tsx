@@ -18,7 +18,7 @@ export default function GoalStep() {
       title="Your lifting goal"
       subtitle={sportFill('What should the lifting do for you? When you’re building toward a date, the {block} plan takes over.', draft.sport)}
       cta="Continue"
-      onNext={() => router.push('/equipment')}
+      onNext={() => router.push('/style')}
     >
       <View style={{ gap: space.sm }} accessibilityRole="radiogroup">
         {GOALS.map((g) => (

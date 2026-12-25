@@ -18,6 +18,7 @@ export function draftToResult(d: Draft, today = localToday()): OnboardingResult 
     equipment: d.equipment.includes('bodyweight') ? d.equipment : [...d.equipment, 'bodyweight'],
     liftingDaysPerWeek: d.liftingDaysPerWeek,
     goal: d.goal,
+    ...(d.planStyle === 'own' ? { planStyle: 'own' as const } : {}),
     ...(d.split !== 'recommended' ? { split: d.split } : {}),
     sessionMinutes: d.sessionMinutes,
     planStartDate: d.startDate && d.startDate > today ? d.startDate : today,

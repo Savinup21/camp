@@ -15,7 +15,7 @@ export interface TableSpec {
 const SYNC = ['id', 'created_at', 'updated_at', 'deleted_at'] as const;
 
 export const SYNC_TABLES: readonly TableSpec[] = [
-  { name: 'profile', columns: [...SYNC, 'sport', 'experience', 'age_band', 'bodyweight_kg', 'units', 'equipment', 'lifting_days', 'session_minutes', 'plan_start_date', 'goal', 'split', 'prior_lifting_days', 'layout', 'intensity', 'favourites', 'never'] },
+  { name: 'profile', columns: [...SYNC, 'sport', 'experience', 'age_band', 'bodyweight_kg', 'units', 'equipment', 'lifting_days', 'session_minutes', 'plan_start_date', 'goal', 'split', 'prior_lifting_days', 'layout', 'intensity', 'favourites', 'never', 'plan_style'] },
   { name: 'sport_sessions', columns: [...SYNC, 'weekday', 'intensity', 'time_of_day'] },
   { name: 'week_overrides', columns: [...SYNC, 'week_start', 'op', 'sport_session_id', 'weekday', 'intensity', 'time_of_day', 'sessions_json'] },
   { name: 'camps', columns: [...SYNC, 'event_date', 'event_type', 'active', 'ended_at'] },
@@ -24,7 +24,7 @@ export const SYNC_TABLES: readonly TableSpec[] = [
   { name: 'planned_sessions', columns: [...SYNC, 'date', 'kind', 'variant', 'phase', 'status', 'reasons_json', 'adjusted_by_json', 'warmup_json', 'minutes', 'deload', 'origin'] },
   { name: 'planned_exercises', columns: [...SYNC, 'planned_session_id', 'position', 'exercise_id', 'sets', 'reps', 'target_rir', 'suggested_load', 'rest_sec', 'note_json', 'skipped', 'role'] },
   { name: 'session_runs', columns: [...SYNC, 'planned_session_id', 'date', 'kind', 'phase', 'status', 'override_red', 'started_at', 'finished_at', 'duration_min', 'sets_logged', 'extra', 'note'] },
-  { name: 'logged_sets', columns: [...SYNC, 'session_id', 'exercise_id', 'set_index', 'reps', 'load', 'units', 'rir', 'completed_at'] },
+  { name: 'logged_sets', columns: [...SYNC, 'session_id', 'exercise_id', 'set_index', 'reps', 'load', 'units', 'rir', 'set_type', 'completed_at'] },
   { name: 'nutrition_goal', columns: [...SYNC, 'goal', 'sex', 'age_years', 'height_cm', 'activity', 'target_weight_kg', 'timeline_weeks', 'custom_kcal', 'custom_protein_g', 'custom_carbs_g', 'custom_fat_g'] },
   { name: 'cardio_entries', columns: [...SYNC, 'date', 'type', 'custom_name', 'duration_min', 'intensity', 'kcal', 'manual', 'logged_at', 'rounds', 'round_min', 'notes', 'sport_session_id', 'burn'] },
   { name: 'day_choices', columns: [...SYNC, 'date', 'minutes', 'kind'] },

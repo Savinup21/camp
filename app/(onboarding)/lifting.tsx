@@ -30,7 +30,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export default function LiftingStep() {
   const { draft, update } = useDraft();
   const prior = draft.priorLifting ?? [];
-  const next = () => router.push('/fight');
+  const next = () => router.push('/event');
   const skip = () => { track('onboarding_prior_lifting', priorLiftingProps(null)); update({ priorLifting: null }); next(); };
   const marked = prior.length > 0;
 

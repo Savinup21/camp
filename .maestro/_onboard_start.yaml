@@ -10,7 +10,7 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: "Plans your lifting around your sparring."
     timeout: 3000
-- assertVisible: "Heavy lifting lands away from sparring."
+- assertVisible: "YOUR WEEK · BOXING"     # FormX-style sample week (welcome)
 - assertVisible: "General fitness guidance, not medical advice.*"
 - tapOn: "Get started"
 - assertVisible: "What’s hardest right now?"
@@ -29,6 +29,8 @@ appId: ${APP_ID}
 - tapOn: "18+"
 - tapOn: "Continue"
 - tapOn: "Continue"          # goal + split (recommended)
+- assertVisible: "How do you want to lift?"
+- tapOn: "Continue"          # Camp builds my sessions (default)
 - tapOn: "Full gym"
 - tapOn: "Continue"
 - tapOn: "3"

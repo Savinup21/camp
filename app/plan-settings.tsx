@@ -34,20 +34,22 @@ export default function PlanSettings() {
   const [minutes, setMinutes] = useState(p?.sessionMinutes ?? 45);
   const [layout, setLayout] = useState<WeekLayout>(p?.layout ?? {});
   const [intensity, setIntensity] = useState<'normal' | 'hard'>(p?.intensity ?? 'normal');
+  const [style, setStyle] = useState<'camp' | 'own'>(p?.planStyle ?? 'camp');
   const [saving, setSaving] = useState(false);
   const today = localToday();
 
   const draft = useMemo(() => {
     if (!p) return null;
-    const { split: _s, layout: _l, intensity: _i, ...rest } = p;
+    const { split: _s, layout: _l, intensity: _i, planStyle: _ps, ...rest } = p;
     const eff = split === 'recommended' ? recommendSplit(p.goal ?? 'all_round', days).split : (split as Split);
     const fitted = fitLayout(layout, eff); // pins the chosen split doesn't have become Camp's pick
     return {
       ...rest, liftingDaysPerWeek: days, sessionMinutes: minutes, ...(split === 'recommended' ? {} : { split: split as Split }),
       ...(Object.keys(fitted).length ? { layout: fitted } : {}),
       ...(intensity === 'hard' ? { intensity: 'hard' as const } : {}),
+      ...(style === 'own' ? { planStyle: 'own' as const } : {}),
     };
-  }, [p, split, days, minutes, layout, intensity]);
+  }, [p, split, days, minutes, layout, intensity, style]);
   const preview = useMemo(() => (draft ? futurePlan({ ...data, profile: draft }, today).filter((s) => s.date <= addDaysISO(today, 6)) : []), [data, draft, today]);
   if (!p || !draft) return null;
   const rec = recommendSplit(p.goal ?? 'all_round', days);
@@ -55,7 +57,7 @@ export default function PlanSettings() {
   const effSplit = draft.split ?? rec.split;
   const sameLayout = JSON.stringify(draft.layout ?? {}) === JSON.stringify(p.layout ?? {});
   const changed = split !== (p.split ?? 'recommended') || days !== p.liftingDaysPerWeek || minutes !== p.sessionMinutes || !sameLayout
-    || intensity !== (p.intensity ?? 'normal');
+    || intensity !== (p.intensity ?? 'normal') || style !== (p.planStyle ?? 'camp');
   const teen = p.ageBand === '13_15'; // Hard is hidden (and ignored by the engine) for 13–15
 
   const pickDay = async (d: Weekday) => {
@@ -113,6 +115,16 @@ export default function PlanSettings() {
           {SPLITS.map((s) => <Chip key={s.value} label={s.label} selected={split === s.value} onPress={() => setSplit(s.value)} />)}
         </View>
         <T variant="footnote" color={color.textMuted}>Recommended for {days} days: {say(rec.reason)}</T>
+      </View>
+
+      <View style={{ gap: space.sm }}>
+        <T variant="subhead">Who builds the sessions</T>
+        <Segmented options={[{ value: 'camp' as const, label: 'Camp' }, { value: 'own' as const, label: 'I build my own' }]} value={style} onChange={setStyle} />
+        <T variant="footnote" color={color.textMuted}>
+          {style === 'own'
+            ? `Your workouts go on your lifting days${pro ? '' : ' (with Pro)'}; days with nothing to fit get Camp’s session. Taper weeks and protective days stay Camp’s.`
+            : 'Camp picks the exercises, sets and weights. You can still create and start your own workouts from Today.'}
+        </T>
       </View>
 
       <View style={{ gap: space.sm }}>

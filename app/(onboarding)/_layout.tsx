@@ -10,7 +10,11 @@ function Resume() {
   useEffect(() => {
     if (savedStep !== FIRST_STEP) requestAnimationFrame(() => router.replace(`/${savedStep}`));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg }, gestureEnabled: true }} />;
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg }, gestureEnabled: true }}>
+      <Stack.Screen name="welcome-back" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+    </Stack>
+  );
 }
 
 export default function OnboardingLayout() {

@@ -1,7 +1,10 @@
 import { Tabs } from 'expo-router';
+import { BottomTabBar } from 'expo-router/tabs';
+import { View } from 'react-native';
 import type { ColorValue } from 'react-native';
 import { haptics } from '../../src/ui/haptics';
 import { TAB_ICONS } from '../../src/ui/icons';
+import { LiveSessionBar } from '../../src/ui/session/LiveSessionBar';
 import { TabIcon } from '../../src/ui/TabIcon';
 import { color } from '../../src/ui/theme';
 import { useSport } from '../../src/ui/useSport';
@@ -17,6 +20,8 @@ export default function TabsLayout() {
   const { v } = useSport();
   return (
     <Tabs
+      // FormX's live session bar rides just above the tab bar on every tab.
+      tabBar={(props) => (<View><LiveSessionBar /><BottomTabBar {...props} /></View>)}
       // A light tick when switching tabs — not when re-tapping the current one.
       screenListeners={({ navigation }) => ({ tabPress: () => { if (!navigation.isFocused()) haptics.tab(); } })}
       screenOptions={{

@@ -12,7 +12,7 @@ const full: Draft = {
 
 describe('draft persistence', () => {
   it('runs the 2.0 flow in order (D21)', () => expect(STEPS).toEqual([
-    'sport', 'welcome', 'why', 'schedule', 'insight', 'experience', 'goal', 'equipment', 'days', 'lifting', 'fight', 'source', 'reminders', 'colours', 'commit', 'account', 'building',
+    'sport', 'welcome', 'why', 'schedule', 'insight', 'experience', 'goal', 'style', 'equipment', 'days', 'lifting', 'event', 'source', 'reminders', 'colours', 'commit', 'account', 'building',
   ]));
 
   it('weighted progress: rises every step, front-loaded, ends full', () => {

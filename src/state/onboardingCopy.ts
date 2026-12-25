@@ -47,7 +47,7 @@ export function insightFor(draft: Pick<Draft, 'sportSessions' | 'pains' | 'sport
   if (hard.length > 0) {
     return {
       title: `You go hard on ${dayList(hard)}`,
-      body: `Heavy leg work in the day or two before hard ${word} costs you speed and gas in the rounds that matter. Camp keeps heavy legs away from those days and puts your hardest lifting where you can recover from it.`,
+      body: `Heavy leg work in the day or two before hard ${word} costs you speed and power when it matters. Camp keeps heavy legs away from those days and puts your hardest lifting where you can recover from it.`,
       hard, protect,
     };
   }

@@ -12,6 +12,14 @@ import { Pressy } from './Pressy';
 import { T } from './Text';
 import { color, GUTTER, space, themed } from './theme';
 
+/** FormX-style eyebrow: where they are, without a step count (the progress bar covers that). */
+const SECTION: Record<Step, string> = {
+  sport: 'Your sport', welcome: 'Welcome', why: 'About you', schedule: 'Your training', insight: 'How it works',
+  experience: 'About you', goal: 'Your lifting', style: 'Your lifting', equipment: 'Your lifting', days: 'Your lifting',
+  lifting: 'Your lifting', event: 'Your season', source: 'Almost done', reminders: 'Almost done', colours: 'Make it yours',
+  commit: 'Your plan', account: 'Your plan', building: 'Your plan',
+};
+
 interface Props {
   step: Step;
   title: string;
@@ -41,7 +49,8 @@ export function OnboardingFrame({ step, title, subtitle, children, cta, onNext, 
   const body = (
     <>
       <View style={styles.titles}>
-        <T variant="title" accessibilityRole="header">{title}</T>
+        <T style={styles.eyebrow}>{SECTION[step]}</T>
+        <T style={styles.headline} accessibilityRole="header" maxFontSizeMultiplier={1.4}>{title}</T>
         {subtitle ? <T variant="callout" color={color.textMuted}>{subtitle}</T> : null}
       </View>
       {children}
@@ -87,5 +96,8 @@ const styles = themed(() => ({
   skip: { minWidth: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   content: { paddingHorizontal: GUTTER, paddingTop: space.lg, paddingBottom: space.xxl, gap: space.xl },
   titles: { gap: space.sm },
+  // FormX look (2026-12-25): accent eyebrow, big extra-bold headline.
+  eyebrow: { color: color.accent, fontSize: 11, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
+  headline: { color: color.text, fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -0.5 },
   footer: { paddingHorizontal: GUTTER, paddingTop: space.md, paddingBottom: space.sm, gap: space.md },
 }));

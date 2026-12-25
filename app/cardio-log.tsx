@@ -102,7 +102,7 @@ export default function CardioLog() {
           {ownValid ? 'Your number.' : estimate !== null ? 'Estimate from activity, time, intensity and your body weight.' : 'No estimate for custom activities.'}
         </T>
       </Card>
-      <TextInput value={notes} onChangeText={setNotes} placeholder="Notes (optional) — e.g. 6 hard rounds, sharp jab" placeholderTextColor={color.textFaint}
+      <TextInput value={notes} onChangeText={setNotes} placeholder="Notes (optional) — e.g. felt sharp, legs heavy" placeholderTextColor={color.textFaint}
         multiline maxLength={1000} style={[styles.input, { minHeight: 72, paddingTop: space.sm }]} accessibilityLabel="Notes" />
       {mentionsWeightCut(notes) ? <T variant="footnote" color={color.warning}>{WEIGHT_CUT_MESSAGE}</T> : null}
       <View style={styles.field}>

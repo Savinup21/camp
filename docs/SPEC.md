@@ -257,15 +257,16 @@ The existing product experience remains intact.
 
 ## Onboarding
 
-Seventeen steps (colours is its own step). Onboarding resumes if the app is killed.
+Eighteen steps (colours is its own step). Onboarding resumes if the app is killed. Look (2026-12-25, from FormX): an accent eyebrow naming the section, a big extra-bold headline, and filled option cards; the welcome shows a sample week for the picked sport instead of an illustration.
 
-1. Welcome: the product promise, the disclaimer, and a sign-in option to restore an account.
-2. Sport selection. One tap advances, with a one-line echo for that sport.
+1. Sport selection. One tap advances, with a one-line echo for that sport. "I already have an account" opens a full-screen sign-in (Welcome back).
+2. Welcome: the product promise, a sample week for that sport (heavy legs away from hard days, the day before a hard day light), and the disclaimer.
 3. Why: "What's hardest right now?" "Short on time" defaults sessions to 30 minutes.
 4. Weekly sport-training schedule.
 5. Insight: the athlete's own hard days and the days Camp protects, with the real principle behind it. No invented statistics or testimonials.
 6. Lifting experience and age band.
 7. Goal selection and recommended split.
+7a. "How do you want to lift?": Camp builds my sessions (default) or I'll build my own. Own: the athlete's saved workouts (their exercises and starting weights) go on the lifting days — a fitting one first, otherwise any, rotating — and every fatigue and safety pass still runs. Taper / event-week / recovery phases and protective day kinds (light legs, power, strength-endurance, recovery) stay Camp's. Placing saved workouts in the plan stays Pro (unchanged gate); without Pro, or with nothing built yet, the day gets Camp's session. Changeable in Plan settings ("Who builds the sessions").
 8. Equipment selection.
 9. Lifting days, session length, start date and units.
 10. "Do you lift already?" (shadow timeline): tap the days they lift now, pick what each was (Legs / Push / Pull / Full), and switch on Heavy for hard days (off by default — only heavy days can show a conflict). Skippable ("I don't lift yet" / Skip). Diagnostic only — never an input to the plan.
@@ -300,6 +301,8 @@ Display:
 - Reason for the recommendation.
 - Relevant adjustments.
 - Weekly recap. It appears once the plan has a full past week, until dismissed.
+- Your workouts, always: up to three saved workouts with Start, and Create workout. "I'll build my own" athletes with none yet see "Build your first workout" instead.
+- A live session bar above the tab bar on every tab while a session is open (started in the last 6 hours, not finished): name, sets done, clock; tap to go back in.
 
 Free users retain adaptive functionality during their initial week.
 
@@ -307,8 +310,9 @@ Pro users retain ongoing adaptive functionality.
 
 ## Logger
 
+Session screen in FormX's layout (2026-12-25): every exercise on one scrolling list. Before Start, the same list is a read-only preview with the warm-up. Live: a header with Finish and TIME · VOLUME · SETS (working sets; no XP). Each exercise card: menu (swap, reorder, remove), Camp's target line (sets × reps, RIR, rest, suggested load or hint; cues on tap), then a set table — SET · PREV (same set last session) · weight · reps · RIR · ✓. Open rows are prefilled; the check logs that row. Logged rows stay editable (saved on blur; long-press to delete, with Undo). Tap a set number to mark warm-up / drop set / to failure (`logged_sets.set_type`, v18); warm-ups never count toward progression, bests, PRs or volume. "+ Add set" adds rows beyond the plan; "Add exercise" and "Reorder" (drag, or VoiceOver move up/down) sit under the list. Removing an exercise marks it skipped (logged sets stay) and it can be brought back. The rest timer floats at the bottom.
+
 Preserve:
-- One exercise at a time.
 - Large, one-handed controls.
 - Prefilled sets, reps, load and target RIR.
 - Background-resistant rest timer.

@@ -59,7 +59,7 @@ export interface LiftBests {
 export function bestsByLift(sets: readonly LoggedSet[], ageBand: AgeBand): LiftBests[] {
   const by = new Map<string, LiftBests & { ids: Set<string> }>();
   for (const s of sets) {
-    if (s.load === undefined || s.load <= 0 || s.reps <= 0) continue;
+    if (s.load === undefined || s.load <= 0 || s.reps <= 0 || s.kind === 'warmup') continue;
     const b = by.get(s.exerciseId) ?? { exerciseId: s.exerciseId, byReps: {}, sessions: 0, ids: new Set<string>() };
     b.ids.add(s.sessionId);
     const date = s.completedAt.slice(0, 10);

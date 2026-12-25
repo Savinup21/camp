@@ -37,11 +37,11 @@ export function prevPair(load: number, units: Units): number | undefined {
   return [...DUMBBELL_PAIRS[units]].reverse().find((w) => w < load);
 }
 
-/** Logged sets for one exercise, grouped per session, oldest first. */
+/** Logged working sets for one exercise, grouped per session, oldest first. Warm-ups never drive progression. */
 export function historyFor(exerciseId: string, logs: readonly LoggedSet[]): LoggedSet[][] {
   const bySession = new Map<string, LoggedSet[]>();
   for (const s of logs) {
-    if (s.exerciseId !== exerciseId) continue;
+    if (s.exerciseId !== exerciseId || s.kind === 'warmup') continue;
     bySession.set(s.sessionId, [...(bySession.get(s.sessionId) ?? []), s]);
   }
   const first = (g: LoggedSet[]) => g.reduce((m, s) => (s.completedAt < m ? s.completedAt : m), g[0].completedAt);

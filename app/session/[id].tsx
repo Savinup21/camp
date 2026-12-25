@@ -1,23 +1,18 @@
-// Planned session: preview → start → logger. Completed sessions go to their summary.
+// Planned session: the FormX-style list — a read-only preview with Start, then the live list. Completed → summary.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../../src/analytics/track';
-import { getExercise, startOfWeek, type PlannedSession } from '../../src/engine';
+import { startOfWeek } from '../../src/engine';
 import { useApp } from '../../src/state/AppData';
 import { findPlanned, useAdjustMode } from '../../src/state/plan';
 import { Button } from '../../src/ui/Button';
-import { Card } from '../../src/ui/controls';
-import { Icon } from '../../src/ui/Icon';
-import { Logger } from '../../src/ui/logger/Logger';
-import { Pressy } from '../../src/ui/Pressy';
 import { safely } from '../../src/ui/safely';
-import { SessionCard } from '../../src/ui/SessionCard';
+import { SessionScreen } from '../../src/ui/session/SessionScreen';
 import { T } from '../../src/ui/Text';
 import { color, GUTTER, space, themed } from '../../src/ui/theme';
 
-export default function SessionScreen() {
+export default function SessionRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, actions } = useApp();
   const workout = data.workouts.find((w) => w.id === id);
@@ -29,7 +24,7 @@ export default function SessionScreen() {
   if (!data.profile) return null;
   if (workout?.completedAt) return <Redirect href={{ pathname: '/summary/[id]', params: { id: workout.id } }} />;
   if (!plan) return <Missing />;
-  if (workout) return <Logger plan={workout.plan} profile={data.profile} />;
+  if (workout) return <SessionScreen plan={workout.plan} profile={data.profile} workout={workout} />;
 
   const start = async () => {
     setStarting(true);
@@ -40,40 +35,7 @@ export default function SessionScreen() {
     const deloadAlreadyRunning = data.workouts.some((x) => x.plan.deload && startOfWeek(x.date) === startOfWeek(plan.date));
     if (plan.deload && !deloadAlreadyRunning) track('deload_started', { trigger: plan.deload });
   };
-  return <Preview plan={plan} onStart={start} starting={starting} />;
-}
-
-function Preview({ plan, onStart, starting }: { plan: PlannedSession; onStart: () => void; starting: boolean }) {
-  return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
-      <View style={styles.top}>
-        <Pressy onPress={() => router.back()} accessibilityLabel="Close" style={styles.iconBtn}>
-          <Icon name="xmark" size={18} color={color.textMuted} />
-        </Pressy>
-      </View>
-      <ScrollView contentContainerStyle={styles.content}>
-        <SessionCard session={plan} />
-        {plan.warmup.items.length > 0 ? (
-          <Card style={{ gap: space.sm }}>
-            <T variant="eyebrow" color={color.textMuted}>Warm-up · {plan.warmup.minutes} min</T>
-            {plan.warmup.items.map((w) => <T key={w} variant="subhead">• {w}</T>)}
-          </Card>
-        ) : null}
-        {plan.exercises.map((e, i) => {
-          const ex = getExercise(e.exerciseId);
-          return (
-            <View key={`${e.exerciseId}-${i}`} style={{ gap: 2 }}>
-              <T variant="headline">{i + 1}. {ex.name}</T>
-              <T variant="footnote" color={color.textMuted}>{ex.cues.join(' · ')}</T>
-            </View>
-          );
-        })}
-      </ScrollView>
-      <View style={styles.footer}>
-        <Button label="Start session" icon="play.fill" onPress={onStart} loading={starting} />
-      </View>
-    </SafeAreaView>
-  );
+  return <SessionScreen plan={plan} profile={data.profile} onStart={start} starting={starting} />;
 }
 
 function Missing() {

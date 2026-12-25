@@ -25,7 +25,7 @@ export interface Summary { setsLogged: number; topSets: TopSet[]; prs: Pr[]; ski
 function topSets(sets: readonly LoggedSet[]): Map<string, TopSet> {
   const top = new Map<string, TopSet>();
   for (const s of sets) {
-    if (s.load === undefined || s.load <= 0) continue;
+    if (s.load === undefined || s.load <= 0 || s.kind === 'warmup') continue;
     const cur = top.get(s.exerciseId);
     if (!cur || s.load > cur.load || (s.load === cur.load && s.reps > cur.reps)) top.set(s.exerciseId, { exerciseId: s.exerciseId, reps: s.reps, load: s.load });
   }
@@ -43,7 +43,7 @@ export function summarize(plan: PlannedSession, sessionSets: readonly LoggedSet[
   const earlier = history.filter((s) => s.sessionId !== plan.id && s.completedAt < before);
   const prs: Pr[] = [];
   for (const t of tops.values()) {
-    const same = earlier.filter((s) => s.exerciseId === t.exerciseId && s.reps === t.reps && s.load !== undefined);
+    const same = earlier.filter((s) => s.exerciseId === t.exerciseId && s.reps === t.reps && s.load !== undefined && s.kind !== 'warmup');
     if (same.length === 0) continue;
     const previous = Math.max(...same.map((s) => s.load ?? 0));
     if (t.load > previous) prs.push({ ...t, previous });

@@ -1,4 +1,4 @@
-# Shared sub-flow: from the fight-date step to the built week ("Your week"), skipping every optional step.
+# Shared sub-flow: from the event-date step to the built week ("Your week"), skipping every optional step.
 appId: ${APP_ID}
 ---
 - tapOn: "No fight booked"

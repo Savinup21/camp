@@ -1,6 +1,6 @@
 // Onboarding draft persistence — pure (de)serialisation, tested. Stored in kv so a killed app resumes where it stopped.
 import type { EventTypeId } from '../sports';
-import type { AgeBand, Equipment, Experience, Goal, LiftingDays, PriorLiftingDay, Sport, SportSession, Units } from '../engine/types';
+import type { AgeBand, Equipment, Experience, Goal, LiftingDays, PlanStyle, PriorLiftingDay, Sport, SportSession, Units } from '../engine/types';
 
 export type SplitChoice = 'recommended' | 'full_body' | 'upper_lower' | 'ppl';
 
@@ -18,6 +18,8 @@ export interface Draft {
   equipment: Equipment[];
   liftingDaysPerWeek: LiftingDays;
   goal: Goal;
+  /** "How do you want to lift?": Camp builds the sessions, or the athlete builds their own (Camp schedules them). */
+  planStyle: PlanStyle;
   split: SplitChoice;
   sessionMinutes: 30 | 45 | 60;
   units: Units;
@@ -37,7 +39,7 @@ export interface Draft {
 
 export const INITIAL_DRAFT: Draft = {
   sport: null, sportSessions: [], experience: null, ageBand: null, equipment: ['bodyweight'],
-  liftingDaysPerWeek: 2, goal: 'all_round', split: 'recommended', sessionMinutes: 45, units: 'kg',
+  liftingDaysPerWeek: 2, goal: 'all_round', planStyle: 'camp', split: 'recommended', sessionMinutes: 45, units: 'kg',
   eventDate: null, eventType: 'fight', seasonEnd: null, startDate: null, pains: [], source: null, priorLifting: null,
 };
 
@@ -46,7 +48,7 @@ export const INITIAL_DRAFT: Draft = {
  * welcome promise and everything after it already speak that sport.
  */
 export const STEPS = [
-  'sport', 'welcome', 'why', 'schedule', 'insight', 'experience', 'goal', 'equipment', 'days', 'lifting', 'fight',
+  'sport', 'welcome', 'why', 'schedule', 'insight', 'experience', 'goal', 'style', 'equipment', 'days', 'lifting', 'event',
   'source', 'reminders', 'colours', 'commit', 'account', 'building',
 ] as const;
 export type Step = (typeof STEPS)[number];

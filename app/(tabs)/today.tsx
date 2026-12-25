@@ -18,6 +18,7 @@ import { isFreeWeek, nextSession, useToday } from '../../src/state/plan';
 import { Button } from '../../src/ui/Button';
 import { CheckInCard } from '../../src/ui/CheckInCard';
 import { WeeklyRecap } from '../../src/ui/WeeklyRecap';
+import { MyWorkoutsCard } from '../../src/ui/MyWorkoutsCard';
 import { DayControls, HowCampWorks, PlanRow, TrainingToday } from '../../src/ui/TodayHub';
 import { trainingContext } from '../../src/state/hub';
 import { Card } from '../../src/ui/controls';
@@ -117,6 +118,7 @@ export default function Today() {
       ) : (
         <RestDay reason={plan.restReason} beforeStart={!started} />
       )}
+      <MyWorkoutsCard />
       {/* Free week, from Thursday: next week is where Pro starts. A plain fact, no countdown (spec §4). */}
       {!pro && !freeWeekOver && weekdayOf(today) >= 3 ? (
         <ProNudge source="today" title="Next week, planned around your training"

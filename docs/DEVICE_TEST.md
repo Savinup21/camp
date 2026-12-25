@@ -131,3 +131,20 @@ Record the screen (QuickTime / Control Center → Screen Recording) for each flo
 - [ ] Log the same named meal twice → Vision log shows it under "You eat these a lot" → tap → opens on the plate (no estimate).
 - [ ] Goal: Edit target → 4 steps (Maintain / Recomp skip the target step); body weight entered here updates Settings; Cut with an event < 3 weeks away shows the target step paused.
 - [ ] Signed in on two phones: a plate logged on one shows as one meal on the other.
+
+## Session screen, own workouts, onboarding look (2026-12-25)
+
+- [ ] Start session (from Today or Week): preview lists every exercise with planned rows and the warm-up; Start turns it live (header shows TIME ticking, VOLUME, SETS 0/N).
+- [ ] Each row prefilled (weight from the plan / last time, reps = top of range, RIR target). Check logs it; the rest timer floats at the bottom with +30s / Skip; chime + haptic at zero.
+- [ ] Edit a logged row's weight → tap away → saved (reopen the session: still edited). Long-press a logged row → Delete → Undo brings it back.
+- [ ] Tap a set number: 1 → W → D → F → 1. Log a W set: VOLUME and SETS don't count it; no rest timer after it.
+- [ ] + Add set adds a row past the plan; long-press an added row → Remove.
+- [ ] ··· → Swap exercise (3 options, away from today's pain); → Reorder: hold ≡ and drag, logged sets move with the exercise; VoiceOver: Move up / Move down actions.
+- [ ] ··· → Remove exercise → it moves to "Removed" at the bottom with Bring back.
+- [ ] Chevron (top left) minimises: every tab shows the live bar above the tab bar (name, sets, clock); tap → back in. Force-quit → relaunch → bar / Resume still there, sets intact, rest timer resumes.
+- [ ] Finish with sets left → "Finish early?"; all done → summary. Finish with nothing logged → "Nothing logged yet".
+- [ ] Keyboard never covers the row being typed in (KeyboardAvoidingView). Dynamic Type XXL: table still readable.
+- [ ] Onboarding: new "How do you want to lift?" step after Goal; pick "I'll build my own" → Today shows "Build your first workout" → Create workout with a starting weight → Today lists it with Start. With Pro, next lifting days show that workout's name.
+- [ ] Plan settings: "Who builds the sessions" switches Camp / I build my own; preview updates.
+- [ ] Today always shows "Your workouts" / Create workout (Camp style too).
+- [ ] Onboarding look: accent eyebrow + big headline on every step, option cards fill on select; welcome shows "YOUR WEEK · {sport}" sample week assembling row by row (Reduce Motion: fades). Non-combat sport (e.g. Soccer): no sparring / fight / rounds words anywhere in onboarding.

@@ -45,7 +45,7 @@ export const PALETTES: Record<PaletteId, { name: string; colors: Palette }> = {
     },
   },
   blood_bone: {
-    name: 'Blood and bone',
+    name: 'Bone',
     colors: {
       bg: '#000000', surface: '#0F0D0B', surfaceRaised: '#1A1714', surfacePressed: '#24201C', border: '#24201C', borderStrong: '#3F3934',
       text: '#EDE4D3', textMuted: '#A89F92', textFaint: '#736B61',

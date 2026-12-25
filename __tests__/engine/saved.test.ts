@@ -1,6 +1,6 @@
 // Saved workouts used by the plan (Pro): a matching regular session is replaced by the athlete's own workout.
 import { addDays, adjustToday, generatePlan, safetyContext, type PlanInput } from '../../src/engine';
-import { inferRoles, matchSaved, savedSession, savedSlot, splitKinds, splitUses } from '../../src/engine/saved';
+import { inferRoles, matchOwn, matchSaved, savedSession, savedSlot, splitKinds, splitUses } from '../../src/engine/saved';
 import { estimateMinutes } from '../../src/engine/sessions';
 import { getExercise } from '../../src/engine/select';
 import type { CheckIn, PlannedExercise, PlannedSession, Profile, SavedWorkout } from '../../src/engine/types';
@@ -152,5 +152,28 @@ describe('plans with saved workouts', () => {
     const s = savedOnes(week1).find((x) => x.kind === 'lower')!;
     expect(s.exercises.map((e) => e.exerciseId)).toEqual(LEGS.exercises.map((e) => e.exerciseId));
     expect(week1.flatMap((x) => x.exercises).filter((e) => e.exerciseId === 'back_squat')).toHaveLength(1);
+  });
+});
+
+describe('own workouts (planStyle own)', () => {
+  const OWN: Profile = { ...PPL, planStyle: 'own' };
+  it('matchOwn prefers a fitting workout, else any, rotating; protective slots and phases stay Camp’s', () => {
+    expect(matchOwn({ kind: 'upper', variant: 'push' }, 'general', [PUSH, FULL], 0, 0)?.id).toBe('push');
+    expect(matchOwn({ kind: 'lower' }, 'general', [FULL], 0, 0)?.id).toBe('full');
+    expect([0, 1].map((o) => matchOwn({ kind: 'lower' }, 'general', [FULL, PUSH], 0, o)?.id)).toEqual(['full', 'push']);
+    for (const kind of ['lower_light', 'power', 'recovery', 'strength_endurance'] as const) expect(matchOwn({ kind }, 'general', [FULL], 0, 0)).toBeUndefined();
+    expect(matchOwn({ kind: 'lower' }, 'taper', [FULL], 0, 0)).toBeUndefined();
+    expect(matchOwn({ kind: 'lower' }, 'general', [{ ...FULL, planUse: false }], 0, 0)).toBeUndefined();
+  });
+  it('one full-body workout fills every regular day; Camp mode leaves a ppl split alone', () => {
+    const own = generatePlan(input(OWN, [FULL], { recurringSchedule: [] }));
+    const camp = generatePlan(input(PPL, [FULL], { recurringSchedule: [] }));
+    expect(savedOnes(camp)).toEqual([]);
+    const regular = own.filter((s) => ['lower', 'upper', 'full_body'].includes(s.kind));
+    expect(regular.length).toBeGreaterThan(0);
+    expect(regular.every((s) => s.origin === 'saved' && s.savedWorkoutId === 'full')).toBe(true);
+  });
+  it('no saved workouts → Camp’s plan, unchanged', () => {
+    expect(generatePlan(input(OWN, []))).toEqual(generatePlan(input(PPL, [])));
   });
 });

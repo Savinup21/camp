@@ -49,6 +49,11 @@ export interface Profile {
   favourites?: string[];
   /** Never (Pro): exercise ids Camp never picks. Absent and empty mean the same. */
   never?: string[];
+  /**
+   * Onboarding "How do you want to lift?". 'own': the athlete builds their workouts (and picks the weights); the
+   * plan puts them on the lifting days instead of Camp's sessions, and every safety pass still runs. Absent = 'camp'.
+   */
+  planStyle?: PlanStyle;
   /** 20–90 min. 30 / 45 / 60 are the classic buckets; anything else maps to the nearest (templates.ts → bucketFor). */
   sessionMinutes: number;
 }
@@ -299,8 +304,17 @@ export interface LoggedSet {
   /** The unit `load` was logged in. Shown in the athlete's current unit (state/loadUnits.ts). */
   units?: Units;
   rir?: number;
+  /** Absent = a working set. Warm-ups never count toward progression, bests or volume. */
+  kind?: SetKind;
   completedAt: string;
 }
+
+/** FormX set types (session screen): warm-up, drop set, to failure. A normal working set has no kind. */
+export type SetKind = 'warmup' | 'drop' | 'fail';
+
+/** Who builds the sessions: Camp, or the athlete (their saved workouts, scheduled by Camp). */
+export type PlanStyle = 'camp' | 'own';
+export const SET_KINDS: readonly SetKind[] = ['warmup', 'drop', 'fail'];
 
 // ---------- Exercise library ----------
 

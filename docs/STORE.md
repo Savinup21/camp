@@ -133,6 +133,7 @@ No league, team, school, athlete or brand names, logos or uniforms anywhere on a
 - [ ] Legal pages republished from `docs/legal/` (new name and wording), and their URLs in `src/config.ts → LINKS`.
 - [ ] App Store Connect privacy label filled from `docs/PRIVACY_LABEL.md`.
 - [ ] In-app purchases attached to the version, with review screenshots of the paywall.
+- [ ] `20261225000000_set_types_plan_style.sql` pushed BEFORE the build with the new session screen / "build my own" (otherwise logged_sets and profile sync stall on the new columns).
 - [ ] `20261223000000_food_plates.sql` pushed BEFORE the build that adds Fuel plates (otherwise food sync stalls on the new columns), and the `food-photo` Edge Function redeployed (description-only estimates).
 - [ ] Supabase migrations pushed: `20261219000000_sport_selected.sql`, `20261219010000_conversion_by_sport.sql`, `20261221000000_seasons.sql` (seasons table + cardio sport types). The app writes `seasons` rows as soon as a season sport sets dates; until the migration is pushed those rows wait in the local sync queue.
 - [ ] Production build made with `eas build --profile production`; the release guard and the sport guard must pass.

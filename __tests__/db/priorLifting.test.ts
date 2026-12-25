@@ -37,7 +37,7 @@ describe('migration: prior_lifting_days', () => {
     expect(Object.keys(after).filter((k) => k !== 'saved_workouts' && k !== 'seasons')).toEqual(Object.keys(before)); // saved_workouts (v15) and seasons (v16): new tables
     expect(after.saved_workouts).toEqual([]);
     for (const t of Object.keys(before)) {
-      const strip = (rows: Row[]) => rows.map(({ prior_lifting_days: _drop, layout: _later, ...rest }) => (t === 'logged_sets' ? (({ units: _u, ...r }) => r)(rest) : t === 'profile' ? (({ intensity: _i, favourites: _f, never: _n, ...r }) => r)(rest) : rest)); // layout v12; logged_sets.units v13; profile prefs v14
+      const strip = (rows: Row[]) => rows.map(({ prior_lifting_days: _drop, layout: _later, ...rest }) => (t === 'logged_sets' ? (({ units: _u, set_type: _st, ...r }) => r)(rest) : t === 'profile' ? (({ intensity: _i, favourites: _f, never: _n, plan_style: _ps, ...r }) => r)(rest) : rest)); // layout v12; logged_sets.units v13, set_type v18; profile prefs v14
       expect({ t, rows: strip(after[t]) }).toEqual({ t, rows: before[t] });
     }
     expect(after.profile.map((p) => p.prior_lifting_days)).toEqual([null]);

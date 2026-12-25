@@ -42,7 +42,7 @@ interface ProfileRow {
   id: string; sport: string; experience: string; age_band: string; bodyweight_kg: number | null; units: string;
   equipment: string; lifting_days: number; session_minutes: number; plan_start_date: string;
   goal: string | null; split: string | null; layout?: string | null;
-  intensity?: string | null; favourites?: string | null; never?: string | null;
+  intensity?: string | null; favourites?: string | null; never?: string | null; plan_style?: string | null;
 }
 
 export async function getProfile(db: Db): Promise<StoredProfile | null> {
@@ -62,13 +62,14 @@ export async function getProfile(db: Db): Promise<StoredProfile | null> {
   };
 }
 
-function withPrefs(r: ProfileRow): Pick<Profile, 'intensity' | 'favourites' | 'never'> {
+function withPrefs(r: ProfileRow): Pick<Profile, 'intensity' | 'favourites' | 'never' | 'planStyle'> {
   const favourites = parseIdList(r.favourites ?? null);
   const never = parseIdList(r.never ?? null);
   return {
     ...(r.intensity === 'normal' || r.intensity === 'hard' ? { intensity: r.intensity } : {}),
     ...(favourites ? { favourites } : {}),
     ...(never ? { never } : {}),
+    ...(r.plan_style === 'own' ? { planStyle: 'own' as const } : {}),
   };
 }
 
@@ -111,18 +112,18 @@ export function parseLayout(raw: string | null): WeekLayout | undefined {
 export async function saveProfile(db: Db, p: StoredProfile): Promise<void> {
   const t = nowIso();
   await db.runAsync(
-    `INSERT INTO profile (id, sport, experience, age_band, bodyweight_kg, units, equipment, lifting_days, session_minutes, plan_start_date, goal, split, layout, intensity, favourites, never, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO profile (id, sport, experience, age_band, bodyweight_kg, units, equipment, lifting_days, session_minutes, plan_start_date, goal, split, layout, intensity, favourites, never, plan_style, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET sport = excluded.sport, experience = excluded.experience, age_band = excluded.age_band,
        bodyweight_kg = excluded.bodyweight_kg, units = excluded.units, equipment = excluded.equipment,
        lifting_days = excluded.lifting_days, session_minutes = excluded.session_minutes,
        plan_start_date = excluded.plan_start_date, goal = excluded.goal, split = excluded.split, layout = excluded.layout,
-       intensity = excluded.intensity, favourites = excluded.favourites, never = excluded.never,
+       intensity = excluded.intensity, favourites = excluded.favourites, never = excluded.never, plan_style = excluded.plan_style,
        updated_at = excluded.updated_at, deleted_at = NULL`,
     [p.id, p.sport, p.experience, p.ageBand, p.bodyweightKg ?? null, p.units, JSON.stringify(p.equipment),
       p.liftingDaysPerWeek, p.sessionMinutes, p.planStartDate, p.goal ?? 'all_round', p.split ?? 'auto',
       p.layout && Object.keys(p.layout).length ? JSON.stringify(p.layout) : null,
-      p.intensity === 'hard' ? 'hard' : null, idListJson(p.favourites), idListJson(p.never), t, t],
+      p.intensity === 'hard' ? 'hard' : null, idListJson(p.favourites), idListJson(p.never), p.planStyle === 'own' ? 'own' : null, t, t],
   );
 }
 
@@ -493,11 +494,12 @@ export async function finishWorkout(db: Db, id: string, completedAt = nowIso()):
 }
 
 // ---------- logged sets ----------
-interface SetRow { id: string; session_id: string; exercise_id: string; set_index: number; reps: number; load: number | null; rir: number | null; completed_at: string; units?: string | null }
+interface SetRow { id: string; session_id: string; exercise_id: string; set_index: number; reps: number; load: number | null; rir: number | null; completed_at: string; units?: string | null; set_type?: string | null }
 const toSet = (r: SetRow): LoggedSet => ({
   id: r.id, sessionId: r.session_id, exerciseId: r.exercise_id, setIndex: r.set_index, reps: r.reps,
   completedAt: r.completed_at, ...(r.load !== null ? { load: r.load } : {}), ...(r.rir !== null ? { rir: r.rir } : {}),
   ...(r.units === 'kg' || r.units === 'lb' ? { units: r.units } : {}),
+  ...(r.set_type === 'warmup' || r.set_type === 'drop' || r.set_type === 'fail' ? { kind: r.set_type } : {}),
 });
 
 export async function getLoggedSets(db: Db): Promise<LoggedSet[]> {
@@ -508,10 +510,11 @@ export async function getLoggedSets(db: Db): Promise<LoggedSet[]> {
 export async function logSet(db: Db, s: LoggedSet): Promise<void> {
   const t = nowIso();
   await db.runAsync(
-    `INSERT INTO logged_sets (id, session_id, exercise_id, set_index, reps, load, units, rir, completed_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(id) DO UPDATE SET reps = excluded.reps, load = excluded.load, units = excluded.units, rir = excluded.rir, updated_at = excluded.updated_at`,
-    [s.id, s.sessionId, s.exerciseId, s.setIndex, s.reps, s.load ?? null, s.load !== undefined ? s.units ?? null : null, s.rir ?? null, s.completedAt, t, t],
+    `INSERT INTO logged_sets (id, session_id, exercise_id, set_index, reps, load, units, rir, set_type, completed_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET reps = excluded.reps, load = excluded.load, units = excluded.units, rir = excluded.rir,
+       set_type = excluded.set_type, updated_at = excluded.updated_at`,
+    [s.id, s.sessionId, s.exerciseId, s.setIndex, s.reps, s.load ?? null, s.load !== undefined ? s.units ?? null : null, s.rir ?? null, s.kind ?? null, s.completedAt, t, t],
   );
 }
 

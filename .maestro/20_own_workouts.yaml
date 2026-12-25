@@ -1,0 +1,44 @@
+# "I'll build my own" (onboarding) → Today asks for the first workout → build it with a starting weight → it's on
+# Today under "Your workouts", startable. "Create workout" stays on Today. Needs Pro (PRO_UNLOCKED build) for the
+# plan to place it on lifting days.
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- tapOn: "Boxing"
+- tapOn: "Get started"
+- tapOn: "Continue"            # what's hardest: none
+- tapOn: "Skip for now"        # training week
+- tapOn: "Makes sense"
+- tapOn: "Some experience"
+- tapOn: "18+"
+- tapOn: "Continue"
+- tapOn: "Continue"            # goal
+- assertVisible: "How do you want to lift?"
+- tapOn: "I’ll build my own.*"
+- assertVisible: "You build, Camp schedules"
+- tapOn: "Continue"
+- tapOn: "Full gym"
+- tapOn: "Continue"
+- tapOn: "3"
+- tapOn: "Continue"
+- tapOn: "I don.t lift yet"
+- runFlow: _onboard_finish.yaml
+- tapOn: "Start training"
+- tapOn:
+    text: "Not now|Maybe later|Close"
+    optional: true
+- assertVisible: "Build your first workout"
+- tapOn: "Create workout"
+- tapOn: "Workout name"
+- inputText: "Full body A"
+- tapOn: "Add exercise"
+- tapOn: "Search exercises"
+- inputText: "goblet"
+- tapOn: "Add .*Goblet.*"
+- tapOn: ".*Goblet.* starting weight in kg"
+- inputText: "20"
+- tapOn: "Save workout"
+- assertVisible: "Your workouts"
+- assertVisible: "Full body A"
+- assertVisible: "Create workout"

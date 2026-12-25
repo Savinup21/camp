@@ -1,37 +1,33 @@
-# Log a full session with a swap and an undo; force-quit mid-session; resume on the right exercise.
+# Session screen (FormX layout, one list): log a set, delete it and undo, swap an exercise, force-quit mid-session,
+# come back through the live bar / Resume, log the rest, finish.
 appId: ${APP_ID}
 ---
 - runFlow: _onboard.yaml
 - tapOn: "Week"
 - tapOn: ".*session.*"         # first lifting day this week
 - tapOn: "Start session"
-- tapOn: "Log set 1"
-- tapOn: "Undo last set"
-- assertVisible: "Log set 1"
-- tapOn: "Log set 1"
-- tapOn: "Swap"
+- assertVisible: "TIME"
+- tapOn: "Log .* set 1"
+# Delete the logged set (long-press its row), then undo.
+- longPressOn: ".* set 1 reps, logged"
+- tapOn: "Delete"
+- tapOn: "Undo"
+- assertVisible: ".* set 1 reps, logged"
+# Swap the first exercise from its menu.
+- tapOn: "More options for .*"
+- tapOn: "Swap exercise"
 - tapOn: "Swap to .*"
-- tapOn: "Log set 2"
 - stopApp                      # force-quit mid-session
 - launchApp
-- tapOn: "Resume session"
-- assertVisible: "Log set 3|Next exercise"
+- tapOn: "Resume session|Session in progress.*"
+- assertVisible: ".* set 1 reps, logged"
 - repeat:
     while:
-      notVisible: "Finish session"
+      visible: "Log .* set .*"
     commands:
-      - runFlow:
-          when:
-            visible: "Log set .*"
-          commands:
-            - tapOn: "Log set .*"
-            - tapOn:
-                text: "Skip"
-                optional: true
-      - runFlow:
-          when:
-            visible: "Next exercise"
-          commands:
-            - tapOn: "Next exercise"
-- tapOn: "Finish session"
+      - tapOn: "Log .* set .*"
+      - tapOn:
+          text: "Skip"
+          optional: true
+- tapOn: "Finish"
 - assertVisible: "Session done"
