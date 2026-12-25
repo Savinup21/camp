@@ -2,8 +2,9 @@
 import type { FoodEntry } from '../../src/nutrition/types';
 import {
   dayTitle, frequentMeals, groupMeals, historyByDay, itemsFromEntries, itemsFromPhoto, normalizeName, plateEntries, plateItem,
-  plateTotals, portionMax, relogEntries, scaleItem, weekAverage, weekBars,
+  plateRange, plateTotals, portionMax, relogEntries, scaleItem, swapAlternative, weekAverage, weekBars,
 } from '../../src/nutrition/plate';
+import { readEstimate } from '../../src/nutrition/photoLogic';
 import { EMPTY_DRAFT, hasResumableDraft } from '../../src/state/plateDraftCore';
 
 const ids = (p: string) => (n: number) => `${p}${n}`;
@@ -164,5 +165,55 @@ describe('resume banner', () => {
     expect(hasResumableDraft({ ...EMPTY_DRAFT, status: 'draft', items: [plateItem('a', 'x', { grams: 1, kcal: 1, proteinG: 0, carbsG: 0, fatG: 0 })] })).toBe(true);
     expect(hasResumableDraft({ ...EMPTY_DRAFT, status: 'error', hint: 'rice' })).toBe(true);
     expect(hasResumableDraft({ ...EMPTY_DRAFT, status: 'error' })).toBe(false);
+  });
+});
+
+describe('photo estimate v2 on the plate', () => {
+  const rice = {
+    name: 'White rice', grams: 200, kcal: 260, proteinG: 5.4, carbsG: 56, fatG: 0.6, confidence: 'medium' as const,
+    gramsLow: 150, gramsHigh: 300, portion: 'about 1 cup', cooking: 'boiled' as const, basis: 'usda' as const, sourceId: '168878',
+    alternatives: [{ name: 'Brown rice', per100: { kcal: 123, protein: 2.7, carbs: 26, fat: 1 } }],
+  };
+  const oil = { name: 'Olive oil', grams: 10, kcal: 88, proteinG: 0, carbsG: 0, fatG: 10, confidence: 'low' as const, hidden: true, basis: 'estimate' as const };
+
+  it('carries the detail; assumed items go last', () => {
+    const [a, b] = itemsFromPhoto([oil, rice], ids('p'));
+    expect(a!.name).toBe('White rice');
+    expect(a!.estimate).toMatchObject({ low: 0.75, high: 1.5, portion: 'about 1 cup', cooking: 'boiled', basis: 'usda' });
+    expect(b!.estimate).toMatchObject({ hidden: true, low: 1, high: 1, alternatives: [] });
+  });
+  it('swap → alternative’s values at the same portion; the old food becomes swappable back', () => {
+    const [a] = itemsFromPhoto([rice], ids('p'));
+    const s = swapAlternative(scaleItem(a!, 100), 0);
+    expect(s).toMatchObject({ id: 'p0', name: 'Brown rice', grams: 100, kcal: 123, carbsG: 26 });
+    expect(s.estimate!.basis).toBe('estimate');
+    expect(s.estimate!.alternatives[0]).toEqual({ name: 'White rice', per100: { kcal: 130, protein: 2.7, carbs: 28, fat: 0.3 } });
+    const back = swapAlternative(s, 0);
+    expect(back).toMatchObject({ name: 'White rice', kcal: 130 });
+    expect(swapAlternative(a!, 5)).toBe(a);
+    expect(swapAlternative(plateItem('x', 'Egg', { grams: 50, kcal: 70, proteinG: 6, carbsG: 0, fatG: 5 }), 0).name).toBe('Egg');
+  });
+  it('plate range follows portions; items without an estimate count as exact', () => {
+    const items = [...itemsFromPhoto([rice], ids('p')), plateItem('m', 'Milk', { grams: 250, kcal: 160, proteinG: 8, carbsG: 12, fatG: 9 })];
+    expect(plateRange(items)).toEqual({ low: 355, high: 550 });
+    expect(plateRange([scaleItem(items[0]!, 100)])).toEqual({ low: 98, high: 195 });
+  });
+});
+
+describe('readEstimate (server reply → app)', () => {
+  it('keeps valid v2 fields, drops bad ones, reads a v1 reply', () => {
+    const r = readEstimate({ mealName: ' Rice bowl ', items: [
+      { name: 'Rice', grams: 200, kcal: 260, proteinG: 5, carbsG: 56, fatG: 1, confidence: 'high', gramsLow: 150, gramsHigh: 250, cooking: 'boiled', basis: 'usda',
+        per100: { kcal: 130, protein: 2.5, carbs: 28, fat: 0.5 }, alternatives: [{ name: 'Brown rice', per100: { kcal: 123, protein: 2.7, carbs: 26, fat: 1 } }, { name: 'bad' }] },
+      { name: 'Odd', grams: 50, kcal: 70, proteinG: 1, carbsG: 1, fatG: 1, confidence: 'x', gramsLow: 80, gramsHigh: 20, cooking: 'nuked', basis: 'magic' },
+      { name: 'Broken', grams: 'x' },
+    ] })!;
+    expect(r.mealName).toBe('Rice bowl');
+    expect(r.items).toHaveLength(2);
+    expect(r.items[0]).toMatchObject({ gramsLow: 150, cooking: 'boiled', basis: 'usda' });
+    expect(r.items[0]!.alternatives).toHaveLength(1);
+    expect(r.items[1]).toEqual({ name: 'Odd', grams: 50, kcal: 70, proteinG: 1, carbsG: 1, fatG: 1, confidence: 'low', basis: 'estimate' });
+    expect(readEstimate({})).toBeNull();
+    expect(readEstimate(null)).toBeNull();
   });
 });

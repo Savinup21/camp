@@ -3,7 +3,7 @@
 // as one FoodEntry per item sharing a plate id. History shows meals: a plate, or a single food on its own.
 // Pure → tested. No React, no I/O.
 import { addDays, sumTotals, type Totals } from '../engine';
-import type { PhotoItem } from './photoLogic';
+import type { Alternative, Basis, Cooking, PhotoItem } from './photoLogic';
 import type { FoodEntry, FoodSource, Meal } from './types';
 
 export type Confidence = 'low' | 'medium' | 'high';
@@ -19,6 +19,16 @@ export interface PlateItem extends Amounts {
   base: Amounts;
   /** Photo estimates only. */
   confidence?: Confidence;
+  /** Photo estimates (v2): the detail behind the numbers. */
+  estimate?: EstimateDetail;
+}
+
+/** What the estimate knew about an item: shown on the plate, never logged (entries keep only the numbers). */
+export interface EstimateDetail {
+  /** Portion range as fractions of the starting grams (so it follows the slider). */
+  low: number; high: number;
+  portion?: string; cooking?: Cooking; hidden?: boolean; basis: Basis;
+  alternatives: Alternative[];
 }
 
 export const PORTION_MIN = 5;
@@ -29,12 +39,12 @@ export const portionMax = (item: PlateItem): number => Math.max(500, Math.ceil((
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const amounts = (a: Amounts): Amounts => ({ grams: a.grams, kcal: a.kcal, proteinG: a.proteinG, carbsG: a.carbsG, fatG: a.fatG });
 
-export function plateItem(id: string, name: string, a: Amounts, source: FoodSource = 'custom', extra: { sourceId?: string; confidence?: Confidence } = {}): PlateItem {
+export function plateItem(id: string, name: string, a: Amounts, source: FoodSource = 'custom', extra: { sourceId?: string; confidence?: Confidence; estimate?: EstimateDetail } = {}): PlateItem {
   const clean: Amounts = {
     grams: Math.max(0, Math.round(a.grams)), kcal: Math.max(0, Math.round(a.kcal)),
     proteinG: Math.max(0, r1(a.proteinG)), carbsG: Math.max(0, r1(a.carbsG)), fatG: Math.max(0, r1(a.fatG)),
   };
-  return { id, name: name.trim(), source, ...clean, base: clean, ...(extra.sourceId ? { sourceId: extra.sourceId } : {}), ...(extra.confidence ? { confidence: extra.confidence } : {}) };
+  return { id, name: name.trim(), source, ...clean, base: clean, ...(extra.sourceId ? { sourceId: extra.sourceId } : {}), ...(extra.confidence ? { confidence: extra.confidence } : {}), ...(extra.estimate ? { estimate: extra.estimate } : {}) };
 }
 
 /** New portion → macros follow, in proportion to the item's starting values. A 0 g base keeps its numbers. */
@@ -47,9 +57,48 @@ export function scaleItem(item: PlateItem, grams: number): PlateItem {
 
 export const plateTotals = (items: readonly Amounts[]): Totals => sumTotals(items);
 
-/** Photo estimate → draft items. */
+/** Photo estimate → draft items. Assumed items (cooking oil, dressing) go last: they're the ones to check. */
 export function itemsFromPhoto(items: readonly PhotoItem[], id: (n: number) => string): PlateItem[] {
-  return items.map((p, n) => plateItem(id(n), p.name, p, 'photo', { confidence: p.confidence }));
+  const ordered = [...items.filter((p) => !p.hidden), ...items.filter((p) => p.hidden)];
+  return ordered.map((p, n) => plateItem(id(n), p.name, p, 'photo', {
+    confidence: p.confidence,
+    estimate: {
+      low: p.grams > 0 && p.gramsLow !== undefined ? p.gramsLow / p.grams : 1,
+      high: p.grams > 0 && p.gramsHigh !== undefined ? p.gramsHigh / p.grams : 1,
+      ...(p.portion ? { portion: p.portion } : {}), ...(p.cooking ? { cooking: p.cooking } : {}), ...(p.hidden ? { hidden: true } : {}),
+      basis: p.basis ?? 'estimate', alternatives: p.alternatives ?? [],
+    },
+  }));
+}
+
+/**
+ * "Not right?" → one of the estimate's alternatives. Same portion, the alternative's per-100 g; the old name
+ * becomes an alternative so it can be swapped back. Basis drops to 'estimate' (USDA checked the old food only).
+ */
+export function swapAlternative(item: PlateItem, index: number): PlateItem {
+  const alt = item.estimate?.alternatives[index];
+  if (!item.estimate || !alt) return item;
+  const g = item.grams;
+  const per = (v: number) => (v * g) / 100;
+  const current: Alternative | null = item.grams > 0
+    ? { name: item.name, per100: { kcal: Math.round((item.kcal / g) * 100), protein: r1((item.proteinG / g) * 100), carbs: r1((item.carbsG / g) * 100), fat: r1((item.fatG / g) * 100) } }
+    : null;
+  const alternatives = [...(current ? [current] : []), ...item.estimate.alternatives.filter((_, i) => i !== index)].slice(0, 3);
+  const next = plateItem(item.id, alt.name, { grams: g, kcal: per(alt.per100.kcal), proteinG: per(alt.per100.protein), carbsG: per(alt.per100.carbs), fatG: per(alt.per100.fat) }, item.source, {
+    ...(item.confidence ? { confidence: item.confidence } : {}),
+    estimate: { ...item.estimate, basis: 'estimate', alternatives },
+  });
+  return next; // the portion range is stored as fractions, so it still applies
+}
+
+/** The plate's calorie range from each estimated item's portion range (items without one count as exact). */
+export function plateRange(items: readonly PlateItem[]): { low: number; high: number } {
+  let low = 0; let high = 0;
+  for (const i of items) {
+    low += i.kcal * (i.estimate?.low ?? 1);
+    high += i.kcal * (i.estimate?.high ?? 1);
+  }
+  return { low: Math.round(low), high: Math.round(high) };
 }
 
 /** Logged foods → draft items (edit a meal, or start from one you've eaten before). Portions scale from what was logged. */

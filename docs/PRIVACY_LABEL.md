@@ -16,7 +16,7 @@ These are collected only when the athlete signs in with Apple, so their training
 | Health & Fitness → **Health** (body weight) | One current body-weight number, optional, to size nutrition ranges — not tracked over time | App Functionality |
 | Health & Fitness → **Fitness** (goal, cardio) | Nutrition goal (cut / build / maintain / recomp, age, height, sex, activity, optional target weight + timeline) and logged cardio | App Functionality |
 | Health & Fitness → **Fitness** (diet) | Logged food: name, amount, calories, protein, carbs, fat, optional note | App Functionality |
-| User Content → **Photos or Videos** | Meal photo, only when the athlete uses a photo estimate (one-time consent). Downscaled, sent to OpenAI via our server for the estimate, not stored by us | App Functionality |
+| User Content → **Photos or Videos** | Meal photo(s) (up to 3 angles of one meal), only when the athlete uses a photo estimate (one-time consent). Downscaled to 1024 px, sent to OpenAI via our server for the estimate, not stored by us | App Functionality |
 | User Content → **Other User Content** | The athlete's description of a meal ("chicken burrito, no cheese"), only when they use the food estimate, with or without a photo. Sent to OpenAI via our server for the estimate, not stored by us. Meal names they type are stored with their food log (synced when signed in) | App Functionality |
 | Purchases → **Purchase History** | Subscription status (RevenueCat) | App Functionality |
 

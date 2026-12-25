@@ -7,7 +7,7 @@ import { ActivityIndicator, Image, ScrollView, TextInput, View } from 'react-nat
 import { useAuth } from '../src/auth/AuthProvider';
 import { FEATURES } from '../src/config';
 import { localToday, newId } from '../src/lib/ids';
-import { givePhotoConsent, hasPhotoConsent, PHOTO_ERROR_COPY, photoErrorCopy, takePhoto } from '../src/nutrition/photo';
+import { givePhotoConsent, hasPhotoConsent, MAX_PHOTOS, PHOTO_ERROR_COPY, photoErrorCopy, takePhoto } from '../src/nutrition/photo';
 import { frequentMeals, groupMeals, itemsFromEntries, type FrequentMeal } from '../src/nutrition/plate';
 import { MEALS, type Meal } from '../src/nutrition/types';
 import { useApp } from '../src/state/AppData';
@@ -31,7 +31,10 @@ export default function VisionLab() {
   const { data } = useApp();
   const plate = usePlateDraft();
   const [stage, setStage] = useState<Stage>('loading');
-  const [photo, setPhoto] = useState<string | null>(null);
+  // Up to 3 angles of the same meal: more angles → better portion sizes.
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [shown, setShown] = useState(0);
+  const photo = photos[Math.min(shown, photos.length - 1)] ?? null;
   const [hint, setHint] = useState('');
   const [error, setError] = useState<string | null>(null);
   const today = localToday();
@@ -43,15 +46,20 @@ export default function VisionLab() {
     setError(null);
     const shot = await takePhoto(from);
     if ('error' in shot) { if (shot.error !== 'cancelled') setError(photoErrorCopy(shot.error, FEATURES.PRO_UNLOCKED)); return; }
-    setPhoto(shot.base64);
+    setPhotos((p) => { const next = [...p, shot.base64].slice(0, MAX_PHOTOS); setShown(next.length - 1); return next; });
     haptics.select();
   };
 
-  const canAnalyse = !!photo || hint.trim().length >= 2;
+  const removeShown = () => {
+    setPhotos((p) => p.filter((_, i) => i !== Math.min(shown, p.length - 1)));
+    setShown(0);
+    haptics.select();
+  };
+  const canAnalyse = photos.length > 0 || hint.trim().length >= 2;
   const analyse = () => {
     if (!canAnalyse) return;
-    void plate.analyze(photo, hint.trim());
     plate.setMeta({ date, meal });
+    void plate.analyze(photos, hint.trim());
     router.replace('/plate');
   };
 
@@ -103,11 +111,22 @@ export default function VisionLab() {
             {(['tl', 'tr', 'bl', 'br'] as const).map((c) => <View key={c} style={[styles.bracket, styles[c]]} />)}
             {photo ? (
               <>
-                <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.photo} resizeMode="cover" accessibilityLabel="Your food photo" />
-                <Pressy onPress={() => { setPhoto(null); haptics.select(); }} style={styles.retake} accessibilityLabel="Remove photo">
+                <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.photo} resizeMode="cover"
+                  accessibilityLabel={photos.length > 1 ? `Food photo ${Math.min(shown, photos.length - 1) + 1} of ${photos.length}` : 'Your food photo'} />
+                <Pressy onPress={removeShown} style={styles.retake} accessibilityLabel="Remove this photo">
                   <Icon name="arrow.counterclockwise" size={13} color="#fff" weight="bold" />
                   <T variant="caption" color="#fff" style={{ fontWeight: '600' }}>Retake</T>
                 </Pressy>
+                {photos.length > 1 ? (
+                  <View style={styles.thumbs}>
+                    {photos.map((p, i) => (
+                      <Pressy key={i} onPress={() => setShown(i)} accessibilityLabel={`Show photo ${i + 1}`}
+                        style={[styles.thumb, i === Math.min(shown, photos.length - 1) && styles.thumbOn]}>
+                        <Image source={{ uri: `data:image/jpeg;base64,${p}` }} style={styles.photo} resizeMode="cover" />
+                      </Pressy>
+                    ))}
+                  </View>
+                ) : null}
               </>
             ) : (
               <View style={styles.placeholder}>
@@ -118,10 +137,17 @@ export default function VisionLab() {
             )}
           </View>
 
-          <View style={styles.captureRow}>
-            <Button label="Camera" kind="secondary" size="md" icon="camera" style={{ flex: 1 }} onPress={() => { void shoot('camera'); }} />
-            <Button label="Library" kind="secondary" size="md" icon="photo" style={{ flex: 1 }} onPress={() => { void shoot('library'); }} />
-          </View>
+          {photos.length < MAX_PHOTOS ? (
+            <View style={styles.captureRow}>
+              <Button label={photos.length ? 'Add angle' : 'Camera'} kind="secondary" size="md" icon="camera" style={{ flex: 1 }} onPress={() => { void shoot('camera'); }} />
+              <Button label="Library" kind="secondary" size="md" icon="photo" style={{ flex: 1 }} onPress={() => { void shoot('library'); }} />
+            </View>
+          ) : null}
+          {photos.length > 0 ? (
+            <T variant="caption" color={color.textFaint} center>
+              {photos.length < MAX_PHOTOS ? `${photos.length} of ${MAX_PHOTOS} · a side-on shot helps judge depth, a label shot gets exact numbers` : `${MAX_PHOTOS} angles — that’s the most one estimate uses`}
+            </T>
+          ) : null}
 
           {frequent.length > 0 ? (
             <View style={{ gap: space.sm }}>
@@ -149,7 +175,7 @@ export default function VisionLab() {
           {error ? <T variant="footnote" color={color.warning} accessibilityLiveRegion="polite">{error}</T> : null}
 
           <Button label="Analyse this plate" icon="sparkles" disabled={!canAnalyse} onPress={analyse} />
-          {!photo ? <T variant="caption" color={color.textFaint} center>No photo? Describe the food above and tap Analyse.</T> : null}
+          {!photos.length ? <T variant="caption" color={color.textFaint} center>No photo? Describe the food above and tap Analyse.</T> : null}
         </>
       ) : null}
     </ScrollView>
@@ -173,6 +199,9 @@ const styles = themed(() => ({
   bl: { bottom: space.sm, left: space.sm, borderBottomWidth: 2.5, borderLeftWidth: 2.5, borderBottomLeftRadius: 6 },
   br: { bottom: space.sm, right: space.sm, borderBottomWidth: 2.5, borderRightWidth: 2.5, borderBottomRightRadius: 6 },
   captureRow: { flexDirection: 'row', gap: space.sm },
+  thumbs: { position: 'absolute', left: space.sm, bottom: space.sm, flexDirection: 'row', gap: 6 },
+  thumb: { width: 40, height: 40, borderRadius: 8, overflow: 'hidden', borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
+  thumbOn: { borderColor: '#fff' },
   bleed: { marginHorizontal: -GUTTER },
   chips: { gap: space.sm, paddingHorizontal: GUTTER },
   chip: { paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: color.surface, gap: 2, minHeight: 44 },

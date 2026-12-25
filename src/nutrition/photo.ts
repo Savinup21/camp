@@ -1,4 +1,5 @@
-// Food-photo estimate client (D8). Photo → downscale on device (512 px JPEG) → `food-photo` Edge Function → items.
+// Food-photo estimate client (D8). Up to 3 photos → downscale on device (1024 px JPEG: enough detail for portion
+// size and labels, still small) → `food-photo` Edge Function → items (v2: ranges, per-100 g, USDA check, alternatives).
 // The photo is sent only after one-time consent, never stored by us, and never kept on the phone after the call.
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -6,9 +7,12 @@ import { getDb } from '../db/client';
 import { kvGet, kvSet } from '../db/repos';
 import { supabase } from '../sync/supabase';
 
-import type { PhotoItem } from './photoLogic';
+import { readEstimate, type PhotoEstimate } from './photoLogic';
 
-export { rescale, type PhotoItem } from './photoLogic';
+export { rescale, type PhotoEstimate, type PhotoItem } from './photoLogic';
+
+/** Angles of one meal per estimate (the server's limit too). */
+export const MAX_PHOTOS = 3;
 
 export type PhotoError = 'sign_in_required' | 'pro_required' | 'daily_limit' | 'not_configured' | 'offline' | 'failed' | 'permission' | 'cancelled' | 'bad_request';
 
@@ -23,29 +27,33 @@ export async function takePhoto(from: 'camera' | 'library'): Promise<{ base64: s
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8, allowsEditing: false };
   const res = from === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
   if (res.canceled || !res.assets[0]) return { error: 'cancelled' };
-  const ref = await ImageManipulator.manipulate(res.assets[0].uri).resize({ width: 512 }).renderAsync();
-  const out = await ref.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64: true });
+  const { width = 1024, height = 1024 } = res.assets[0];
+  // Longest side 1024 px (never upscaled).
+  const resize = width >= height ? { width: Math.min(1024, width) } : { height: Math.min(1024, height) };
+  const ref = await ImageManipulator.manipulate(res.assets[0].uri).resize(resize).renderAsync();
+  const out = await ref.saveAsync({ compress: 0.72, format: SaveFormat.JPEG, base64: true });
   return out.base64 ? { base64: out.base64 } : { error: 'failed' };
 }
 
 const STATUS: Record<number, PhotoError> = { 400: 'bad_request', 401: 'sign_in_required', 403: 'pro_required', 429: 'daily_limit', 503: 'not_configured' };
 
 /**
- * `base64`: the photo, or null for a text-only estimate (FormX). `hint`: the athlete's description ("chicken
- * burrito, no cheese"); required without a photo. The server tidies and caps it.
+ * `photos`: up to 3 angles of one meal, or none for a text-only estimate (FormX). `hint`: the athlete's description
+ * ("chicken burrito, no cheese"); required without a photo. The server tidies and caps it.
  */
-export async function estimatePhoto(base64: string | null, hint = ''): Promise<{ items: PhotoItem[] } | { error: PhotoError }> {
+export async function estimatePhoto(photos: readonly string[], hint = ''): Promise<PhotoEstimate | { error: PhotoError }> {
   if (!supabase) return { error: 'not_configured' };
+  const list = photos.slice(0, MAX_PHOTOS);
+  // One photo goes as v1 `image` too, so an older server still answers.
   const { data, error } = await supabase.functions.invoke('food-photo', {
-    method: 'POST', body: { ...(base64 ? { image: base64 } : {}), ...(hint.trim() ? { hint: hint.trim() } : {}) },
+    method: 'POST', body: { ...(list.length ? { images: list, image: list[0] } : {}), ...(hint.trim() ? { hint: hint.trim() } : {}) },
   });
   if (error) {
     const status = (error as { context?: { status?: number } }).context?.status;
     if (status && STATUS[status]) return { error: STATUS[status] };
     return { error: status ? 'failed' : 'offline' };
   }
-  const items = (data as { items?: PhotoItem[] } | null)?.items;
-  return Array.isArray(items) ? { items } : { error: 'failed' };
+  return readEstimate(data) ?? { error: 'failed' };
 }
 
 export const PHOTO_ERROR_COPY: Record<PhotoError, string> = {

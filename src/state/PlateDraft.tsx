@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { FEATURES } from '../config';
 import { newId } from '../lib/ids';
 import { estimatePhoto, photoErrorCopy } from '../nutrition/photo';
-import { itemsFromPhoto, plateItem, scaleItem, type PlateItem } from '../nutrition/plate';
+import { itemsFromPhoto, plateItem, scaleItem, swapAlternative, type PlateItem } from '../nutrition/plate';
 import type { Meal } from '../nutrition/types';
 
 import { EMPTY_DRAFT, type DraftOrigin, type PlateDraft } from './plateDraftCore';
@@ -15,13 +15,15 @@ export { EMPTY_DRAFT, hasResumableDraft, type DraftOrigin, type DraftStatus, typ
 
 interface Ctx {
   draft: PlateDraft;
-  /** Photo and/or description → estimate. Replaces the whole draft. */
-  analyze(photo: string | null, hint: string): Promise<void>;
+  /** Photos (≤ 3 angles) and/or a description → estimate. Replaces the whole draft. */
+  analyze(photos: string[], hint: string): Promise<void>;
   retry(): Promise<void>;
   /** Start from known items (a meal eaten before, or a logged meal being edited). */
   seed(items: PlateItem[], o: { origin: DraftOrigin; name?: string; meal?: Meal | null; date?: string | null; edit?: PlateDraft['edit'] }): void;
   setGrams(id: string, grams: number): void;
   rename(id: string, name: string): void;
+  /** Replace an estimated item with one of its alternatives (same portion). */
+  swap(id: string, alternative: number): void;
   add(item: Omit<PlateItem, 'id' | 'base' | 'source'>): void;
   remove(id: string): void;
   setMeta(m: Partial<Pick<PlateDraft, 'name' | 'meal' | 'date'>>): void;
@@ -35,27 +37,30 @@ export function PlateDraftProvider({ children }: { children: ReactNode }) {
   // A newer analysis (or a discard) makes an older one's answer stale: it's dropped when it lands.
   const run = useRef(0);
 
-  const analyze = useCallback(async (photo: string | null, hint: string) => {
+  const analyze = useCallback(async (photos: string[], hint: string) => {
     const ticket = ++run.current;
-    setDraft({ ...EMPTY_DRAFT, status: 'analyzing', origin: photo ? 'photo' : 'text', photo, hint });
-    const res = await estimatePhoto(photo, hint);
+    // Meal and day picked on Vision log before analysing survive the reset.
+    setDraft((d) => ({ ...EMPTY_DRAFT, status: 'analyzing', origin: photos.length ? 'photo' : 'text', photos, hint, meal: d.meal, date: d.date }));
+    const res = await estimatePhoto(photos, hint);
     if (ticket !== run.current) return;
     if ('error' in res) {
       setDraft((d) => ({ ...d, status: 'error', error: photoErrorCopy(res.error, FEATURES.PRO_UNLOCKED) }));
       return;
     }
-    setDraft((d) => ({ ...d, status: 'draft', items: itemsFromPhoto(res.items, () => newId()), error: null }));
+    // The estimate's meal name fills the name field unless the athlete already typed one.
+    setDraft((d) => ({ ...d, status: 'draft', items: itemsFromPhoto(res.items, () => newId()), error: null, name: d.name || res.mealName || '' }));
   }, []);
 
   const value = useMemo<Ctx>(() => ({
     draft,
     analyze,
-    retry: () => analyze(draft.photo, draft.hint),
+    retry: () => analyze(draft.photos, draft.hint),
     seed: (items, o) => {
       run.current++;
       setDraft({ ...EMPTY_DRAFT, status: 'draft', origin: o.origin, items, name: o.name ?? '', meal: o.meal ?? null, date: o.date ?? null, edit: o.edit ?? null });
     },
     setGrams: (id, grams) => setDraft((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? scaleItem(i, grams) : i)) })),
+    swap: (id, n) => setDraft((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? swapAlternative(i, n) : i)) })),
     rename: (id, name) => setDraft((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? { ...i, name } : i)) })),
     add: (item) => setDraft((d) => ({ ...d, status: 'draft', error: null, items: [...d.items, plateItem(newId(), item.name, item)] })),
     remove: (id) => setDraft((d) => ({ ...d, items: d.items.filter((i) => i.id !== id) })),

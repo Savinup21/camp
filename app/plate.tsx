@@ -10,7 +10,8 @@ import { nowIso } from '../src/db/driver';
 import { addDays } from '../src/engine';
 import { localToday, newId } from '../src/lib/ids';
 import { mealForHour } from '../src/nutrition/day';
-import { plateEntries, plateTotals, PORTION_MIN, PORTION_STEP, portionMax, type PlateItem } from '../src/nutrition/plate';
+import { COOKING_LABEL } from '../src/nutrition/photoLogic';
+import { plateEntries, plateRange, plateTotals, PORTION_MIN, PORTION_STEP, portionMax, type PlateItem } from '../src/nutrition/plate';
 import { MEALS, type Meal } from '../src/nutrition/types';
 import { useApp } from '../src/state/AppData';
 import { usePlateDraft } from '../src/state/PlateDraft';
@@ -39,6 +40,9 @@ export default function PlateScreen() {
   const meal: Meal = draft.meal ?? mealForHour(new Date().getHours());
   const date = draft.date ?? today;
   const totals = useMemo(() => plateTotals(draft.items), [draft.items]);
+  // Portion uncertainty from the estimate, shown only when it's a real spread.
+  const range = useMemo(() => plateRange(draft.items), [draft.items]);
+  const showRange = range.high - range.low >= Math.max(40, totals.kcal * 0.08);
   const analyzing = draft.status === 'analyzing';
   const editing = !!draft.edit;
   const canLog = draft.status === 'draft' && draft.items.some((i) => i.name.trim() && (i.grams > 0 || i.kcal > 0));
@@ -110,7 +114,7 @@ export default function PlateScreen() {
             <T variant="headline">Couldn’t estimate that</T>
             <T variant="footnote" color={color.textMuted} center accessibilityLiveRegion="polite">{draft.error}</T>
             <View style={{ flexDirection: 'row', gap: space.sm, alignSelf: 'stretch' }}>
-              {draft.photo || draft.hint ? <Button label="Retry" size="md" style={{ flex: 1 }} onPress={() => { void plate.retry(); }} /> : null}
+              {draft.photos.length > 0 || draft.hint ? <Button label="Retry" size="md" style={{ flex: 1 }} onPress={() => { void plate.retry(); }} /> : null}
               <Button label="Change photo" kind="secondary" size="md" style={{ flex: 1 }} onPress={() => router.replace({ pathname: '/food-photo', params: { date } })} />
             </View>
             <Button label="Add items yourself" kind="ghost" size="md" onPress={() => setAdding(true)} />
@@ -126,7 +130,7 @@ export default function PlateScreen() {
         ) : null}
 
         {!analyzing && draft.status === 'draft' ? draft.items.map((i) => (
-          <ItemCard key={i.id} item={i} onGrams={(g) => plate.setGrams(i.id, g)} onRename={(n) => plate.rename(i.id, n)}
+          <ItemCard key={i.id} item={i} onGrams={(g) => plate.setGrams(i.id, g)} onRename={(n) => plate.rename(i.id, n)} onSwap={(n) => { plate.swap(i.id, n); haptics.select(); }}
             onRemove={() => { plate.remove(i.id); haptics.select(); }} />
         )) : null}
 
@@ -140,10 +144,10 @@ export default function PlateScreen() {
 
       {draft.status === 'draft' ? (
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
-          <View style={styles.totals} accessible accessibilityLabel={`Total ${totals.kcal} calories, protein ${totals.protein} grams, carbs ${totals.carbs} grams, fat ${totals.fat} grams`}>
+          <View style={styles.totals} accessible accessibilityLabel={`Total ${totals.kcal} calories${showRange ? `, likely between ${range.low} and ${range.high}` : ''}, protein ${totals.protein} grams, carbs ${totals.carbs} grams, fat ${totals.fat} grams`}>
             <View style={{ flex: 1 }}>
               <T variant="title2" tabular style={{ fontWeight: '800' }}>{totals.kcal.toLocaleString()}</T>
-              <T variant="caption" color={color.textFaint}>kcal total</T>
+              <T variant="caption" color={color.textFaint} tabular>{showRange ? `kcal · likely ${range.low.toLocaleString()}–${range.high.toLocaleString()}` : 'kcal total'}</T>
             </View>
             {([['P', totals.protein, MACRO().protein], ['C', totals.carbs, MACRO().carbs], ['F', totals.fat, MACRO().fat]] as const).map(([l, v, c]) => (
               <View key={l} style={{ alignItems: 'center', minWidth: 48 }}>
@@ -168,8 +172,17 @@ export default function PlateScreen() {
   );
 }
 
-function ItemCard({ item, onGrams, onRename, onRemove }: { item: PlateItem; onGrams: (g: number) => void; onRename: (n: string) => void; onRemove: () => void }) {
+const BASIS_TAG = { label: 'FROM LABEL', usda: 'USDA-CHECKED', estimate: null } as const;
+
+function ItemCard({ item, onGrams, onRename, onRemove, onSwap }: {
+  item: PlateItem; onGrams: (g: number) => void; onRename: (n: string) => void; onRemove: () => void; onSwap: (n: number) => void;
+}) {
   const c = MACRO();
+  const est = item.estimate;
+  const facts = [est?.portion, est?.cooking ? COOKING_LABEL[est.cooking] : null].filter(Boolean).join(' · ');
+  const tag = est ? BASIS_TAG[est.basis] : null;
+  const lowG = est ? Math.round(item.grams * est.low) : 0;
+  const highG = est ? Math.round(item.grams * est.high) : 0;
   const cells = [
     { label: 'kcal', value: item.kcal, unit: '', tint: c.kcal },
     { label: 'Protein', value: item.proteinG, unit: 'g', tint: c.protein },
@@ -180,11 +193,18 @@ function ItemCard({ item, onGrams, onRename, onRemove }: { item: PlateItem; onGr
     <View style={styles.card}>
       <View style={styles.cardHead}>
         <TextInput value={item.name} onChangeText={onRename} maxLength={60} style={styles.itemName} accessibilityLabel="Item name" />
-        {item.confidence === 'low' ? <View style={styles.unsure}><T variant="caption" color={color.warning} style={styles.tagText}>UNSURE</T></View> : null}
+        {est?.hidden ? <View style={styles.unsure}><T variant="caption" color={color.warning} style={styles.tagText}>ASSUMED</T></View>
+          : item.confidence === 'low' ? <View style={styles.unsure}><T variant="caption" color={color.warning} style={styles.tagText}>UNSURE</T></View>
+          : tag ? <View style={styles.checked}><T variant="caption" color={color.success} style={styles.tagText}>{tag}</T></View> : null}
         <Pressy onPress={onRemove} accessibilityLabel={`Remove ${item.name}`} style={styles.remove}>
           <Icon name="xmark" size={13} color={color.textMuted} weight="bold" />
         </Pressy>
       </View>
+      {facts || est?.hidden ? (
+        <T variant="caption" color={color.textMuted}>
+          {est?.hidden ? `Not visible — likely used in cooking. Remove it if not.${facts ? ` · ${facts}` : ''}` : facts}
+        </T>
+      ) : null}
       <View style={styles.cells} accessible accessibilityLabel={`${item.kcal} calories, protein ${fmt(item.proteinG)} grams, carbs ${fmt(item.carbsG)} grams, fat ${fmt(item.fatG)} grams`}>
         {cells.map((x) => (
           <View key={x.label} style={styles.cell}>
@@ -206,6 +226,20 @@ function ItemCard({ item, onGrams, onRename, onRemove }: { item: PlateItem; onGr
         </View>
       </View>
       <PortionSlider value={item.grams} min={PORTION_MIN} max={portionMax(item)} step={PORTION_STEP} onChange={onGrams} label={`${item.name} portion`} />
+      {est && highG - lowG >= 10 ? (
+        <T variant="caption" color={color.textFaint} tabular>Photo suggests {lowG}–{highG} g</T>
+      ) : null}
+      {est && est.alternatives.length > 0 ? (
+        <View style={styles.alts}>
+          <T variant="caption" color={color.textMuted}>Not right?</T>
+          {est.alternatives.map((a, n) => (
+            <Pressy key={a.name} onPress={() => onSwap(n)} style={styles.alt} pressedStyle={{ backgroundColor: color.surfacePressed }}
+              accessibilityRole="button" accessibilityLabel={`Change to ${a.name}, about ${Math.round((a.per100.kcal * item.grams) / 100)} calories at this portion`}>
+              <T variant="caption" style={{ fontWeight: '600' }} numberOfLines={1}>{a.name}</T>
+            </Pressy>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -282,6 +316,9 @@ const styles = themed(() => ({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   itemName: { flex: 1, minHeight: 40, color: color.text, fontSize: 17, fontWeight: '600' },
   unsure: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: `${color.warning}22` },
+  checked: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: `${color.success}22` },
+  alts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: space.xs },
+  alt: { paddingHorizontal: space.sm, minHeight: 32, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: color.surfaceRaised, maxWidth: 180 },
   tagText: { fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
   remove: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: color.surfaceRaised },
   cells: { flexDirection: 'row', gap: space.sm },

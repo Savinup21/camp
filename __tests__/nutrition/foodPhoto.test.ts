@@ -1,45 +1,124 @@
 import { rescale } from '../../src/nutrition/photoLogic';
-import { base64Bytes, cleanHint, dayWindow, estimateInput, isTester, MAX_ITEMS, parsePhotoEstimate, photoPrompt, PHOTO_SCHEMA, rcHasPro } from '../../supabase/functions/_shared/foodPhoto';
+import {
+  applyGrounding, base64Bytes, cleanHint, cleanImages, cleanPer100, dayWindow, estimateInput, groundPer100, isTester, MAX_ITEMS, parseEstimate, parsePhotoEstimate,
+  photoPrompt, PHOTO_SCHEMA, publicItem, rcHasPro,
+} from '../../supabase/functions/_shared/foodPhoto';
 
-const item = (o: Record<string, unknown> = {}) => ({ name: 'Rice', grams: 200, kcal: 260, protein_g: 5, carbs_g: 56, fat_g: 1, confidence: 'high', ...o });
+const per = (kcal: number, p: number, c: number, f: number) => ({ kcal, protein_g: p, carbs_g: c, fat_g: f });
+// v2 item: per-100 g values, a portion range, cooking, assumed fats, label flag, alternatives.
+const item = (o: Record<string, unknown> = {}) => ({
+  name: 'Rice', usda_query: 'rice white cooked', grams: 200, grams_low: 150, grams_high: 250, portion: 'about 1 cup', cooking: 'boiled',
+  hidden: false, from_label: false, per_100g: per(130, 2.7, 28, 0.3), confidence: 'high', alternatives: [], ...o,
+});
+const est = (items: unknown[], o: Record<string, unknown> = {}) => ({ is_food: true, meal_name: 'Rice bowl', scale_reference: 'plate', items, ...o });
 
-describe('parsePhotoEstimate', () => {
-  it('accepts valid JSON (string or object), rounds', () => {
-    expect(parsePhotoEstimate(JSON.stringify({ is_food: true, items: [item()] })))
-      .toEqual([{ name: 'Rice', grams: 200, kcal: 260, proteinG: 5, carbsG: 56, fatG: 1, confidence: 'high' }]);
-    expect(parsePhotoEstimate({ is_food: true, items: [item({ grams: 150.4 })] })![0].grams).toBe(150);
+describe('parseEstimate (v2)', () => {
+  it('totals come from per-100 g × grams; range, portion, cooking, meal name kept; search term stays server-side', () => {
+    const e = parseEstimate(JSON.stringify(est([item()])))!;
+    expect(e.mealName).toBe('Rice bowl');
+    expect(e.items[0]).toMatchObject({ name: 'Rice', grams: 200, kcal: 260, proteinG: 5.4, carbsG: 56, fatG: 0.6, gramsLow: 150, gramsHigh: 250,
+      portion: 'about 1 cup', cooking: 'boiled', basis: 'estimate', confidence: 'high', query: 'rice white cooked' });
+    expect(publicItem(e.items[0])).not.toHaveProperty('query');
+    expect(parsePhotoEstimate(est([item()]))![0]).not.toHaveProperty('query');
   });
   it('not food → empty; garbage → null', () => {
-    expect(parsePhotoEstimate({ is_food: false, items: [item()] })).toEqual([]);
-    expect(parsePhotoEstimate('not json')).toBeNull();
-    expect(parsePhotoEstimate(null)).toBeNull();
-    expect(parsePhotoEstimate({ is_food: true })).toBeNull();
+    expect(parseEstimate({ is_food: false, items: [item()] })).toEqual({ items: [] });
+    expect(parseEstimate('not json')).toBeNull();
+    expect(parseEstimate(null)).toBeNull();
+    expect(parseEstimate({ is_food: true })).toBeNull();
   });
-  it('drops bad items, caps count and sizes', () => {
-    const out = parsePhotoEstimate({ is_food: true, items: [
-      item({ grams: -1 }), item({ kcal: 'x' }), item({ grams: 0 }), null,
-      item({ grams: 99999, kcal: 99999, protein_g: 0, carbs_g: 0, fat_g: 0 }),
-    ] })!;
+  it('drops bad items, caps count, grams and per-100 g', () => {
+    const out = parsePhotoEstimate(est([
+      item({ grams: -1 }), item({ per_100g: 'x' }), item({ grams: 0 }), null,
+      item({ grams: 99999, per_100g: per(5000, 300, 0, 0) }),
+    ]))!;
     expect(out).toHaveLength(1);
-    expect(out[0]).toMatchObject({ grams: 2000, kcal: 3000 });
-    expect(parsePhotoEstimate({ is_food: true, items: Array.from({ length: 20 }, () => item()) })).toHaveLength(MAX_ITEMS);
+    expect(out[0].grams).toBe(2000);
+    expect(out[0].per100.protein).toBeLessThanOrEqual(100);
+    expect(parsePhotoEstimate(est(Array.from({ length: 20 }, () => item())))).toHaveLength(MAX_ITEMS);
   });
-  it('model text can never become advice: names sanitised', () => {
-    const out = parsePhotoEstimate({ is_food: true, items: [
-      item({ name: 'Skip carbs to cut weight' }), item({ name: '' }), item({ name: `Chicken\nbreast  ${'x'.repeat(100)}` }),
-    ] })!;
-    expect(out[0].name).toBe('Food item');
-    expect(out[1].name).toBe('Food item');
-    expect(out[2].name.startsWith('Chicken breast')).toBe(true);
-    expect(out[2].name.length).toBeLessThanOrEqual(60);
+  it('model text can never become advice: names, portions, meal names and alternatives sanitised', () => {
+    const e = parseEstimate(est([
+      item({ name: 'Skip carbs to cut weight', portion: 'less if dieting', alternatives: [{ name: 'Diet rice', per_100g: per(100, 2, 22, 0) }] }),
+      item({ name: '' }), item({ name: `Chicken\nbreast  ${'x'.repeat(100)}` }),
+    ], { meal_name: 'Healthy weight loss bowl' }))!;
+    expect(e.items[0].name).toBe('Food item');
+    expect(e.items[0]).not.toHaveProperty('portion');
+    expect(e.items[0].alternatives).toEqual([]);
+    expect(e.items[1].name).toBe('Food item');
+    expect(e.items[2].name.startsWith('Chicken breast')).toBe(true);
+    expect(e.items[2].name.length).toBeLessThanOrEqual(60);
+    expect(e).not.toHaveProperty('mealName');
   });
-  it('calories reconciled with macros; impossible macros scaled to the portion', () => {
-    const off = parsePhotoEstimate({ is_food: true, items: [item({ kcal: 900 })] })![0];
-    expect(off.kcal).toBe(253); // 5·4 + 56·4 + 1·9
+  it('calories reconciled with macros (→ low confidence); macros over 100 g per 100 g scaled down', () => {
+    const off = parsePhotoEstimate(est([item({ per_100g: per(400, 2.7, 28, 0.3) })]))![0];
+    expect(off.per100.kcal).toBe(126); // 2.7·4 + 28·4 + 0.3·9
     expect(off.confidence).toBe('low');
-    const heavy = parsePhotoEstimate({ is_food: true, items: [item({ grams: 50, protein_g: 50, carbs_g: 50, fat_g: 0, kcal: 400 })] })![0];
-    expect(heavy.proteinG + heavy.carbsG + heavy.fatG).toBeLessThanOrEqual(50);
-    expect(parsePhotoEstimate({ is_food: true, items: [item({ confidence: 'sure' })] })![0].confidence).toBe('low');
+    const heavy = cleanPer100(per(400, 80, 80, 0))!;
+    expect(heavy.per100.protein + heavy.per100.carbs + heavy.per100.fat).toBeLessThanOrEqual(100);
+    expect(cleanPer100(per(300, 0, 0, 0))).toBeNull();
+    expect(parsePhotoEstimate(est([item({ confidence: 'sure' })]))![0].confidence).toBe('low');
+  });
+  it('portion range always brackets the estimate; missing range → ±25 %', () => {
+    const a = parsePhotoEstimate(est([item({ grams_low: 300, grams_high: 100 })]))![0];
+    expect(a.gramsLow).toBeLessThanOrEqual(200);
+    expect(a.gramsHigh).toBeGreaterThanOrEqual(200);
+    const b = parsePhotoEstimate(est([item({ grams_low: 0, grams_high: 0 })]))![0];
+    expect([b.gramsLow, b.gramsHigh]).toEqual([150, 250]);
+  });
+  it('assumed cooking fat, label reads, alternatives', () => {
+    const e = parsePhotoEstimate(est([
+      item({ name: 'Olive oil', usda_query: 'olive oil', grams: 10, per_100g: per(884, 0, 0, 100), hidden: true, cooking: 'unknown' }),
+      item({ name: 'Protein bar', from_label: true, per_100g: per(350, 30, 40, 8) }),
+      item({ alternatives: [{ name: 'Brown rice', per_100g: per(123, 2.7, 26, 1) }, { name: 'x', per_100g: 'bad' }] }),
+    ]))!;
+    expect(e[0]).toMatchObject({ hidden: true, kcal: 88 });
+    expect(e[0]).not.toHaveProperty('cooking');
+    expect(e[1].basis).toBe('label');
+    expect(e[2].alternatives).toEqual([{ name: 'Brown rice', per100: { kcal: 123, protein: 2.7, carbs: 26, fat: 1 } }]);
+  });
+  it('a v1-shaped answer (totals only) still parses', () => {
+    const v1 = parsePhotoEstimate({ is_food: true, items: [{ name: 'Rice', grams: 200, kcal: 260, protein_g: 5, carbs_g: 56, fat_g: 1, confidence: 'high' }] })![0];
+    expect(v1).toMatchObject({ grams: 200, kcal: 260, proteinG: 5, carbsG: 56, fatG: 1, basis: 'estimate' });
+  });
+});
+
+describe('USDA cross-check', () => {
+  const raw = () => parseEstimate(est([item({ confidence: 'low' })]))!.items[0];
+  it('same kind of food → USDA’s measured values, totals recomputed, confidence up one step', () => {
+    const g = applyGrounding(raw(), { per100: { kcal: 130, protein: 2.4, carbs: 28.6, fat: 0.2 }, sourceId: '168878' });
+    expect(g).toMatchObject({ basis: 'usda', sourceId: '168878', kcal: 260, carbsG: 57.2, confidence: 'medium' });
+  });
+  it('a different food (rice flour, 366 kcal) is ignored', () => {
+    expect(applyGrounding(raw(), { per100: { kcal: 366, protein: 6, carbs: 80, fat: 1.4 }, sourceId: 'x' }).basis).toBe('estimate');
+  });
+  it('light foods use an absolute band; labels are never replaced; no match → unchanged', () => {
+    expect(groundPer100({ kcal: 20, protein: 1, carbs: 3, fat: 0 }, { kcal: 45, protein: 2, carbs: 8, fat: 0 })).not.toBeNull();
+    expect(groundPer100({ kcal: 20, protein: 1, carbs: 3, fat: 0 }, { kcal: 80, protein: 2, carbs: 16, fat: 0 })).toBeNull();
+    expect(groundPer100({ kcal: 130, protein: 3, carbs: 28, fat: 0 }, { kcal: 0, protein: 0, carbs: 0, fat: 0 })).toBeNull();
+    const label = parseEstimate(est([item({ from_label: true })]))!.items[0];
+    expect(applyGrounding(label, { per100: { kcal: 130, protein: 2, carbs: 28, fat: 0 }, sourceId: 'x' })).toBe(label);
+    expect(applyGrounding(raw(), null)).toEqual(raw());
+  });
+});
+
+describe('photos', () => {
+  const b64 = 'A'.repeat(400);
+  it('images array (≤ 3) or the v1 single image; bad input rejected', () => {
+    expect(cleanImages({ images: [b64, `data:image/jpeg;base64,${b64}`] })).toEqual([b64, b64]);
+    expect(cleanImages({ image: b64 })).toEqual([b64]);
+    expect(cleanImages({})).toEqual([]);
+    expect(cleanImages(null)).toEqual([]);
+    expect(cleanImages({ images: [b64, b64, b64, b64] })).toBe('bad');
+    expect(cleanImages({ images: [42] })).toBe('bad');
+    expect(cleanImages({ images: ['!!!'] })).toBe('bad');
+    expect(cleanImages({ images: ['A'.repeat(2_100_000)] })).toBe('bad');
+  });
+  it('the prompt says how many angles', () => {
+    expect(photoPrompt('', 3)).toContain('these 3 photos of the same meal');
+    expect(photoPrompt('', 1)).toBe('Estimate the food in this photo.');
+    expect(estimateInput([b64], '')).toBe('photo');
+    expect(estimateInput([], 'eggs')).toBe('text');
   });
 });
 

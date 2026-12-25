@@ -9,8 +9,8 @@ export type DraftOrigin = 'photo' | 'text' | 'frequent' | 'edit';
 export interface PlateDraft {
   status: DraftStatus;
   origin: DraftOrigin | null;
-  /** Kept so Retry doesn't need a new photo. */
-  photo: string | null;
+  /** Kept so Retry doesn't need new photos (up to 3 angles of one meal). */
+  photos: string[];
   hint: string;
   items: PlateItem[];
   error: string | null;
@@ -21,7 +21,7 @@ export interface PlateDraft {
   edit: { ids: string[]; loggedAt: string } | null;
 }
 
-export const EMPTY_DRAFT: PlateDraft = { status: 'idle', origin: null, photo: null, hint: '', items: [], error: null, name: '', meal: null, date: null, edit: null };
+export const EMPTY_DRAFT: PlateDraft = { status: 'idle', origin: null, photos: [], hint: '', items: [], error: null, name: '', meal: null, date: null, edit: null };
 
 /** Fuel's "resume your plate" banner: an unfinished plate with something on it, or one still being estimated. */
-export const hasResumableDraft = (d: PlateDraft): boolean => d.status === 'analyzing' || (d.status === 'draft' && d.items.length > 0) || (d.status === 'error' && (!!d.photo || !!d.hint));
+export const hasResumableDraft = (d: PlateDraft): boolean => d.status === 'analyzing' || (d.status === 'draft' && d.items.length > 0) || (d.status === 'error' && (d.photos.length > 0 || !!d.hint));
