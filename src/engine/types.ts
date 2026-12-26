@@ -232,7 +232,12 @@ export interface SavedWorkout {
   name: string;
   exercises: PlannedExercise[];
   planUse: boolean;
+  /** The split day it's assigned to (Workouts tab). Any split's day; it's used while that split is the athlete's. */
+  day?: SplitDayId;
 }
+
+/** Every day of every split (Workouts tab): full body A/B/C, upper / lower, push / pull / legs. */
+export type SplitDayId = 'fb_a' | 'fb_b' | 'fb_c' | 'ul_upper' | 'ul_lower' | 'ppl_push' | 'ppl_pull' | 'ppl_legs';
 
 export interface PlannedExercise {
   exerciseId: string;

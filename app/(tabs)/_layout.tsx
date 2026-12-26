@@ -7,7 +7,6 @@ import { TAB_ICONS } from '../../src/ui/icons';
 import { LiveSessionBar } from '../../src/ui/session/LiveSessionBar';
 import { TabIcon } from '../../src/ui/TabIcon';
 import { color } from '../../src/ui/theme';
-import { useSport } from '../../src/ui/useSport';
 
 const tab = (title: string, icon: keyof typeof TAB_ICONS) => ({
   title,
@@ -16,8 +15,6 @@ const tab = (title: string, icon: keyof typeof TAB_ICONS) => ({
 
 /** Tabs are peers: no transition animation (default). */
 export default function TabsLayout() {
-  // The middle tab is the sport's block: "Camp" (date-driven sports) or "Season" (season sports), Part 4.
-  const { v } = useSport();
   return (
     <Tabs
       // FormX's live session bar rides just above the tab bar on every tab.
@@ -34,7 +31,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="today" options={tab('Today', 'today')} />
       <Tabs.Screen name="week" options={tab('Week', 'week')} />
-      <Tabs.Screen name="camp" options={tab(v.block, 'camp')} />
+      <Tabs.Screen name="workouts" options={tab('Workouts', 'workouts')} />
       <Tabs.Screen name="fuel" options={tab('Fuel', 'fuel')} />
       <Tabs.Screen name="log" options={tab('Log', 'log')} />
     </Tabs>

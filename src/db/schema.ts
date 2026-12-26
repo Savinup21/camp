@@ -228,6 +228,11 @@ export const MIGRATIONS: readonly Migration[] = [
     const pcols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(profile)', []);
     if (!pcols.some((c) => c.name === 'plan_style')) await db.execAsync('ALTER TABLE profile ADD COLUMN plan_style TEXT;');
   },
+  // v19 — saved_workouts.split_day (Workouts tab): the split day a workout is assigned to ('ppl_push', …); NULL = none.
+  async (db) => {
+    const cols = await db.getAllAsync<{ name: string }>('PRAGMA table_info(saved_workouts)', []);
+    if (!cols.some((c) => c.name === 'split_day')) await db.execAsync('ALTER TABLE saved_workouts ADD COLUMN split_day TEXT;');
+  },
 ];
 
 /** The migration that added profile.prior_lifting_days (1-based user_version). */
@@ -248,6 +253,8 @@ export const SEASONS_VERSION = 16;
 export const PLATES_VERSION = 17;
 /** The migration that added logged_sets.set_type. */
 export const SET_TYPES_VERSION = 18;
+/** The migration that added saved_workouts.split_day. */
+export const SPLIT_DAY_VERSION = 19;
 
 /** Every table holding the athlete's data — used by "delete account and data". */
 export const ALL_TABLES = [

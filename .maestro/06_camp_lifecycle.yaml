@@ -3,7 +3,8 @@
 appId: ${APP_ID}
 ---
 - runFlow: _onboard.yaml
-- tapOn: "Camp"
+- tapOn: "Today"
+- tapOn: ".*Opens Camp.*"              # Camp card on Today (the tab became Workouts, 2026-12-26)
 - tapOn: "Add date"                  # Camp empty state (polish Part 4)
 - tapOn: "Start camp"
 - assertVisible: "Countdown"

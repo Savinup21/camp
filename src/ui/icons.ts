@@ -9,7 +9,7 @@ export const ICON_SIZE = { tab: 24, button: 24, row: 20 } as const;
 export const TAB_ICONS = {
   today: { outline: 'flame', filled: 'flame.fill' },
   week: { outline: 'calendar.circle', filled: 'calendar.circle.fill' },
-  camp: { outline: 'flag', filled: 'flag.fill' },
+  workouts: { outline: 'dumbbell', filled: 'dumbbell.fill' },
   fuel: { outline: 'fork.knife.circle', filled: 'fork.knife.circle.fill' },
   log: { outline: 'list.bullet.rectangle', filled: 'list.bullet.rectangle.fill' },
 } as const satisfies Record<string, { outline: SFSymbol; filled: SFSymbol }>;
@@ -18,7 +18,8 @@ export const TAB_ICONS = {
 export const icons = {
   today: TAB_ICONS.today.outline,
   week: TAB_ICONS.week.outline,
-  camp: TAB_ICONS.camp.outline,
+  camp: 'flag',
+  workouts: TAB_ICONS.workouts.outline,
   fuel: TAB_ICONS.fuel.outline,
   log: TAB_ICONS.log.outline,
   check: 'checkmark',

@@ -36,7 +36,7 @@ export function MyWorkoutsCard() {
       <View style={styles.head}>
         <T variant="headline" style={{ flex: 1 }}>Your workouts</T>
         {saved.length > 0 ? (
-          <Pressy onPress={() => router.push('/workouts')} accessibilityLabel="All my workouts" style={styles.link}>
+          <Pressy onPress={() => router.navigate('/workouts')} accessibilityLabel="All my workouts" style={styles.link}>
             <T variant="subhead" color={color.accent}>All</T>
           </Pressy>
         ) : null}

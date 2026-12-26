@@ -301,8 +301,16 @@ Display:
 - Reason for the recommendation.
 - Relevant adjustments.
 - Weekly recap. It appears once the plan has a full past week, until dismissed.
+- Camp card (2026-12-26): the event countdown and phase, or the season phase, in one line; opens the full Camp / Season screen (Pro card when free).
 - Your workouts, always: up to three saved workouts with Start, and Create workout. "I'll build my own" athletes with none yet see "Build your first workout" instead.
 - A live session bar above the tab bar on every tab while a session is open (started in the last 6 hours, not finished): name, sets done, clock; tap to go back in.
+
+**Workouts tab** (2026-12-26, replaced the Camp tab; free). Tabs: Today · Week · Workouts · Fuel · Log.
+- Your split card → split gallery: Camp's pick, Full body, Upper / Lower, Push / Pull / Legs, each with its days, "Best for N days" and how many workouts are assigned. Saving changes the split (day pins the new split can't use are dropped, as in Plan settings).
+- Board: the current split's days (Full body A/B/C · Upper, Lower · Push, Pull, Legs) with what's assigned and Start. Other splits' days are listed too and can be assigned now; they're used when the athlete switches.
+- Split day screen: assigned workouts (remove), a starter template per day (opens as an editable copy, pre-assigned), new workout for the day, add / move one already built.
+- Library: every workout with its day tag (greyed when that split isn't current), Start, and a menu (Start now, Edit, Duplicate, Delete).
+- Engine: an assigned workout takes its split day's regular session while that split is the athlete's (in camp / season phases, wherever that exact session kind comes up). Several on one day rotate by week. Taper, event week, recovery and protective day kinds stay Camp's; progression, protection, deload and safety still run. Unassigned workouts keep the old behaviour (Camp mode by kind with Pro; own mode rotates). Assigned workouts are used without Pro.
 
 Free users retain adaptive functionality during their initial week.
 

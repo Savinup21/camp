@@ -35,11 +35,12 @@ export interface PlanData {
 
 /** The profile the planner sees: without Pro, training preferences are kept in storage but ignored. */
 /**
- * Saved workouts the plan may place. "I build my own" is free (2026-12-26): the athlete's own workouts always go on
- * their lifting days. Camp mode slotting saved workouts in for matching sessions stays Pro.
+ * Saved workouts the plan may place. Free (2026-12-26): workouts assigned to a split day (Workouts tab), and every
+ * workout in "I build my own". Camp mode slotting unassigned workouts in by kind stays Pro.
  */
 export function planSaved(data: Pick<PlanData, 'savedWorkouts'>, profile: StoredProfile, enabled: boolean): SavedWorkout[] {
-  return enabled || profile.planStyle === 'own' ? data.savedWorkouts ?? [] : [];
+  const all = data.savedWorkouts ?? [];
+  return enabled || profile.planStyle === 'own' ? all : all.filter((w) => w.day);
 }
 
 export function planProfile(p: StoredProfile, enabled: boolean): StoredProfile {

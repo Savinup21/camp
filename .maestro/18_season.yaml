@@ -13,7 +13,8 @@ appId: ${APP_ID}
     visible: "Sport, Soccer"
     timeout: 4000
 - back
-- tapOn: "Season"
+- tapOn: "Today"
+- tapOn: ".*Opens Season.*"            # Season card on Today
 - tapOn: "Add season dates"
 - assertVisible: "First match"
 - assertVisible: "Last match"

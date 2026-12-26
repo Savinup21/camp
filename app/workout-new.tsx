@@ -86,7 +86,7 @@ export default function WorkoutNew() {
           {saved.length === 0 ? (
             <View style={{ gap: space.sm }}>
               <T variant="footnote" color={color.textMuted}>No saved workouts yet.</T>
-              <Button label="My workouts" kind="ghost" size="md" icon="list.bullet" onPress={() => router.push('/workouts')} />
+              <Button label="My workouts" kind="ghost" size="md" icon="list.bullet" onPress={() => router.dismissTo('/workouts')} />
             </View>
           ) : null}
           {saved.map((w) => (

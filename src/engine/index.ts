@@ -26,5 +26,8 @@ export { normalizeGoal, normalizeIntensity, normalizeKind, normalizeSession, nor
 export { PHASE_LABEL, PHASE_PURPOSE, phaseLabel, phasePurpose } from './copy';
 export { formatWeek, formatSession } from './format';
 export { addDays, daysBetween, weekdayOf, startOfWeek, weekIndexFor } from './dates';
+export {
+  daysOf, isSplitDay, matchAssigned, splitDay, SPLIT_BLURB, SPLIT_DAYS, SPLIT_LABEL, SPLIT_ORDER, STARTERS, unassigned, type SplitDay,
+} from './splitDays';
 export { customExercise, customSession, defaultDose, findExercises, inferKind } from './custom';
 export { castsHeavy, groupPhrase, heavyCapable, heavyGroups, lightenGroups, MAIN_GROUPS, GROUP_NOUN, SPORT_NEEDS } from './groups';

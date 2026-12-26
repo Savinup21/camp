@@ -13,8 +13,9 @@ import { noteSkippedFavourites, placeFavourites } from './favourites';
 import { applyProgression } from './progression';
 import { reason } from './reasons';
 import { applyWeeklySafety, hasHeavyLegs, type SafetyContext } from './safety';
-import { blockedGroups, dayIntensity, placeSessions, type FixedDay, type Placement, type Slotted } from './schedule';
+import { blockedGroups, dayIntensity, placeSessions, recommendSplit, type FixedDay, type Placement, type Slotted } from './schedule';
 import { matchOwn, matchSaved, savedSession } from './saved';
+import { matchAssigned, unassigned } from './splitDays';
 import { buildSession, type BuildArgs } from './sessions';
 import { getExercise } from './select';
 import type { TemplateKey } from './templates';
@@ -222,6 +223,7 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
     if (ex.type === 'strength') weekPatterns[ex.pattern] = (weekPatterns[ex.pattern] ?? 0) + 1;
   });
   input.sessions.filter((s) => startOfWeek(s.date) === weekStart).forEach((s) => countIn(s.plan));
+  const split = profile.split ?? recommendSplit(profile.goal ?? 'all_round', profile.liftingDaysPerWeek).split;
   const built = all.map((p, index) => {
     const date = addDays(weekStart, p.weekday);
     const mins = minutesOn(date);
@@ -244,8 +246,13 @@ function buildWeek(input: PlanInput, weekStart: string, lastSunday: FatigueGroup
     // A saved workout of the same kind replaces a regular session (never a fixed template: primer / mobility).
     // It runs as built, so a day the athlete made shorter or longer gets Camp's session, fitted to that time.
     const variant = plan.kind === p.kind ? p.variant : undefined;
+    // A workout assigned to this split day wins (Workouts tab); unassigned ones fill by kind as before.
+    const slotNow = { kind: plan.kind, ...(variant ? { variant } : {}) };
+    const saved = input.savedWorkouts ?? [];
     const mine = plan.template === undefined && dayProfile === profile
-      ? (profile.planStyle === 'own' ? matchOwn : matchSaved)({ kind: plan.kind, ...(variant ? { variant } : {}) }, status.phase, input.savedWorkouts ?? [], weekIndex, occurrence) : undefined;
+      ? matchAssigned(slotNow, status.phase, split, saved, weekIndex, occurrence)
+        ?? (profile.planStyle === 'own' ? matchOwn : matchSaved)(slotNow, status.phase, unassigned(saved), weekIndex, occurrence)
+      : undefined;
     let s = mine
       ? savedSession(mine, { date, kind: plan.kind, ...(variant ? { variant } : {}), phase: status.phase, profile: buildProfile })
       : buildSession(args);

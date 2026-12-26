@@ -1,0 +1,32 @@
+# Workouts tab (2026-12-26, replaced the Camp tab): split card → gallery → Push / Pull / Legs; Push day → starter
+# template → save (assigned to Push) → it shows on the board and in the library; another split's day is assignable;
+# duplicate from the library menu. Free: no Pro needed.
+appId: ${APP_ID}
+---
+- runFlow: _onboard.yaml
+- tapOn: "Workouts"
+- assertVisible: "Your split.*"
+- tapOn: ".*Change split.*"
+- tapOn: "Push / Pull / Legs.*"
+- tapOn: "Use this split"
+- assertVisible: "Push / Pull / Legs"
+- tapOn: "Push: .*Manage day.*"
+- tapOn: "Use this template"
+- assertVisible: "Push · Push / Pull / Legs"
+- tapOn: "Save workout"
+- tapOn: "Done"
+- assertVisible: "Push: Push.*"
+# Another split's day: assign the same kind of thing ahead of a switch.
+- tapOn: "Upper / Lower.*assigned"
+- tapOn: "Upper: nothing assigned.*"
+- tapOn: "New workout for Upper"
+- tapOn: "Workout name"
+- inputText: "Upper A"
+- tapOn: "Add exercise"
+- tapOn: "Dumbbell bench press"
+- tapOn: "Save workout"
+- tapOn: "Done"
+- assertVisible: "Upper A.*used when you switch split.*"
+- longPressOn: "Upper A.*"
+- tapOn: "Duplicate"
+- assertVisible: "Upper A copy.*no day.*"

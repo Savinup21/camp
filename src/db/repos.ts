@@ -5,6 +5,7 @@ import type {
 } from '../engine/types';
 import { normalizeGoal, normalizeIntensity, normalizeSplit } from '../engine/legacy';
 import { getExercise } from '../engine/select';
+import { isSplitDay } from '../engine/splitDays';
 import { readPlanned, writePlanned, type PlannedExerciseRow, type PlannedSessionRow } from './planRows';
 import { inTx, nowIso, type Db } from './driver';
 import { newId } from '../lib/ids';
@@ -786,12 +787,14 @@ export function parseSavedExercises(raw: string | null): PlannedExercise[] {
 
 /** Live saved workouts, oldest first. A workout with no usable exercises left is hidden. */
 export async function getSavedWorkouts(db: Db): Promise<SavedWorkout[]> {
-  const rows = await db.getAllAsync<{ id: string; name: string; exercises: string; plan_use: number }>(
-    'SELECT id, name, exercises, plan_use FROM saved_workouts WHERE deleted_at IS NULL ORDER BY created_at, id', [],
+  const rows = await db.getAllAsync<{ id: string; name: string; exercises: string; plan_use: number; split_day: string | null }>(
+    'SELECT id, name, exercises, plan_use, split_day FROM saved_workouts WHERE deleted_at IS NULL ORDER BY created_at, id', [],
   );
   return rows.flatMap((r) => {
     const exercises = parseSavedExercises(r.exercises);
-    return exercises.length > 0 ? [{ id: r.id, name: r.name, exercises, planUse: r.plan_use !== 0 }] : [];
+    // An unknown day (a newer app's) reads as unassigned rather than breaking the plan.
+    const day = isSplitDay(r.split_day) ? { day: r.split_day } : {};
+    return exercises.length > 0 ? [{ id: r.id, name: r.name, exercises, planUse: r.plan_use !== 0, ...day }] : [];
   });
 }
 
@@ -801,10 +804,10 @@ export async function saveSavedWorkout(db: Db, w: SavedWorkout, at = nowIso()): 
     exerciseId: e.exerciseId, sets: e.sets, reps: e.reps, targetRir: e.targetRir, restSec: e.restSec, ...(e.role ? { role: e.role } : {}),
   }));
   await db.runAsync(
-    `INSERT INTO saved_workouts (id, name, exercises, plan_use, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO saved_workouts (id, name, exercises, plan_use, split_day, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET name = excluded.name, exercises = excluded.exercises, plan_use = excluded.plan_use,
-       updated_at = excluded.updated_at, deleted_at = NULL`,
-    [w.id, w.name.trim().slice(0, 60) || 'Workout', JSON.stringify(exercises), w.planUse ? 1 : 0, at, at],
+       split_day = excluded.split_day, updated_at = excluded.updated_at, deleted_at = NULL`,
+    [w.id, w.name.trim().slice(0, 60) || 'Workout', JSON.stringify(exercises), w.planUse ? 1 : 0, w.day && isSplitDay(w.day) ? w.day : null, at, at],
   );
 }
 

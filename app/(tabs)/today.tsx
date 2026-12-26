@@ -19,6 +19,7 @@ import { Button } from '../../src/ui/Button';
 import { CheckInCard } from '../../src/ui/CheckInCard';
 import { WeeklyRecap } from '../../src/ui/WeeklyRecap';
 import { MyWorkoutsCard } from '../../src/ui/MyWorkoutsCard';
+import { CampCard } from '../../src/ui/CampCard';
 import { DayControls, HowCampWorks, PlanRow, TrainingToday } from '../../src/ui/TodayHub';
 import { trainingContext } from '../../src/state/hub';
 import { Card } from '../../src/ui/controls';
@@ -70,6 +71,7 @@ export default function Today() {
         </Pressy>
       )}>
       <WeeklyRecap today={today} />
+      <CampCard />
       {started && !checkIn ? (
         <StartCheckIn onStart={() => router.push('/check-in')} />
       ) : started && checkIn ? (

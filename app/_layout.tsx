@@ -69,6 +69,7 @@ function Gate() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="session/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="summary/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="camp" options={{ presentation: 'modal' }} />
         <Stack.Screen name="camp-edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="season-edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="sport-pick" options={{ presentation: 'modal' }} />
@@ -84,8 +85,9 @@ function Gate() {
         <Stack.Screen name="nutrition-goal" options={{ presentation: 'modal' }} />
         <Stack.Screen name="cardio-log" options={{ presentation: 'modal' }} />
         <Stack.Screen name="workout-new" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="workouts" options={{ presentation: 'modal' }} />
         <Stack.Screen name="workout-edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="split" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="split-day" options={{ presentation: 'modal' }} />
         <Stack.Screen name="plan-settings" options={{ presentation: 'modal' }} />
         <Stack.Screen name="exercise-prefs" options={{ presentation: 'modal' }} />
         <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
