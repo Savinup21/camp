@@ -44,7 +44,8 @@ export default function WorkoutNew() {
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.root} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
       <View style={styles.head}>
         <T variant="title2" accessibilityRole="header" style={{ flex: 1 }}>Log a workout</T>
         <Button label="Cancel" kind="ghost" size="md" onPress={() => router.back()} />

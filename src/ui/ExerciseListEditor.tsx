@@ -20,6 +20,7 @@ export function ExerciseListEditor({ list, onChange }: { list: PlannedExercise[]
   // Raw text while typing ("62." must stay on screen); the list holds the parsed number.
   const [weights, setWeights] = useState<Record<number, string>>({});
   const patch = (i: number, p: Partial<PlannedExercise>) => onChange(list.map((e, j) => (j === i ? { ...e, ...p } : e)));
+  const weightText = (i: number, e: PlannedExercise) => weights[i] ?? (e.suggestedLoad !== undefined ? String(e.suggestedLoad) : '');
   if (!data.profile) return null;
   const units = data.profile.units;
   return (
@@ -39,8 +40,10 @@ export function ExerciseListEditor({ list, onChange }: { list: PlannedExercise[]
           {isLoaded(getExercise(e.exerciseId)) ? (
             <View style={styles.exHead}>
               <T variant="subhead" color={color.textMuted} style={{ flex: 1 }}>Starting weight</T>
-              <TextInput value={weights[i] ?? (e.suggestedLoad !== undefined ? String(e.suggestedLoad) : '')} placeholder="Camp picks"
-                placeholderTextColor={color.textFaint} keyboardType="decimal-pad" style={styles.weight} maxLength={6}
+              <TextInput value={weightText(i, e)} placeholder="Camp picks"
+                placeholderTextColor={color.textFaint} keyboardType="decimal-pad" maxLength={6}
+                // The placeholder is longer than any weight: smaller type while empty so it isn't cut off.
+                style={[styles.weight, weightText(i, e) === '' && styles.weightEmpty]}
                 accessibilityLabel={`${getExercise(e.exerciseId).name} starting weight in ${units}`}
                 onChangeText={(v) => {
                   setWeights((w) => ({ ...w, [i]: v }));
@@ -66,5 +69,6 @@ const styles = themed(() => ({
   exHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   weight: { width: 90, minHeight: 44, borderRadius: radius.md, backgroundColor: color.surfaceRaised, color: color.text, fontSize: 17, textAlign: 'center' },
+  weightEmpty: { fontSize: 13 },
   reps: { width: 90, minHeight: 56, borderRadius: radius.md, backgroundColor: color.surfaceRaised, color: color.text, fontSize: 17, textAlign: 'center' },
 }));
