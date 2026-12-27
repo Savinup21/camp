@@ -133,6 +133,7 @@ No league, team, school, athlete or brand names, logos or uniforms anywhere on a
 - [ ] Legal pages republished from `docs/legal/` (new name and wording), and their URLs in `src/config.ts → LINKS`.
 - [ ] App Store Connect privacy label filled from `docs/PRIVACY_LABEL.md`.
 - [ ] In-app purchases attached to the version, with review screenshots of the paywall.
+- [ ] Widget build: App Group `group.com.savinu.camp` exists on the Apple Developer account and EAS has signing for the CampWidget extension (bundle id derived by apple-targets from `com.savinu.camp`) (EAS syncs both on the first build — accept the prompts; set `APPLE_TEAM_ID` as an EAS env var to silence the prebuild warning).
 - [ ] `20261226000000_saved_workout_split_day.sql` pushed BEFORE the build with the Workouts tab (otherwise saved_workouts sync stalls on split_day).
 - [ ] `20261225000000_set_types_plan_style.sql` pushed BEFORE the build with the new session screen / "build my own" (otherwise logged_sets and profile sync stall on the new columns).
 - [ ] `20261223000000_food_plates.sql` pushed BEFORE the build that adds Fuel plates (otherwise food sync stalls on the new columns), and the `food-photo` Edge Function redeployed (description-only estimates; v2 estimate: multi-angle, USDA cross-check — needs `FDC_API_KEY` set on the function, already used by `food-search`).

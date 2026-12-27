@@ -145,6 +145,15 @@ Record the screen (QuickTime / Control Center → Screen Recording) for each flo
 - [ ] Chevron (top left) minimises: every tab shows the live bar above the tab bar (name, sets, clock); tap → back in. Force-quit → relaunch → bar / Resume still there, sets intact, rest timer resumes.
 - [ ] Finish with sets left → "Finish early?"; all done → summary. Finish with nothing logged → "Nothing logged yet".
 - [ ] Keyboard never covers the row being typed in (KeyboardAvoidingView). Dynamic Type XXL: table still readable.
+## Fuel widget (2026-12-27) — dev or TestFlight build, not Expo Go
+
+- [ ] Home screen → add widget → Camp → "Fuel" small and medium both in the gallery. Before onboarding: "Open Camp to start logging food".
+- [ ] Log a meal → leave the app → widget shows the new total within seconds. Medium: protein / carbs / fat grams.
+- [ ] Pro: ring fills toward today's budget, "/ budget" and %; macro bars fill. Eat past the budget → amber, % above 100, ring stays full (no wrap).
+- [ ] Free: number + "eaten today", no ring fill, bars show grams only.
+- [ ] Change palette (Settings) → widget colours follow after leaving the app.
+- [ ] Tap → opens on the Fuel tab. After midnight (or change the date) → widget shows 0 / "eaten today" until the app opens.
+
 ## Workouts tab (2026-12-26)
 
 - [ ] Tab bar: Today · Week · Workouts · Fuel · Log. Today shows the Camp card (countdown / phase, or "Got a date coming up?"); tap → Camp screen with Done; free build shows PRO and the locked card.

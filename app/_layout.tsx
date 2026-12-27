@@ -10,6 +10,7 @@ import { ProProvider, usePro } from '../src/purchases/ProProvider';
 import { AppDataProvider, useApp } from '../src/state/AppData';
 import { PlateDraftProvider } from '../src/state/PlateDraft';
 import { ReminderSync } from '../src/state/ReminderSync';
+import { WidgetSync } from '../src/state/WidgetSync';
 import { T } from '../src/ui/Text';
 import { color, GUTTER, space, themed, paletteVersion, setSportTheme, subscribePalette, takePaletteReturn } from '../src/ui/theme';
 
@@ -59,6 +60,7 @@ function Gate() {
   const onboarded = !!data.profile;
   return (
     <>
+    <WidgetSync />
     {onboarded ? <ReminderSync /> : null}
     {onboarded ? <PaletteReturn /> : null}
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>

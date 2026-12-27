@@ -23,6 +23,8 @@ if (process.env.EAS_BUILD_PROFILE === 'production') {
 }
 
 const BG = '#0B0B0D';
+// Shared with the home-screen widget (targets/widget mirrors it). Same value as src/widgets/snapshot.ts APP_GROUP.
+const APP_GROUP = 'group.com.savinu.camp';
 
 // PrivacyInfo.xcprivacy — what the app collects (only when signed in / online) and why. No tracking, no ads.
 const collected = (type: string, linked: boolean, purposes: string[]) => ({
@@ -43,9 +45,12 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   ios: {
     bundleIdentifier: identity.bundleIdentifier,
+    // @bacons/apple-targets signs the widget extension with this team (EAS env APPLE_TEAM_ID); prebuild warns without it.
+    ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
     supportsTablet: false,
     deploymentTarget: '17.0',
     usesAppleSignIn: true,
+    entitlements: { 'com.apple.security.application-groups': [APP_GROUP] },
     infoPlist: {
       CADisableMinimumFrameDurationOnPhone: true,
       ITSAppUsesNonExemptEncryption: false,
@@ -74,6 +79,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-sqlite',
+    '@bacons/apple-targets', // targets/widget: the Fuel home-screen widget (FormX port)
     '@react-native-community/datetimepicker',
     ['expo-notifications', { enableBackgroundRemoteNotifications: false }],
     'expo-apple-authentication',

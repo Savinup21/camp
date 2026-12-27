@@ -1,0 +1,8 @@
+{
+  "name": "widget-refresh",
+  "version": "1.0.0",
+  "description": "Local Expo module: tells WidgetKit to redraw after the app writes a new widget snapshot. Reload signal only.",
+  "main": "index.ts",
+  "license": "UNLICENSED",
+  "private": true
+}

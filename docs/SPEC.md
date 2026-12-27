@@ -373,6 +373,7 @@ Layout ported from FormX's fuel tab (2026-12-23), on Camp's offline storage:
 - Draft plate: portion slider per item (macros scale from the starting values), rename, remove, add a missing item, name the meal, pick meal and day (yesterday / today / tomorrow), then log as one meal. Nothing is written until "Log meal"; closing keeps the plate to resume.
 - Goal setup: four steps (goal → body stats incl. body weight → optional target weight and timeline for Cut / Build → your plan, with "I know my numbers"). Camp's limits in §3.2 apply.
 - Not ported: FormX's plate chat, AI meal plan, Apple Health burn, weekly scan quota, model names.
+- Home-screen widget "Fuel" (FormX's nutrition widget, 2026-12-27): small = calorie ring; medium = ring + protein / carbs / fat bars. Tap → Fuel tab. Same numbers as the Fuel ring; free shows what was eaten (no fill), Pro adds the budget and macro targets. The ring never wraps past full; over target turns the palette's amber, % stays honest (112%). Colours follow the app palette. After midnight it shows a fresh day until the app opens. Needs a native build (not Expo Go).
 
 - Food logging is free: search, barcode, custom, history, log again.
 - Pro adds:
