@@ -13,7 +13,7 @@ import { Pressy } from './Pressy';
 import { T } from './Text';
 import { color, radius, space } from './theme';
 
-export type PaywallSource = 'onboarding' | 'week' | 'today' | 'camp' | 'history' | 'settings' | 'nutrition' | 'food_photo' | 'summary';
+export type PaywallSource = 'onboarding' | 'week' | 'today' | 'camp' | 'history' | 'settings' | 'summary';
 
 export const openPaywall = (source: PaywallSource) => router.push({ pathname: '/paywall', params: { source } });
 

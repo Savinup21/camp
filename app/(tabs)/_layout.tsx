@@ -32,7 +32,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="today" options={tab('Today', 'today')} />
       <Tabs.Screen name="week" options={tab('Week', 'week')} />
       <Tabs.Screen name="workouts" options={tab('Workouts', 'workouts')} />
-      <Tabs.Screen name="fuel" options={tab('Fuel', 'fuel')} />
       <Tabs.Screen name="log" options={tab('Log', 'log')} />
     </Tabs>
   );

@@ -26,6 +26,9 @@ export const EVENT_NAMES = [
   'sport_selected',
   // Conversion (all-sports Part 10e)
   'first_plan_viewed', 'plan_selected', 'replan_gate_hit',
+  // Camp 2.0 §11 lifecycle + §13 gym attribution
+  'onboarding_started', 'first_workout_started', 'first_workout_completed', 'first_week_completed', 'week3_active',
+  'gym_referral_opened',
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 

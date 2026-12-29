@@ -4,7 +4,9 @@ Run it on a real iPhone with a **development build**. Do the whole list twice:
 1. a Pro-unlocked build: `.env` has `EXPO_PUBLIC_PRO_UNLOCKED=true`;
 2. a free build: `EXPO_PUBLIC_PRO_UNLOCKED=false`.
 
-Restart with `npx expo start -c` after changing `.env`. The image picker and camera are native modules, so rebuild the dev client first: `eas build --profile development`.
+Restart with `npx expo start -c` after changing `.env`. Camp 2.0 removed the camera, image picker and widget native modules — rebuild the dev client once: `eas build --profile development`.
+
+> Sections about Fuel, food logging, the Fuel widget, the shadow reveal and the old 18-step onboarding are obsolete since Camp 2.0 (D35): skip them. Run **Camp 2.0** at the end instead.
 
 Mark each step ✅ / ❌, and add a screenshot for anything that's ❌.
 
@@ -165,3 +167,21 @@ Record the screen (QuickTime / Control Center → Screen Recording) for each flo
 - [ ] Plan settings: "Who builds the sessions" switches Camp / I build my own; preview updates.
 - [ ] Today always shows "Your workouts" / Create workout (Camp style too).
 - [ ] Onboarding look: accent eyebrow + big headline on every step, option cards fill on select; welcome shows "YOUR WEEK · {sport}" sample week assembling row by row (Reduce Motion: fades). Non-combat sport (e.g. Soccer): no sparring / fight / rounds words anywhere in onboarding.
+
+## Camp 2.0 (2026-12-28)
+Free build and Pro-unlocked build.
+- [ ] Fresh install: first screen reads "Your sport comes first. Your lifting follows." with the not-medical-advice line; tapping Boxing advances.
+- [ ] Seven steps, progress bar moves a seventh each time; back works on every step; killing the app mid-way resumes on the same step.
+- [ ] Schedule step: intensities read Technical / Moderate / Hard / Varies; competition is optional (Not now / Yes + date). Skipping the schedule still reaches Review.
+- [ ] Goal step shows Strength, Power, General athletic development, Muscle development; no split picker.
+- [ ] Equipment: Full gym / Basic gym / Home equipment / Custom (chips appear only for Custom).
+- [ ] Lifting availability: pick 3 days/week, then pick Mon/Wed/Fri as preferred → after finishing, the week places lifts only on those days. Picking 2 preferred days with 3 lifts shows the warning and Camp picks the days.
+- [ ] Review: one conflict card (current vs Camp's proposal, one sentence naming your hard day), start choice, the week; "Start training" saves; the paywall then opens once and "Or continue with Camp Free" closes it.
+- [ ] Paywall: "Your training. Continuously coordinated.", three benefits, $29.99/year shown as about $2.50/month, local prices, Restore, no founding banner or countdown.
+- [ ] Today order: Training overview (status pill + Up next), session or "No strength session scheduled today", check-in, This week strip with "x / y Completed strength sessions", workouts, recap. No "behind" wording, no make-up suggestions.
+- [ ] Sharp pain check-in → the red card "rest from lifting today and get it assessed by a qualified professional"; no session to start, no mobility routine, no "do the original" option; status pill "Adjusted for pain".
+- [ ] Free build after week 1: Today still shows this week's session (no lock); Week tab: this week open, next week shows the Pro lock.
+- [ ] No Fuel tab anywhere (tabs: Today · Week · Workouts · Log); Log shows no calories; training log has no calorie field.
+- [ ] Cyan accent across buttons, tab bar and highlights; Settings → Colours still switches palettes.
+- [ ] `camp://gym/test-gym` (Safari or Notes link) opens the app; finishing onboarding afterwards sends `gym: test-gym` on onboarding_completed (check `events` in Supabase).
+- [ ] TestFlight sport picker lists only combat sports + Other.

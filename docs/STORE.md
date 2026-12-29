@@ -14,11 +14,12 @@ accounts (`docs/SPORT_MARKETING.md`), never a second app (guideline 4.3(a)). Onl
 
 ## Text fields — default page (all athletes)
 
-**Subtitle (≤ 30):** `Plans around practice & games` (29)
+**Subtitle (≤ 30):** `Strength around your fight week` (31 — too long; use) `Lifting around your sport week` (30)
+Camp 2.0 positioning: *Your sport comes first. Your lifting follows.* Combat sports, boxing first.
 Doesn't repeat "lifting" or "athletes" (already in the name; repeats add no ranking weight). The subtitle is the same on every page — custom product pages can't change it.
 
 **Keywords (≤ 100), DRAFT:**
-`strength,workout,training,planner,gym,weights,sport,boxing,mma,bjj,wrestling,muay thai,kickboxing` (97)
+`strength,workout,training,planner,gym,weights,boxing,fight,sparring,conditioning,power` — Camp 2.0: boxing only until another sport is reviewed (`PRODUCTION_SPORTS = ['boxing']`).
 
 - **Check volume with an ASO tool — every term.** No keyword-volume data was used to pick these.
 - No word repeats the name (camp, lifting, athletes) or subtitle (plans, practice, games), no competitor or league names, no spaces after commas.
@@ -26,17 +27,19 @@ Doesn't repeat "lifting" or "athletes" (already in the name; repeats add no rank
 - In App Store Connect, assign each sport's own keywords to its custom product page (table below).
 
 **Promotional text (≤ 170):**
-> Tell Camp when you practice, play or fight. Heavy lifting lands away from your hardest days, and a 10-second check-in adjusts today. No weight-cut advice.
+> Your sport comes first. Your lifting follows. Tell Camp when you spar and train; it organizes your strength work around it. No weight-cut advice.
 
 **Description:**
 ```
-Camp plans your lifting around your sport — practice, games, sparring, rolling, matches.
+Your sport comes first. Your lifting follows.
+
+Camp organizes your strength training around your boxing schedule — sparring, pads, technical work. It's general fitness guidance: not an AI trainer, not medical advice, and not a replacement for a qualified coach.
 
 BUILT TO KEEP YOU SAFE
-No weight-cut advice, ever. Safety limits change with age (13–15, 16–17, 18+). Sharp pain means mobility only.
+No weight-cut advice, ever. Safety limits change with age (13–15, 16–17, 18+). Sharp pain means rest and a check by a qualified professional.
 
 PLANNED AROUND YOUR WEEK
-Pick your sport and tell Camp when you train and how hard. Heavy lifting lands away from your hardest days, and the plan re-plans when your week changes.
+Tell Camp when you train and how hard — light technical, moderate, hard or sparring. Heavy lifting lands away from your hardest days, and every session says why it's there.
 
 ONE TAP A DAY
 A 10-second check-in reads how you feel. Tick off training (Done, Easier or Skipped) and today's session adjusts — or swap it, or make it shorter or longer.
@@ -44,14 +47,11 @@ A 10-second check-in reads how you feel. Tick off training (Done, Easier or Skip
 BUILD TOWARD A DATE
 Set a fight, competition or game date. Your lifting builds strength, then power, then tapers so you show up fresh — with a recovery week after.
 
-FUEL
-Log food by search, barcode or photo. See calories and macros sized to each day's training — more fuel on hard days.
-
 LOG
 One-handed logging with big buttons, rest timer, swaps and undo. Every set saves the moment you log it. Add sessions you did off-plan, edit past sessions, see your best lifts.
 
-Free: your first week, check-ins, the logger, training log, food logging and your history.
-Pro (monthly or yearly subscription): your plan every week, camp mode toward a date, the fuel budget and goals, photo food estimates, progress charts.
+Camp Free: onboarding, your sport schedule, this week's plan around it, logging, custom workouts, check-ins and safety changes, basic history, offline use and backup.
+Camp Pro ($4.99/month or $29.99/year, local prices shown in the app): ongoing adaptive scheduling, automatic replanning of the weeks ahead, fight preparation blocks, long-term progression and detailed training insights.
 
 Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel any time in your App Store account settings.
 
@@ -73,17 +73,16 @@ The description is not a ranking field: write it for people.
 Thanks for reviewing Camp: Lifting for Athletes.
 
 • No account is needed to use the app: the free plan and the 7-day Pro trial preview work signed out. Buying a Pro subscription asks you to sign in first (Sign in with Apple, or Continue with Google — Apple is always offered alongside Google), because Pro is tied to the account: it follows you to a new phone and your plan and logs are backed up with it. Restore purchases works signed out.
-• The first screen asks which sport you train; the rest of the app uses that sport's words. "Other sport" covers any sport.
+• The first screen asks which sport you train (boxing in this version); the rest of the app uses that sport's words. Onboarding is seven short steps and never requires a purchase.
 • To see Pro features during review, sign in with Apple on the paywall, then buy either plan with a sandbox account (Settings → See Pro, or any gold Pro card). Yearly has a 7-day free trial for new subscribers, then $29.99/year; monthly is $4.99. Restore purchases is in Settings and on the paywall.
 • Account deletion: Settings → Delete account and data (type DELETE). It deletes all server data, revokes the Sign in with Apple token and Camp's Google access.
-• Food estimate (Pro): on first use the app asks for explicit permission before a meal photo and/or the user's description of it is sent to OpenAI (through our server) for an estimate. The photo isn't stored, and every item is editable on a review screen before anything is logged.
-• Age: the app is for ages 13+ and stops onboarding for under-13s. Nutrition goals can't drive larger deficits in the 3 weeks before an event. The app never gives weight-cut, dehydration or weigh-in advice and shows "talk to your coach" guidance.
+• Age: the app is for ages 13+ and stops onboarding for under-13s. The app has no nutrition or calorie features. It never gives weight-cut, dehydration or weigh-in advice and shows "talk to your coach" guidance.
 • No HealthKit, no ads, no tracking. The only notifications are an optional local reminder on lifting days (off until the user turns it on).
 ```
 
 ## Screenshots — default page (Part 10a)
 Search results show only the **first three** screenshots (no preview video), so they tell the whole story.
-Captured from a Pro-unlocked dev build with the sport set to **Other sport** (generic words, neutral accent).
+Captured from a Pro-unlocked dev build with the sport set to **Boxing** (Camp 2.0: boxing-first marketing, cyan accent).
 The "TestFlight — Pro unlocked" badge only shows in Settings, so keep Settings out of the shots.
 
 | # | Screen | Caption (real app copy) |
@@ -93,7 +92,7 @@ The "TestFlight — Pro unlocked" badge only shows in Settings, so keep Settings
 | 3 | **Trust**: age band step + the weight-cut line, works offline | No weight-cut advice. Safety limits by age. Works offline. |
 | 4 | Logger mid-set, rest timer running | Every set saves the moment you log it. |
 | 5 | Camp tab: countdown and phase timeline toward a date | Strength, then power, then a taper to your date. |
-| 6 | Fuel: the day's budget sized to training | More fuel on hard days. |
+| 6 | Today: training overview, up next, progress snapshot | What should I do today? Camp answers. |
 
 - Shot 1's reason line comes from the engine (`heavy_before_hard` / `light_before_hard`): capture it live, don't type it.
 - Shot 3 quotes the app: "Weight cutting is outside what this app does — talk to your coach or a medical professional." "Works offline" is true by design (offline-first) — **confirm it on a device in airplane mode before using the claim.**
@@ -115,7 +114,7 @@ Boxing is the first custom page. Each page's 6-shot plan is the default plan abo
 | Wrestling | Lifting that fits around live goes and practice. Builds toward your match. No weight-cut advice. | Plans your lifting around your wrestling. | Live wrestling tomorrow — keeping legs light today. | wrestling,wrestler,strength,match |
 | Kickboxing | Heavy days land away from hard sparring. A 10-second check-in adjusts today. No weight-cut advice. | Plans your lifting around your sparring. | Sparring tomorrow — keeping legs light today. | kickboxing,strength,gym |
 
-Trust points on every page: no weight-cut advice; safety limits by age (13–15, 16–17, 18+); sharp pain → mobility only.
+Trust points on every page: no weight-cut advice; safety limits by age (13–15, 16–17, 18+); sharp pain → rest and get it checked.
 No league, team, school, athlete or brand names, logos or uniforms anywhere on a page (rule 12).
 
 ## After launch (Part 10a)

@@ -177,7 +177,7 @@ function HistoryRow({ item, onLongPressTraining }: { item: HistoryItem; onLongPr
       <View style={{ flex: 1, gap: 2 }}>
         <T variant="headline">{name}</T>
         <T variant="caption" color={color.textMuted} numberOfLines={2}>
-          {c.rounds ? `${c.rounds} × ${c.roundMin} min` : `${Math.round(c.durationMin)} min`} · {c.intensity}{c.burn ? ` · ${Math.round(c.kcal)} kcal` : ''}{c.notes ? ` · ${c.notes}` : ''}
+          {c.rounds ? `${c.rounds} × ${c.roundMin} min` : `${Math.round(c.durationMin)} min`} · {c.intensity}{c.notes ? ` · ${c.notes}` : ''}
         </T>
       </View>
     </Pressy>

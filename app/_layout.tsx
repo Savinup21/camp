@@ -8,9 +8,7 @@ import { setAnalyticsSport } from '../src/analytics/track';
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { ProProvider, usePro } from '../src/purchases/ProProvider';
 import { AppDataProvider, useApp } from '../src/state/AppData';
-import { PlateDraftProvider } from '../src/state/PlateDraft';
 import { ReminderSync } from '../src/state/ReminderSync';
-import { WidgetSync } from '../src/state/WidgetSync';
 import { T } from '../src/ui/Text';
 import { color, GUTTER, space, themed, paletteVersion, setSportTheme, subscribePalette, takePaletteReturn } from '../src/ui/theme';
 
@@ -60,7 +58,6 @@ function Gate() {
   const onboarded = !!data.profile;
   return (
     <>
-    <WidgetSync />
     {onboarded ? <ReminderSync /> : null}
     {onboarded ? <PaletteReturn /> : null}
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
@@ -81,10 +78,6 @@ function Gate() {
         <Stack.Screen name="schedule" options={{ ...pushHeader(), title: 'Your usual week' }} />
         <Stack.Screen name="appearance" options={{ ...pushHeader(), title: 'Colours' }} />
         <Stack.Screen name="delete-account" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="food-photo" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="plate" options={{ presentation: 'modal', gestureEnabled: false }} />
-        <Stack.Screen name="food-scan" options={{ presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="nutrition-goal" options={{ presentation: 'modal' }} />
         <Stack.Screen name="cardio-log" options={{ presentation: 'modal' }} />
         <Stack.Screen name="workout-new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="workout-edit" options={{ presentation: 'modal' }} />
@@ -94,7 +87,6 @@ function Gate() {
         <Stack.Screen name="exercise-prefs" options={{ presentation: 'modal' }} />
         <Stack.Screen name="check-in" options={{ presentation: 'modal' }} />
         {/* Page-sheet modal (not formSheet): a fixed-detent formSheet gave its flex:1 content zero height → blank sheet. */}
-        <Stack.Screen name="food-add" options={{ presentation: 'modal' }} />
         <Stack.Screen
           name="week-edit"
           options={{ presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', sheetGrabberVisible: true, sheetCornerRadius: 24 }}
@@ -144,9 +136,7 @@ export default function RootLayout() {
                 <ProGate />
                 <SportThemeSync />
                 <StatusBar style="light" />
-                <PlateDraftProvider>
-                  <Gate key={v} />
-                </PlateDraftProvider>
+                <Gate key={v} />
               </ProProvider>
             </AuthProvider>
           </AppDataProvider>

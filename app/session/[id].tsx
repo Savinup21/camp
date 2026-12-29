@@ -2,7 +2,7 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { track } from '../../src/analytics/track';
+import { track, trackOnce } from '../../src/analytics/track';
 import { startOfWeek } from '../../src/engine';
 import { useApp } from '../../src/state/AppData';
 import { findPlanned, useAdjustMode } from '../../src/state/plan';
@@ -31,6 +31,7 @@ export default function SessionRoute() {
     const w = await safely('start the session', () => actions.startWorkout(plan));
     if (!w) { setStarting(false); return; }
     track('session_started', { kind: plan.kind, phase: plan.phase });
+    trackOnce('first_workout_started', { kind: plan.kind });
     // First session of a deload week marks the deload as started.
     const deloadAlreadyRunning = data.workouts.some((x) => x.plan.deload && startOfWeek(x.date) === startOfWeek(plan.date));
     if (plan.deload && !deloadAlreadyRunning) track('deload_started', { trigger: plan.deload });

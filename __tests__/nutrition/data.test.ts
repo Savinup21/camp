@@ -2,8 +2,6 @@
 import * as repo from '../../src/db/repos';
 import { migrate, ALL_TABLES } from '../../src/db/schema';
 import { LOCAL_ONLY_TABLES, SYNC_TABLES } from '../../src/sync/engine';
-import { cleanQuery as appClean, matchLocal, mergeResults, parseFoods } from '../../src/nutrition/searchLogic';
-import { cleanQuery as serverClean } from '../../supabase/functions/_shared/fdc';
 import type { Food, FoodEntry } from '../../src/nutrition/types';
 import { memoryDb } from '../db/sqljs';
 
@@ -53,21 +51,3 @@ describe('food cache (offline)', () => {
   });
 });
 
-describe('search helpers', () => {
-  it('offline match needs every word (name or brand), any order', () => {
-    expect(matchLocal([rice, yog], 'greek chobani')).toEqual([yog]);
-    expect(matchLocal([rice, yog], 'cooked rice')).toEqual([rice]);
-    expect(matchLocal([rice, yog], 'x')).toEqual([]);
-  });
-  it('merge keeps server order, adds local extras once', () => {
-    expect(mergeResults([yog], [rice, yog]).map((f) => f.key)).toEqual(['usda:2', 'usda:1']);
-  });
-  it('parseFoods drops malformed server items', () => {
-    expect(parseFoods([yog, { ...rice, per100: { kcal: -1, protein: 1, carbs: 1, fat: 1 } }, { key: 3 }, null, { ...rice, serving: { grams: 0, label: 'x' } }]))
-      .toEqual([yog, rice]);
-    expect(parseFoods('nope')).toEqual([]);
-  });
-  it('app and server clean queries the same way', () => {
-    for (const q of ['  Chicken   BREAST!! ', 'crème brûlée', 'a', '2% milk', "Ben & Jerry's"]) expect(appClean(q)).toBe(serverClean(q));
-  });
-});

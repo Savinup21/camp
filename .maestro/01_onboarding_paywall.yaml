@@ -1,9 +1,13 @@
-# Full onboarding → paywall dismiss → Today (free tier). The paywall never shows again.
+# Camp 2.0: 7-step onboarding → paywall dismiss → Today (Camp Free). The paywall never shows again.
 appId: ${APP_ID}
 ---
 - runFlow: _onboard.yaml
 - assertVisible: "Daily check-in"
 - stopApp
 - launchApp
-- assertNotVisible: "Continue with the free week"
+- assertNotVisible: "Or continue with Camp Free"
+# Today hierarchy (§4): overview with status + up next, then the week and the progress snapshot.
+- assertVisible: "Up next"
+- scrollUntilVisible:
+    element: "Completed strength sessions"
 - assertVisible: "Today"

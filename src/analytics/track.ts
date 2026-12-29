@@ -37,6 +37,24 @@ export function track(name: EventName, props: Props = {}): void {
   })();
 }
 
+/** Track an event at most once per install (a kv flag). Lifecycle milestones: onboarding_started, first_workout_*… */
+const once = new Set<EventName>();
+export function trackOnce(name: EventName, props: Props = {}): void {
+  if (once.has(name)) return; // also guards repeat renders racing the kv read
+  once.add(name);
+  void (async () => {
+    try {
+      const db = await getDb();
+      const key = `tracked_once:${name}`;
+      if (await kvGet(db, key)) return;
+      await kvSet(db, key, '1');
+      track(name, props);
+    } catch {
+      // ignore
+    }
+  })();
+}
+
 export async function flushEvents(): Promise<void> {
   if (!supabase) return;
   try {

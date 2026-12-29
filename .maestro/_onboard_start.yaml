@@ -1,37 +1,37 @@
-# Shared sub-flow: fresh install → onboarding up to (not including) "Do you lift already?".
-# Boxer, hard sparring Tue/Thu evenings, some experience, 18+, full gym, 3 lifting days.
+# Shared sub-flow: fresh install → Camp 2.0 onboarding steps 1–6, ending on step 7 (Review your schedule).
+# Boxer, hard sparring Tue/Thu, intermediate, 18+, default goal, full gym, 3 lifting days, no competition.
 appId: ${APP_ID}
 ---
 - launchApp:
     clearState: true
-# Sport comes first (all-sports Part 2): one tap advances on its own, and Welcome already speaks that sport.
-- assertVisible: "What do you train?"
-- tapOn: "Boxing"
-- extendedWaitUntil:
-    visible: "Plans your lifting around your sparring."
-    timeout: 3000
-- assertVisible: "YOUR WEEK · BOXING"     # FormX-style sample week (welcome)
+# 1 · Sport: one tap advances on its own.
+- assertVisible: "Your sport comes first. Your lifting follows."
 - assertVisible: "General fitness guidance, not medical advice.*"
-- tapOn: "Get started"
-- assertVisible: "What’s hardest right now?"
-- tapOn: "Short on time"
-- tapOn: "Continue"
-# Training grid: one tap adds a session (Varies, PM), one tap sets intensity.
+- tapOn: "Boxing"
+# 2 · Weekly sport schedule: one tap adds a session (Varies, PM), one tap sets intensity. Competition is optional.
+- extendedWaitUntil:
+    visible: "Weekly sport schedule"
+    timeout: 3000
 - tapOn: "Tue: rest. Tap to add a session"
 - tapOn: "Hard"
 - tapOn: "Thu: rest. Tap to add a session"
 - tapOn: "Hard"
+- assertVisible: "Competition coming up\\? \\(optional\\)"
 - tapOn: "Continue"
-# Insight is built from their own hard days.
-- assertVisible: "You go hard on Tue and Thu"
-- tapOn: "Makes sense"
-- tapOn: "Some experience"
+# 3 · Experience (+ age band, under-13 blocks).
+- tapOn: "Intermediate"
 - tapOn: "18+"
 - tapOn: "Continue"
-- tapOn: "Continue"          # goal + split (recommended)
-- assertVisible: "How do you want to lift?"
-- tapOn: "Continue"          # Camp builds my sessions (default)
+# 4 · Goal (default preselected).
+- assertVisible: "Training goal"
+- tapOn: "Continue"
+# 5 · Equipment.
 - tapOn: "Full gym"
 - tapOn: "Continue"
+# 6 · Lifting availability (preferred days optional).
+- assertVisible: "Lifting availability"
 - tapOn: "3"
 - tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Review your schedule"
+    timeout: 5000

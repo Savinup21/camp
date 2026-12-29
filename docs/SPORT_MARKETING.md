@@ -8,7 +8,7 @@ the build lets people pick it. A sport still in TestFlight gets no posts, no pag
 
 ## Rules for every post (read before writing one)
 - **No weight-cut advice. Ever.** No "make weight", "cut", "drop pounds", water-loading or sauna content, including as a joke. If someone asks, the answer is "talk to your coach or a medical professional."
-- **No medical or injury claims.** Never "prevents injury", "rehab", "heals" or "safe for injuries". Say what the app does: "keeps heavy legs away from your hard days", "sharp pain → mobility only".
+- **No medical or injury claims.** Never "prevents injury", "rehab", "heals" or "safe for injuries". Say what the app does: "keeps heavy legs away from your hard days", "sharp pain → rest and get it checked".
 - **No marks.** No league, team, school, federation, athlete, gym or brand names, logos, uniforms or music you don't have rights to. Film your own training or stock footage you've licensed.
 - **No fake proof.** No invented reviews, ratings, user counts, before/after photos or "as seen on".
 - **No pressure.** No countdown timers, "only today" or fake scarcity. The founding price has a real end date (Jan 7, 2027) and may be stated plainly; nothing else is urgent.
@@ -16,7 +16,7 @@ the build lets people pick it. A sport still in TestFlight gets no posts, no pag
 - **Under-18s:** don't target ads at under-18s. Organic posts are fine; nothing that pushes a teen to train through pain or to add volume.
 - **The free week is real:** say "first week free", never "free app".
 
-Every post ends (caption or last frame) with one trust point: *No weight-cut advice.* / *Safety limits by age.* / *Sharp pain means mobility only.*
+Every post ends (caption or last frame) with one trust point: *No weight-cut advice.* / *Safety limits by age.* / *Sharp pain means rest and a check by a qualified professional.*
 
 ## Boxing (first custom page)
 1. "Heavy squats the day before sparring? Camp won't let that happen."
@@ -62,7 +62,7 @@ Every post ends (caption or last frame) with one trust point: *No weight-cut adv
 5. "Your trainer moved sparring. Change it for this week; your lifting re-plans."
 6. "Lifting that knows the difference between pads and hard sparring."
 7. "Every session shows why it's placed where it is."
-8. "Sharp pain? Camp switches to mobility only."
+8. "Sharp pain? Camp says rest and get it checked."
 9. "Short session today? Make it shorter in one tap."
 10. "First week free. No ads. No tracking."
 
@@ -86,7 +86,7 @@ Every post ends (caption or last frame) with one trust point: *No weight-cut adv
 5. "Shoulders cooked? Pressing moves off your hard days."
 6. "Coach changed the week? Change it for this week only."
 7. "Every session shows its reason."
-8. "Sharp pain means mobility only. No pushing through."
+8. "Sharp pain means rest and a check by a qualified professional. No pushing through."
 9. "Log fast, one-handed."
 10. "No weight-cut advice. No ads. First week free."
 
@@ -98,7 +98,7 @@ Posts for the main account. Generic words only ("practice", "games", "hard days"
 4. "Ten-second check-in. Today adjusts."
 5. "Game or competition coming up? Camp tapers you into it."
 6. "Every lift tells you why it's there."
-7. "Safety limits by age. Sharp pain means mobility only."
+7. "Safety limits by age. Sharp pain means rest and a check by a qualified professional."
 8. "Your week changed? Change it for this week only."
 9. "Works offline. No ads. No tracking."
 10. "First week free."

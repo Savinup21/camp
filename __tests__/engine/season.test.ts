@@ -140,7 +140,7 @@ describe('safety still runs last in season mode', () => {
     plan.forEach((s) => s.exercises.forEach((e) => expect(ageAllows('13_15', getExercise(e.exerciseId).minAgeBand)).toBe(true)));
   });
 
-  it('sharp pain during game week still wins: mobility only', () => {
+  it('sharp pain during game week still wins: rest', () => {
     const monday = addDays(WEEK_START, 14);
     const plan = weekOf(monday);
     const s = plan.find((x) => x.kind !== 'recovery')!;
@@ -148,7 +148,7 @@ describe('safety still runs last in season mode', () => {
     const out = adjustToday(s, ci, safetyContext(input({ fromDate: monday }), s.date, 2));
     expect(out.kind).toBe('recovery');
     expect(out.adjustedBy).toContain('sharp_pain');
-    out.exercises.forEach((e) => expect(getExercise(e.exerciseId).pattern).toBe('mobility'));
+    expect(out.exercises).toHaveLength(0);
   });
 
   it('a season has no single event date, so no event-proximity rules', () => {

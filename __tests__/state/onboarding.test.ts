@@ -2,7 +2,7 @@
 import * as repo from '../../src/db/repos';
 import { migrate } from '../../src/db/schema';
 import { draftToResult } from '../../src/state/draftToProfile';
-import { canContinue, INITIAL_DRAFT, parseDraft, previousStep, progressFor, serializeDraft, STEPS, type Draft } from '../../src/state/onboardingDraft';
+import { canContinue, INITIAL_DRAFT, parseDraft, preferredLayout, previousStep, progressFor, serializeDraft, STEPS, type Draft } from '../../src/state/onboardingDraft';
 import { memoryDb } from '../db/sqljs';
 
 const full: Draft = {
@@ -11,14 +11,10 @@ const full: Draft = {
 };
 
 describe('draft persistence', () => {
-  it('runs the 2.0 flow in order (D21)', () => expect(STEPS).toEqual([
-    'sport', 'welcome', 'why', 'schedule', 'insight', 'experience', 'goal', 'style', 'equipment', 'days', 'lifting', 'event', 'source', 'reminders', 'colours', 'commit', 'account', 'building',
-  ]));
-
-  it('weighted progress: rises every step, front-loaded, ends full', () => {
+  it('progress: rises every step, even, ends full', () => {
     const p = STEPS.map(progressFor);
     p.slice(1).forEach((v, i) => expect(v).toBeGreaterThan(p[i]!));
-    expect(p[1]!).toBeGreaterThan(2 / STEPS.length);
+    expect(p[0]).toBeCloseTo(1 / 7);
     expect(p[p.length - 1]).toBe(1);
   });
 
@@ -36,10 +32,21 @@ describe('draft persistence', () => {
   it('back from a resumed screen goes to the previous step', () => {
     expect(previousStep('goal')).toBe('experience');
     expect(previousStep('sport')).toBeNull();
-    expect(previousStep('welcome')).toBe('sport');
-    expect(previousStep('why')).toBe('welcome');
-    expect(previousStep('insight')).toBe('schedule');
-    expect(previousStep('building')).toBe('account');
+    expect(previousStep('schedule')).toBe('sport');
+    expect(previousStep('review')).toBe('days');
+  });
+
+  it('Camp 2.0: seven steps in the spec order; an old saved step resumes at the start with answers kept', () => {
+    expect([...STEPS]).toEqual(['sport', 'schedule', 'experience', 'goal', 'equipment', 'days', 'review']);
+    expect(parseDraft(JSON.stringify({ v: 1, draft: { sport: 'boxing' }, step: 'building' }))).toEqual({ draft: { ...INITIAL_DRAFT, sport: 'boxing' }, step: 'sport' });
+  });
+
+  it('preferred days become rest pins on the other days; too few or none → Camp picks', () => {
+    expect(preferredLayout([0, 2, 4], 3)).toEqual({ 1: 'rest', 3: 'rest', 5: 'rest', 6: 'rest' });
+    expect(preferredLayout([0, 2], 3)).toEqual({});
+    expect(preferredLayout([], 2)).toEqual({});
+    expect(draftToResult({ ...full, liftingDaysPerWeek: 2, preferredDays: [1, 3] }, '2026-11-09').profile.layout).toEqual({ 0: 'rest', 2: 'rest', 4: 'rest', 5: 'rest', 6: 'rest' });
+    expect(draftToResult(full, '2026-11-09').profile.layout).toBeUndefined();
   });
 });
 
@@ -57,7 +64,7 @@ describe('finish', () => {
   it('saves everything, clears the draft, queues the paywall exactly once', async () => {
     const db = await memoryDb();
     await migrate(db);
-    await repo.kvSet(db, repo.ONBOARDING_DRAFT_KEY, serializeDraft({ draft: full, step: 'building' }));
+    await repo.kvSet(db, repo.ONBOARDING_DRAFT_KEY, serializeDraft({ draft: full, step: 'review' }));
     await repo.completeOnboarding(db, draftToResult(full, '2026-11-09'));
     expect((await repo.getProfile(db))?.goal).toBe('strength');
     expect(await repo.getSportSessions(db)).toHaveLength(2);

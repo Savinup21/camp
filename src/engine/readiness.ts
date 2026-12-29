@@ -35,7 +35,7 @@ export function readinessLevel(score: number): Readiness {
   return 'red';
 }
 
-/** Replace the session with recovery (or mobility only for sharp pain), keeping id and date. */
+/** Replace the session with recovery, keeping id and date. (Sharp pain then drops every exercise: rest.) */
 export function toRecovery(
   s: PlannedSession, ctx: AdjustContext, adj: AdjustmentReason, why: ReasonCode, avoid: BodyRegion[], params?: Record<string, string>,
 ): PlannedSession {
@@ -108,7 +108,9 @@ export function aroundTraining(s: PlannedSession, c: CheckIn, ctx: AdjustContext
 export function adjustForCheckIn(session: PlannedSession, checkIn: CheckIn, ctx: AdjustContext): PlannedSession {
   const pain = checkIn.pain;
   if (pain && pain.severity === 'sharp') {
-    return applySafety(toRecovery(session, ctx, 'sharp_pain', 'sharp_pain', [pain.region]), ctx);
+    // Camp 2.0 §6: sharp pain → rest and a qualified assessment. No exercise is offered as treatment (no mobility).
+    const rest = applySafety(toRecovery(session, ctx, 'sharp_pain', 'sharp_pain', [pain.region]), ctx);
+    return { ...rest, exercises: [], minutes: 0 };
   }
   const level = readinessLevel(readinessScore(checkIn));
   let out = session;

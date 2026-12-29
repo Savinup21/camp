@@ -1,5 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useEffect } from 'react';
+import { trackOnce } from '../../src/analytics/track';
 import { OnboardingProvider, useDraft } from '../../src/state/onboarding';
 import { FIRST_STEP } from '../../src/state/onboardingDraft';
 import { color } from '../../src/ui/theme';
@@ -8,6 +9,7 @@ import { color } from '../../src/ui/theme';
 function Resume() {
   const { savedStep } = useDraft();
   useEffect(() => {
+    trackOnce('onboarding_started');
     if (savedStep !== FIRST_STEP) requestAnimationFrame(() => router.replace(`/${savedStep}`));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (

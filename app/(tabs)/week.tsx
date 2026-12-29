@@ -36,8 +36,8 @@ export default function Week() {
   const { pro } = usePro();
   const changed = useFlash(`week:${weekStart}`);
   if (!week || !data.profile) return null;
-  // Free: the plan's first week, and anything before it (there's nothing there anyway).
-  const locked = !pro && weekStart > startOfWeek(data.profile.planStartDate) && !isFreeWeek(data.profile, weekStart);
+  // Camp 2.0 §10: free keeps the current week (and the past); weeks ahead — long-term replanning — are Pro.
+  const locked = !pro && weekStart > startOfWeek(localToday()) && !isFreeWeek(data.profile, weekStart);
 
   const offset = Math.round((Date.parse(weekStart) - Date.parse(thisWeek)) / (7 * 86_400_000));
   const label = offset === 0 ? 'This week' : offset === 1 ? 'Next week' : offset === -1 ? 'Last week' : `${shortDate(weekStart)}`;
@@ -86,7 +86,7 @@ export default function Week() {
       ) : null}
       {locked ? (
         <><ReplanGateSeen where="week" />
-        <BlurLock title="Your free week’s done" body="Pro keeps the plan moving — every week built around your training." source="week" illustration="freeWeekDone">
+        <BlurLock title="Weeks ahead are Pro" body="Pro keeps replanning every week around your changing sport schedule." source="week" illustration="freeWeekDone">
           <WeekView weekStart={weekStart} sessions={week.sessions} sport={week.sport} profile={data.profile} today={today} />
         </BlurLock></>
       ) : (

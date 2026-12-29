@@ -4,7 +4,11 @@
 **Status:** Updated product and monetization specification. Synced to the app as built; decision log D1–D28 is in `docs/AUDIT.md`.  
 **Product:** Camp  
 **Platform:** iPhone / iOS  
-**Primary audience:** Amateur athletes in any sport who lift (combat sports first; team and individual sports in TestFlight until each sport's config is coach-reviewed)
+**Primary audience:** Combat-sport athletes who lift — boxing first (Camp 2.0)
+
+> **Camp 2.0 (2026-12-28) supersedes this document where they differ** — see `docs/AUDIT.md` D35 and `docs/LIMITATIONS.md`.
+> Nutrition is removed, onboarding is seven steps, season mode is deferred, the founding offer is gone,
+> Free keeps the current week's plan and Pro adds the weeks ahead. Positioning: *Your sport comes first. Your lifting follows.*
 
 ---
 

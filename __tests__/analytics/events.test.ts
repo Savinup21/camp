@@ -22,6 +22,7 @@ describe('analytics event list', () => {
       'onboarding_prior_lifting', 'reveal_shown', 'reveal_interacted', 'week_shadow_viewed',
       'free_week_ended', 'sport_selected',
       'first_plan_viewed', 'plan_selected', 'replan_gate_hit',
+      'onboarding_started', 'first_workout_started', 'first_workout_completed', 'first_week_completed', 'week3_active', 'gym_referral_opened',
     ].sort());
   });
   it.each(EVENT_NAMES)('server accepts %s', (name) => expect(check).toContain(`'${name}'`));

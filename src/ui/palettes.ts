@@ -29,11 +29,22 @@ export interface Palette {
 }
 
 /** Ids are stored (kv-store) and never renamed; only the display names changed (all-sports brief). */
-export type PaletteId = 'corner_orange' | 'blood_bone' | 'title_belt' | 'blue_corner' | 'red_corner' | 'army' | 'volt' | 'canvas';
+export type PaletteId = 'camp_cyan' | 'corner_orange' | 'blood_bone' | 'title_belt' | 'blue_corner' | 'red_corner' | 'army' | 'volt' | 'canvas';
 
-export const DEFAULT_PALETTE: PaletteId = 'corner_orange';
+/** Camp 2.0 §14: dark, premium, one cyan accent for the important interactions. */
+export const DEFAULT_PALETTE: PaletteId = 'camp_cyan';
 
 export const PALETTES: Record<PaletteId, { name: string; colors: Palette }> = {
+  camp_cyan: {
+    name: 'Camp',
+    colors: {
+      bg: '#0A0B0D', surface: '#13151A', surfaceRaised: '#1B1E24', surfacePressed: '#23272E', border: '#252A31', borderStrong: '#39404A',
+      text: '#F2F5F7', textMuted: '#A0A7B0', textFaint: '#6A717B',
+      accent: '#2BD4E8', accentPressed: '#1FB9CC', onAccent: '#03191C',
+      success: '#3FD68E', warning: '#F6B93B', danger: '#FF4D55', overlay: 'rgba(0,0,0,0.6)',
+      chartBar: '#2BD4E8', chartGrid: '#252A31', chartLine2: '#8E9BFF',
+    },
+  },
   corner_orange: {
     name: 'Ember',
     colors: {
@@ -179,13 +190,16 @@ export function effectiveAccent(t: { accent: string; accentText?: string }, bg: 
 }
 export const sportAccent = (sport: string | null | undefined): string => effectiveAccent(getSport(sport).theme);
 
+const CONSISTENT_ACCENT = true;
+
 /**
  * Sport colours: the default dark base, only the accent changes (buttons, selected tab, progress ring, highlights).
  * No sport yet (first screen of a fresh install) → the default palette as it is.
  */
 export function sportColors(sport: string | null | undefined): Palette {
   const base = PALETTES[DEFAULT_PALETTE].colors;
-  if (!sport) return base;
+  // Camp 2.0 §14: one consistent accent (cyan) for every sport by default; sport accents stay for illustrations.
+  if (!sport || CONSISTENT_ACCENT) return base;
   const accent = sportAccent(sport);
   if (accent.toUpperCase() === base.accent.toUpperCase()) return base;
   return { ...base, accent, accentPressed: shade(accent, 0.1), onAccent: readableOn(accent), chartBar: accent };
@@ -198,7 +212,7 @@ export function colorsFor(choice: ColourChoice, sport: string | null | undefined
 
 /** Display name for a choice ("Boxing colours" / "Cobalt"). */
 export function choiceName(choice: ColourChoice, sport: string | null | undefined): string {
-  return choice === SPORT_CHOICE ? (sport ? `${getSport(sport).displayName} colours` : 'Camp colours') : PALETTES[choice].name;
+  return choice === SPORT_CHOICE ? (sport && !CONSISTENT_ACCENT ? `${getSport(sport).displayName} colours` : 'Camp colours') : PALETTES[choice].name;
 }
 
 /** Picker swatches for any choice: ground, raised surface, accent, ready (green), hard (red). */

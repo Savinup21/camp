@@ -19,6 +19,5 @@ appId: ${APP_ID}
 # Every tab still switches.
 - tapOn: "Week"
 - tapOn: "Workouts"
-- tapOn: "Fuel"
 - tapOn: "Today"
 - assertVisible: "Today"

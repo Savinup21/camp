@@ -7,8 +7,8 @@ export const SPORTS: { value: Sport; label: string }[] = listSports().map((c) =>
 export const sportName = (id: Sport): string => getSport(id).displayName;
 
 export const EXPERIENCE: { value: Experience; label: string; short: string; detail: string }[] = [
-  { value: 'new', label: 'New to lifting', short: 'New', detail: 'Under a year, or never followed a plan' },
-  { value: 'intermediate', label: 'Some experience', short: 'Some', detail: '1–3 years, comfortable with the main lifts' },
+  { value: 'new', label: 'Beginner', short: 'Beginner', detail: 'Under a year, or never followed a plan' },
+  { value: 'intermediate', label: 'Intermediate', short: 'Intermediate', detail: '1–3 years, comfortable with the main lifts' },
   { value: 'experienced', label: 'Experienced', short: 'Experienced', detail: '3+ years of consistent lifting' },
 ];
 
@@ -40,12 +40,15 @@ export const EQUIPMENT: { value: Exclude<Equipment, 'bodyweight'>; label: string
   { value: 'bands', label: 'Bands' },
 ];
 export const FULL_GYM: Equipment[] = [...EQUIPMENT.map((e) => e.value), 'bodyweight'];
+/** Camp 2.0 §3.1 step 5 presets. */
+export const BASIC_GYM: Equipment[] = ['barbell', 'dumbbells', 'bench', 'pullup_bar', 'bodyweight'];
+export const HOME_EQUIPMENT: Equipment[] = ['dumbbells', 'kettlebells', 'bands', 'pullup_bar', 'bodyweight'];
 
 export const GOALS: { value: Goal; label: string; detail: string }[] = [
-  { value: 'all_round', label: 'All-round', detail: 'Strength and power that carry into your sport' },
   { value: 'strength', label: 'Strength', detail: 'Heavier lifts, lower reps' },
-  { value: 'size', label: 'Size', detail: 'More muscle — moderate weights, more reps and sets' },
   { value: 'power', label: 'Power', detail: 'Explosive jumps, throws and fast lifts' },
+  { value: 'all_round', label: 'General athletic development', detail: 'Balanced strength and power alongside your sport' },
+  { value: 'size', label: 'Muscle development', detail: 'Moderate weights, more reps and sets' },
 ];
 
 import type { SplitChoice } from '../state/onboardingDraft';

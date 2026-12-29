@@ -1,23 +1,19 @@
-# Shared sub-flow: fresh install → finish onboarding 2.0 (D21, D22, D30) → dismiss the one-time paywall → Today.
-# Boxer, hard sparring Tue/Thu, 3 lifting days, no fight booked, no reminders, default colours, no sign-in.
+# Shared sub-flow: fresh install → the 7-step onboarding → dismiss the one-time paywall → Today.
 appId: ${APP_ID}
 ---
 - runFlow: _onboard_start.yaml
-# Prior lifting (shadow reveal input) is skippable: "I don't lift yet" advances at once.
-- assertVisible: "Do you lift already?"
-- tapOn: "I don.t lift yet"
-- runFlow: _onboard_finish.yaml
-# No prior schedule → no reveal, just the week.
-- assertNotVisible: "In [0-9]+ of your .* you arrive under a shadow."
+# 7 · Review: the compact conflict demo (current vs Camp's proposal, one sentence), then the week.
+- assertVisible: "How Camp plans around your sport"
+- assertVisible: "Hard sparring on Tuesday, so Camp keeps heavy leg work off Monday."
 - tapOn: "Start training"
-# One-time paywall, opened from onboarding.
-- assertVisible: "Lifting that plans around your sparring."
-- assertVisible: "Pain and red-day changes stay free, always."
-# Signed out: buying needs an account (FEATURES.SIGN_IN_TO_SUBSCRIBE). Skipped when the build has no sign-in configured.
+# One-time paywall (never required). Camp 2.0 copy; the free option is always visible.
+- assertVisible: "Your training. Continuously coordinated."
+- assertVisible: "Safety changes for pain and low readiness are free, always."
+- assertNotVisible: ".*[Ff]ounding.*"
 - runFlow:
     when:
       visible: "Sign in to subscribe.*"
     commands:
       - assertVisible: "Continue with Google|Continue with Apple|Sign in with Apple"
-- tapOn: "Continue with the free week"
-- assertVisible: "Today"
+- tapOn: "Or continue with Camp Free"
+- assertVisible: "Training overview"

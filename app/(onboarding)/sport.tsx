@@ -27,14 +27,15 @@ export default function SportStep() {
     timer.current = setTimeout(() => {
       track('sport_selected', { sport, source: 'onboarding' });
       // The sport's accent applies from here. Re-colouring re-mounts onboarding, so save the next step first:
-      // onboarding then resumes straight on Welcome (same hand-off as the colours step).
-      if (!sportThemeChanges(sport)) { setSportTheme(sport); router.push('/welcome'); return; }
-      void saveStepNow('welcome').then(() => setSportTheme(sport));
+      // onboarding then resumes straight on the schedule step.
+      if (!sportThemeChanges(sport)) { setSportTheme(sport); router.push('/schedule'); return; }
+      void saveStepNow('schedule').then(() => setSportTheme(sport));
     }, ADVANCE_MS);
   };
   const echo = sportEcho(draft.sport);
   return (
-    <OnboardingFrame step="sport" title="What do you train?" subtitle="Pick your main sport. Camp plans your lifting around it." below={<ReturningSignIn />}>
+    <OnboardingFrame step="sport" title="Your sport comes first. Your lifting follows." subtitle="Pick your main sport. Camp organizes your strength training around it."
+      below={<><ReturningSignIn /><T variant="caption" color={color.textFaint} center>General fitness guidance, not medical advice. Not a replacement for a qualified coach.</T></>}>
       <DeletedNote />
       <SportList selected={draft.sport} onPick={pick} />
       {echo ? <T variant="footnote" color={color.textMuted} accessibilityLiveRegion="polite">{echo}</T> : null}

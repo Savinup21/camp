@@ -4,8 +4,8 @@ import { contrast, DEFAULT_PALETTE, hue, isPaletteId, PALETTE_IDS, PALETTES } fr
 const HEX = /^#[0-9A-F]{6}$/i;
 
 describe('colour palettes', () => {
-  it('has the 8 palettes, the default first', () => {
-    expect(PALETTE_IDS).toHaveLength(8);
+  it('has the 9 palettes, the default (Camp cyan) first', () => {
+    expect(PALETTE_IDS).toHaveLength(9);
     expect(PALETTE_IDS[0]).toBe(DEFAULT_PALETTE);
     expect(isPaletteId('volt')).toBe(true);
     expect(isPaletteId('pink')).toBe(false);

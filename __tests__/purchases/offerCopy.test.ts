@@ -1,5 +1,5 @@
 // A2/A4: paywall wording comes from the store offer — free trial, pay up front, or none. Never assumes a trial.
-import { introFrom, nyDate, offerCta, offerLine, offerTerms, savingsLabel, showFoundingBanner } from '../../src/purchases/offerCopy';
+import { introFrom, offerCta, offerLine, offerTerms, savingsLabel } from '../../src/purchases/offerCopy';
 
 const yearly = { priceString: '$29.99', period: 'year' };
 
@@ -15,13 +15,13 @@ describe('intro offer from the store', () => {
     const intro = introFrom({ price: 19.99, priceString: '$19.99', periodUnit: 'YEAR', periodNumberOfUnits: 1, cycles: 1 });
     expect(intro).toEqual({ kind: 'pay_up_front', priceString: '$19.99', periodLabel: 'first year' });
     expect(offerLine({ ...yearly, intro })).toBe('$19.99 for the first year, then $29.99/year. Auto-renews. Cancel anytime in Settings.');
-    expect(offerCta({ ...yearly, intro })).toBe('Get the first year for $19.99');
+    expect(offerCta({ ...yearly, intro })).toBe('Continue with Pro');
   });
 
   it('no intro offer', () => {
     expect(introFrom(null)).toBeNull();
     expect(offerLine({ ...yearly, intro: null })).toBe('$29.99/year. Auto-renews. Cancel anytime in Settings.');
-    expect(offerCta({ ...yearly, intro: null })).toBe('Subscribe · $29.99/year');
+    expect(offerCta({ ...yearly, intro: null })).toBe('Continue with Pro');
   });
 
   it('terms always carry the auto-renew + cancel disclosure (3.1.2)', () => {
@@ -39,18 +39,11 @@ describe('intro offer from the store', () => {
   });
 });
 
-describe('founding banner (A4)', () => {
-  const upfront = introFrom({ price: 19.99, priceString: '$19.99', periodUnit: 'YEAR', periodNumberOfUnits: 1 });
-  const trial = introFrom({ price: 0, priceString: '$0', periodUnit: 'WEEK', periodNumberOfUnits: 1 });
-  it('New York date', () => {
-    expect(nyDate(new Date('2027-01-08T03:00:00Z'))).toBe('2027-01-07'); // 10pm Jan 7 in New York
-  });
-  it('shows only for pay-up-front, through Jan 7 in New York', () => {
-    expect(showFoundingBanner(upfront, '2027-01-07', new Date('2026-12-01T12:00:00Z'))).toBe(true);
-    expect(showFoundingBanner(upfront, '2027-01-07', new Date('2027-01-08T03:00:00Z'))).toBe(true);
-    expect(showFoundingBanner(upfront, '2027-01-07', new Date('2027-01-08T06:00:00Z'))).toBe(false);
-    expect(showFoundingBanner(trial, '2027-01-07', new Date('2026-12-01T12:00:00Z'))).toBe(false);
-    expect(showFoundingBanner(null, '2027-01-07', new Date('2026-12-01T12:00:00Z'))).toBe(false);
+describe('no founding deadline (Camp 2.0 §10.1)', () => {
+  it('no countdown helpers are exported', () => {
+    const m = jest.requireActual('../../src/purchases/offerCopy');
+    expect(m.showFoundingBanner).toBeUndefined();
+    expect(m.foundingTag).toBeUndefined();
   });
 });
 
@@ -67,11 +60,8 @@ describe('yearly savings tag (store prices only)', () => {
   });
 });
 
-describe('paywall trust and founding copy (all-sports Part 10c)', () => {
-  const { foundingTag, TRUST_LINE } = jest.requireActual('../../src/purchases/offerCopy');
-  it('founding tag names the real end date, year included', () => {
-    expect(foundingTag('2027-01-07')).toBe('Founding price · ends Jan 7, 2027');
-  });
+describe('paywall trust copy (all-sports Part 10c)', () => {
+  const { TRUST_LINE } = jest.requireActual('../../src/purchases/offerCopy');
   it('trust line', () => {
     expect(TRUST_LINE).toBe('No ads. No tracking. Works offline. Cancel anytime in iOS Settings.');
   });

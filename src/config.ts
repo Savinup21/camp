@@ -34,8 +34,6 @@ export const PRODUCTS = {
 } as const;
 export const ENTITLEMENT_PRO = 'pro';
 
-/** A4: founding (pay-up-front) yearly price runs through this date, America/New_York. The 7-day trial returns the day after. */
-export const LAUNCH_OFFER_END = '2027-01-07';
 
 /**
  * FALLBACK COPY ONLY — marketing text when the store can't be reached. Real prices come only from RevenueCat

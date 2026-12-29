@@ -44,11 +44,10 @@ export function offerTerms(o: { priceString: string; period: string; intro: Intr
   return `${offerLine(o)} ${LEGAL}`;
 }
 
-/** Buy button label. */
+/** Buy button label (Camp 2.0: "Continue with Pro"; a free trial says so, so the terms are never hidden). */
 export function offerCta(o: { priceString: string; period: string; intro: Intro | null }): string {
   if (o.intro?.kind === 'free_trial') return `Start ${o.intro.label}`;
-  if (o.intro?.kind === 'pay_up_front') return `Get the ${o.intro.periodLabel} for ${o.intro.priceString}`;
-  return `Subscribe · ${o.priceString}/${o.period}`;
+  return 'Continue with Pro';
 }
 
 /**
@@ -61,29 +60,8 @@ export function savingsLabel(yearly: number | null | undefined, monthly: number 
   return pct >= 10 ? `Save ${pct}%` : null;
 }
 
-/** YYYY-MM-DD in America/New_York (the launch offer's clock). */
-export function nyDate(now: Date): string {
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-  return p; // en-CA formats as YYYY-MM-DD
-}
-
-/**
- * A4: "Founding price — ends Jan 7" only while the yearly intro is pay-up-front AND it's still on or before the
- * end date in New York (the offer runs through Jan 7; the trial returns Jan 8). No countdowns.
- */
-export function showFoundingBanner(yearlyIntro: Intro | null, end: string, now: Date): boolean {
-  return yearlyIntro?.kind === 'pay_up_front' && nyDate(now) <= end;
-}
-
 /** Part 10c trust line: every claim is true of the build (no ad or tracking SDKs, offline-first, Apple-managed billing). */
 export const TRUST_LINE = 'No ads. No tracking. Works offline. Cancel anytime in iOS Settings.';
-
-const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "Founding price · ends Jan 7, 2027", from the real end date (LAUNCH_OFFER_END), never a rolling deadline. */
-export function foundingTag(end: string): string {
-  const [y, m, d] = end.split('-').map(Number);
-  return `Founding price · ends ${MONTH[(m ?? 1) - 1]} ${d}, ${y}`;
-}
 
 /**
  * Sign-in to subscribe: true when the buy button must be replaced by the sign-in buttons. A build where sign-in

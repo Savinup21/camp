@@ -239,7 +239,8 @@ describe('check-in: hard training later today or tomorrow (§4.7, D2)', () => {
     const s = generatePlan(base())[0];
     const out = adjustForCheckIn(s, ci(s.date, { pain: { region: 'knee', severity: 'sharp' } }), { profile: profile(), weekIndex: 5, forceOriginal: true });
     expect(out.kind).toBe('recovery');
-    expect(out.why).toBe('Sharp pain is a reason to stop and get it checked. Today is mobility only.');
+    expect(out.why).toBe('Sharp pain: rest from lifting today and get it assessed by a qualified professional, like a physio or doctor.');
+    expect(out.exercises).toHaveLength(0);
   });
 });
 

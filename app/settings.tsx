@@ -170,7 +170,7 @@ export default function Settings() {
         <ProSurface style={{ gap: space.md }}>
           <ProBadge size="md" label={`${APP_NAME} Pro`} />
           <T variant="title3">Every week built around your training</T>
-          <T variant="callout" color={color.textMuted}>{sportFill('New plans every week, {block} mode, nutrition sized to your sessions and charts for every lift.', p.sport)}</T>
+          <T variant="callout" color={color.textMuted}>{sportFill('Ongoing adaptive scheduling, {block} blocks, long-term progression and detailed training insights.', p.sport)}</T>
           <ProButton label="See Pro" onPress={() => openPaywall('settings')} />
         </ProSurface>
       ) : null}
@@ -227,7 +227,7 @@ export default function Settings() {
         </Row>
       </Group>
 
-      <Group title="Body and units" footer="Body weight only sizes your nutrition ranges. It isn’t tracked over time.">
+      <Group title="Body and units" footer="Body weight is only used to show bodyweight exercises. It isn’t tracked over time.">
         <Row icon="scalemass.fill" tint={color.chartLine2} label="Body weight">
           <BodyWeight kg={p.bodyweightKg} units={p.units} onSave={(kg) => {
             const { bodyweightKg: _old, ...rest } = p;

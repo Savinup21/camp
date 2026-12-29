@@ -31,3 +31,4 @@ export {
 } from './splitDays';
 export { customExercise, customSession, defaultDose, findExercises, inferKind } from './custom';
 export { castsHeavy, groupPhrase, heavyCapable, heavyGroups, lightenGroups, MAIN_GROUPS, GROUP_NOUN, SPORT_NEEDS } from './groups';
+export { explainSession, changeKind, type SessionExplanation, type ChangeKind } from './explain';

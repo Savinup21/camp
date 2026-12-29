@@ -10,13 +10,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { track } from '../src/analytics/track';
-import { FEATURES, LAUNCH_OFFER_END, LINKS, PRODUCTS } from '../src/config';
+import { FEATURES, LINKS, PRODUCTS } from '../src/config';
 import { addDays, startOfWeek, type PlannedSession, type SportSession } from '../src/engine';
 import type { Sport } from '../src/engine/types';
 import { localToday } from '../src/lib/ids';
 import { buy, loadOptions, presentCodeSheet, restore, type PaywallOption } from '../src/purchases';
 import { describePlan } from '../src/purchases/entitlement';
-import { foundingTag, mustSignInToBuy, offerCta, offerTerms, savingsLabel, showFoundingBanner, SIGN_IN_TO_BUY_LINE, TRUST_LINE } from '../src/purchases/offerCopy';
+import { mustSignInToBuy, offerCta, offerTerms, savingsLabel, SIGN_IN_TO_BUY_LINE, TRUST_LINE } from '../src/purchases/offerCopy';
 import { useAuth } from '../src/auth/AuthProvider';
 import { SignInButtons } from '../src/ui/SignInButtons';
 import { usePro } from '../src/purchases/ProProvider';
@@ -29,21 +29,29 @@ import { haptics } from '../src/ui/haptics';
 import { Icon } from '../src/ui/Icon';
 import { DAY_LETTER, shortDate } from '../src/ui/labels';
 import { Pressy } from '../src/ui/Pressy';
-import { paywallHeadline, paywallSubline, sessionWord } from '../src/ui/sportCopy';
+import { sessionWord } from '../src/ui/sportCopy';
 import { T } from '../src/ui/Text';
 import { color, GUTTER, kindColor, kindLabel, LINE, onTint, radius, space, TAP, themed } from '../src/ui/theme';
 
-/** Free vs Pro (spec §4). 'week1' = included in the free week only. */
-type Cell = 'yes' | 'no' | 'week1';
-const compare = (sport: Sport | null | undefined): { label: string; free: Cell }[] => [
-  { label: `Lifting planned around your ${sessionWord(sport)}`, free: 'week1' },
-  { label: 'Check-ins that adjust the session', free: 'week1' },
-  { label: sportFill('{Block} mode: strength → power → taper', sport), free: 'no' },
-  { label: 'Progression, deloads and lift charts', free: 'no' },
-  { label: 'Fuel budget and photo food estimates', free: 'no' },
-  { label: 'Logger, history and food logging', free: 'yes' },
+/** Camp 2.0 §10: the three recurring benefits Pro sells. */
+export const PRO_BENEFITS = [
+  { icon: 'calendar.badge.clock' as const, title: 'Ongoing adaptive scheduling', text: 'Every week replanned around your changing sport schedule and check-ins.' },
+  { icon: 'chart.line.uptrend.xyaxis' as const, title: 'Long-term progression', text: 'Progression, deloads and training blocks toward your next competition.' },
+  { icon: 'sparkles' as const, title: 'Advanced training insights', text: 'Full progression charts, historical comparisons and longer-term trends.' },
 ];
-const CELL_SAY: Record<Cell, string> = { yes: 'included', no: 'not included', week1: 'first week only' };
+
+/** Free vs Pro (Camp 2.0 §10.2–10.3). Safety changes are never gated. */
+type Cell = 'yes' | 'no';
+const compare = (sport: Sport | null | undefined): { label: string; free: Cell }[] => [
+  { label: `This week planned around your ${sessionWord(sport)}`, free: 'yes' },
+  { label: 'Logging, custom workouts and basic history', free: 'yes' },
+  { label: 'Check-ins and safety changes', free: 'yes' },
+  { label: 'Weeks ahead, replanned automatically', free: 'no' },
+  { label: 'Fine-tuning when readiness dips', free: 'no' },
+  { label: sportFill('{Block} blocks: strength → power → taper', sport), free: 'no' },
+  { label: 'Full progression charts and insights', free: 'no' },
+];
+const CELL_SAY: Record<Cell, string> = { yes: 'included', no: 'not included' };
 const TITLE: Record<string, string> = { [PRODUCTS.yearly]: 'Yearly', [PRODUCTS.monthly]: 'Monthly' };
 
 function introShort(o: PaywallOption): string {
@@ -91,7 +99,6 @@ function NextWeek({ weekStart, sessions, sport }: { weekStart: string; sessions:
 }
 
 function CompareCell({ v }: { v: Cell }) {
-  if (v === 'week1') return <T variant="caption" color={color.textMuted} style={styles.center}>Week 1</T>;
   return <Icon name={v === 'yes' ? 'checkmark' : 'minus'} size={14} color={v === 'yes' ? color.accent : color.textFaint} weight="bold" />;
 }
 
@@ -111,7 +118,7 @@ function FreeVsPro({ sport }: { sport: Sport | null | undefined }) {
         </View>
       ))}
       <View style={[styles.divided, { paddingVertical: space.md }]}>
-        <T variant="footnote" color={color.textMuted}>Pain and red-day changes stay free, always.</T>
+        <T variant="footnote" color={color.textMuted}>Safety changes for pain and low readiness are free, always.</T>
       </View>
     </Card>
   );
@@ -207,9 +214,8 @@ export default function Paywall() {
   const option = options.find((o) => o.productId === picked);
   const yearly = options.find((o) => o.productId === PRODUCTS.yearly);
   const monthly = options.find((o) => o.productId === PRODUCTS.monthly);
-  const founding = showFoundingBanner(yearly?.intro ?? null, LAUNCH_OFFER_END, new Date());
   const save = savingsLabel(yearly?.price, monthly?.price);
-  const yearlyTag = founding ? foundingTag(LAUNCH_OFFER_END) : save ? `Best value · ${save}` : null;
+  const yearlyTag = save ? `Best value · ${save}` : null;
 
   const purchase = async () => {
     if (!option?.pkg || signInFirst) return;
@@ -240,7 +246,7 @@ export default function Paywall() {
   const redeem = () => { void presentCodeSheet().then((ok) => { if (!ok) Alert.alert('Codes aren’t available right now', 'Try again in a moment.'); }); };
 
   const cta = !option ? (state === 'loading' ? 'Loading…' : 'Not available right now') : offerCta(option);
-  const dismissLabel = pro.pro ? 'Done' : source === 'onboarding' ? 'Continue with the free week' : 'Not now';
+  const dismissLabel = pro.pro ? 'Done' : 'Or continue with Camp Free';
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
@@ -271,8 +277,20 @@ export default function Paywall() {
           <>
             <View style={styles.hero}>
               <ProBadge size="md" label="Camp Pro" />
-              <T variant="largeTitle">{paywallHeadline(data.profile?.sport)}</T>
-              <T variant="callout" color={color.textMuted}>{paywallSubline(data.profile?.sport, data.camp, localToday(), shortDate)}</T>
+              <T variant="largeTitle">Your training. Continuously coordinated.</T>
+              <T variant="callout" color={color.textMuted}>Go beyond tracking workouts. Let Camp organize your strength training around your changing sport schedule.</T>
+            </View>
+
+            <View style={{ gap: space.md }}>
+              {PRO_BENEFITS.map((b) => (
+                <View key={b.title} style={styles.benefit}>
+                  <Icon name={b.icon} size={18} color={color.accent} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T variant="headline">{b.title}</T>
+                    <T variant="footnote" color={color.textMuted}>{b.text}</T>
+                  </View>
+                </View>
+              ))}
             </View>
 
             {preview?.week ? <NextWeek weekStart={preview.ws} sessions={preview.week.sessions} sport={preview.week.sport} /> : null}
@@ -368,6 +386,7 @@ const styles = themed(() => ({
   stepDot: { width: 24, height: 24, borderRadius: radius.sm, borderWidth: LINE, borderColor: color.borderStrong, alignItems: 'center', justifyContent: 'center' },
   rail: { width: 2, flex: 1, minHeight: 16, backgroundColor: color.border, marginTop: 4 },
   included: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  benefit: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   footer: { paddingHorizontal: GUTTER, paddingTop: space.md, gap: space.xs, borderTopWidth: 1, borderTopColor: color.border, backgroundColor: color.bg },
   links: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', columnGap: 2 },
   link: { minHeight: TAP, paddingHorizontal: space.sm, justifyContent: 'center' },

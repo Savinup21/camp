@@ -69,17 +69,20 @@ export function getSport(id: string | null | undefined): SportConfig<SportId> {
 }
 
 /**
- * Sports a user can pick. production: true → only PRODUCTION_SPORTS. Default follows the build
- * (production builds list production sports; TestFlight and dev list every config).
+ * Sports a user can pick. production: true → only PRODUCTION_SPORTS. Default follows the build.
+ * Camp 2.0 §12: TestFlight and dev list the combat sports (and Other) only — team and individual sports, and with
+ * them season mode, are deferred. Their configs stay in the registry (existing athletes keep working);
+ * `deferred: true` lists them too (tests, tooling).
  */
-export function listSports(opts: { production?: boolean } = {}): SportConfig<SportId>[] {
+export function listSports(opts: { production?: boolean; deferred?: boolean } = {}): SportConfig<SportId>[] {
   const production = opts.production ?? IS_PRODUCTION_BUILD;
-  return SPORT_CONFIGS.filter((c) => !production || PRODUCTION_SPORTS.includes(c.id));
+  if (production) return SPORT_CONFIGS.filter((c) => PRODUCTION_SPORTS.includes(c.id));
+  return SPORT_CONFIGS.filter((c) => opts.deferred || c.family === 'combat' || c.id === FALLBACK_SPORT);
 }
 
 /** Picker groups: Combat, Team, Individual, with `other` alone at the end. Empty groups are dropped. */
 export const FAMILY_LABEL: Record<SportFamily, string> = { combat: 'Combat', team: 'Team', individual: 'Individual' };
-export function groupedSports(opts: { production?: boolean } = {}): { family: SportFamily | 'other'; label: string; sports: SportConfig<SportId>[] }[] {
+export function groupedSports(opts: { production?: boolean; deferred?: boolean } = {}): { family: SportFamily | 'other'; label: string; sports: SportConfig<SportId>[] }[] {
   const all = listSports(opts);
   const fams: SportFamily[] = ['combat', 'team', 'individual'];
   const groups = fams.map((f) => ({ family: f as SportFamily | 'other', label: FAMILY_LABEL[f], sports: all.filter((c) => c.family === f && c.id !== FALLBACK_SPORT) }));

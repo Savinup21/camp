@@ -31,7 +31,7 @@ Takes a minute. Everything else builds on it.
 
 Before you lift, do the check-in on Today. Soreness, energy, any pain, whether you trained hard.
 
-If you're beat up, today's session gets lighter. Sharp pain means mobility only. It never makes a session harder than planned.
+If you're beat up, today's session gets lighter. Sharp pain means rest and a check by a qualified professional. It never makes a session harder than planned.
 
 Ten seconds. Do it every lifting day.
 

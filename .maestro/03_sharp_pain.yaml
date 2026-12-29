@@ -1,4 +1,4 @@
-# Sharp pain → stop message + mobility-only session, and no override offered.
+# Sharp pain → rest + qualified assessment (no mobility offered as treatment), no session to start, no override.
 appId: ${APP_ID}
 ---
 - runFlow: _onboard.yaml
@@ -13,5 +13,7 @@ appId: ${APP_ID}
 - tapOn: "Knee"
 - tapOn: "Sharp"
 - tapOn: "Done"
-- assertVisible: "Sharp pain is a reason to stop and get it checked. Today is mobility only."
+- assertVisible: "Sharp pain: rest from lifting today and get it assessed by a qualified professional, like a physio or doctor."
+- assertVisible: "Adjusted for pain"
+- assertNotVisible: "Start session"
 - assertNotVisible: "Do the original anyway"

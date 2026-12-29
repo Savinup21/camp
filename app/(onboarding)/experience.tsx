@@ -16,7 +16,7 @@ export default function ExperienceStep() {
   return (
     <OnboardingFrame
       step="experience"
-      title="Your lifting"
+      title="Strength training experience"
       subtitle="How much lifting have you done?"
       cta="Continue"
       ctaDisabled={!canContinue(draft, 'experience')}

@@ -14,10 +14,8 @@ import { color, GUTTER, space, themed } from './theme';
 
 /** FormX-style eyebrow: where they are, without a step count (the progress bar covers that). */
 const SECTION: Record<Step, string> = {
-  sport: 'Your sport', welcome: 'Welcome', why: 'About you', schedule: 'Your training', insight: 'How it works',
-  experience: 'About you', goal: 'Your lifting', style: 'Your lifting', equipment: 'Your lifting', days: 'Your lifting',
-  lifting: 'Your lifting', event: 'Your season', source: 'Almost done', reminders: 'Almost done', colours: 'Make it yours',
-  commit: 'Your plan', account: 'Your plan', building: 'Your plan',
+  sport: '01 · Your sport', schedule: '02 · Your sport week', experience: '03 · Your lifting', goal: '04 · Your goal',
+  equipment: '05 · Equipment', days: '06 · Lifting availability', review: '07 · Your schedule',
 };
 
 interface Props {

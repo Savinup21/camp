@@ -1,6 +1,6 @@
 // Onboarding draft persistence — pure (de)serialisation, tested. Stored in kv so a killed app resumes where it stopped.
 import type { EventTypeId } from '../sports';
-import type { AgeBand, Equipment, Experience, Goal, LiftingDays, PlanStyle, PriorLiftingDay, Sport, SportSession, Units } from '../engine/types';
+import type { AgeBand, Equipment, Experience, Goal, LiftingDays, PlanStyle, PriorLiftingDay, Sport, SportSession, Units, Weekday } from '../engine/types';
 
 export type SplitChoice = 'recommended' | 'full_body' | 'upper_lower' | 'ppl';
 
@@ -35,22 +35,21 @@ export interface Draft {
   source: Source | null;
   /** "Do you lift already?" — DIAGNOSTIC ONLY (shadow reveal). null = skipped / doesn't lift. Never planned from. */
   priorLifting: PriorLiftingDay[] | null;
+  /** Camp 2.0 step 6: preferred lifting days (empty = any day). The other days become rest pins in the layout. */
+  preferredDays: Weekday[];
 }
 
 export const INITIAL_DRAFT: Draft = {
   sport: null, sportSessions: [], experience: null, ageBand: null, equipment: ['bodyweight'],
   liftingDaysPerWeek: 2, goal: 'all_round', planStyle: 'camp', split: 'recommended', sessionMinutes: 45, units: 'kg',
-  eventDate: null, eventType: 'fight', seasonEnd: null, startDate: null, pains: [], source: null, priorLifting: null,
+  eventDate: null, eventType: 'fight', seasonEnd: null, startDate: null, pains: [], source: null, priorLifting: null, preferredDays: [],
 };
 
 /**
- * Onboarding 2.0 (D21). Index drives the progress bar. All-sports brief Part 2: the sport comes FIRST, so the
- * welcome promise and everything after it already speak that sport.
+ * Camp 2.0 §3: seven short steps. Index drives the progress bar. Everything else (event date, reminders, colours,
+ * who builds the sessions, split) has a default and lives in Settings / the Workouts tab.
  */
-export const STEPS = [
-  'sport', 'welcome', 'why', 'schedule', 'insight', 'experience', 'goal', 'style', 'equipment', 'days', 'lifting', 'event',
-  'source', 'reminders', 'colours', 'commit', 'account', 'building',
-] as const;
+export const STEPS = ['sport', 'schedule', 'experience', 'goal', 'equipment', 'days', 'review'] as const;
 export type Step = (typeof STEPS)[number];
 /** Where a fresh install starts. */
 export const FIRST_STEP: Step = STEPS[0];
@@ -89,12 +88,18 @@ export function canContinue(draft: Draft, step: Step): boolean {
   return true;
 }
 
-/**
- * Weighted progress (Duolingo-style): early steps move the bar further so a longer flow doesn't feel long.
- * sqrt curve — step 1 of 14 already shows ~27%.
- */
+/** Even progress: seven steps, each a seventh of the bar. */
 export function progressFor(step: Step): number {
   const i = STEPS.indexOf(step);
   if (i < 0) return 0;
-  return Math.sqrt((i + 1) / STEPS.length);
+  return (i + 1) / STEPS.length;
+}
+
+/** Preferred days → rest pins on every other day (empty = any day). Never fewer open days than lifting days. */
+export function preferredLayout(days: readonly Weekday[], liftingDays: number): Partial<Record<Weekday, 'rest'>> {
+  const keep = [...new Set(days)];
+  if (keep.length === 0 || keep.length < liftingDays) return {};
+  const out: Partial<Record<Weekday, 'rest'>> = {};
+  for (let d = 0 as Weekday; d < 7; d = (d + 1) as Weekday) if (!keep.includes(d)) out[d] = 'rest';
+  return out;
 }

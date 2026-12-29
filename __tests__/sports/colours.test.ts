@@ -24,7 +24,10 @@ describe.each(SPORT_CONFIGS.map((c) => c.id))('%s colours', (id) => {
 });
 
 describe('sport colours', () => {
-  it('boxing keeps today’s look (its accent is the default one)', () => expect(sportColors('boxing')).toBe(base));
+  it('Camp 2.0: every sport uses the one cyan accent by default', () => {
+    expect(base.accent).toBe('#2BD4E8');
+    for (const c of SPORT_CONFIGS) expect(sportColors(c.id)).toBe(base);
+  });
   it('no sport yet → the default palette', () => expect(sportColors(null)).toBe(base));
   it('an accent that fails AA falls back to the sport’s accentText', () => {
     expect(contrast('#1B1F3A', base.bg)).toBeLessThan(AA_TEXT);
@@ -32,15 +35,15 @@ describe('sport colours', () => {
     expect(effectiveAccent({ accent: '#3D8BFF', accentText: '#FFFFFF' })).toBe('#3D8BFF');
     expect(sportAccent('mma')).toBe('#3D8BFF');
   });
-  it('choices: sport first, palettes by name; a picked palette wins regardless of sport', () => {
+  it('choices: Camp colours first, palettes by name; a picked palette wins regardless of sport', () => {
     expect(isColourChoice(SPORT_CHOICE)).toBe(true);
     expect(isColourChoice('volt')).toBe(true);
     expect(isColourChoice('pink')).toBe(false);
-    expect(choiceName(SPORT_CHOICE, 'bjj')).toBe('Brazilian jiu-jitsu colours');
+    expect(choiceName(SPORT_CHOICE, 'bjj')).toBe('Camp colours');
     expect(choiceName(SPORT_CHOICE, null)).toBe('Camp colours');
     expect(choiceName('blue_corner', 'bjj')).toBe('Cobalt');
     expect(colorsFor('volt', 'mma')).toBe(PALETTES.volt.colors);
-    expect(colorsFor(SPORT_CHOICE, 'mma').accent).toBe('#3D8BFF');
-    expect(choiceSwatches(SPORT_CHOICE, 'wrestling')[2]).toBe('#2EC4B6');
+    expect(colorsFor(SPORT_CHOICE, 'mma').accent).toBe('#2BD4E8');
+    expect(choiceSwatches(SPORT_CHOICE, 'wrestling')[2]).toBe('#2BD4E8');
   });
 });

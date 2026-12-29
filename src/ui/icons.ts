@@ -10,7 +10,6 @@ export const TAB_ICONS = {
   today: { outline: 'flame', filled: 'flame.fill' },
   week: { outline: 'calendar.circle', filled: 'calendar.circle.fill' },
   workouts: { outline: 'dumbbell', filled: 'dumbbell.fill' },
-  fuel: { outline: 'fork.knife.circle', filled: 'fork.knife.circle.fill' },
   log: { outline: 'list.bullet.rectangle', filled: 'list.bullet.rectangle.fill' },
 } as const satisfies Record<string, { outline: SFSymbol; filled: SFSymbol }>;
 
@@ -20,7 +19,6 @@ export const icons = {
   week: TAB_ICONS.week.outline,
   camp: 'flag',
   workouts: TAB_ICONS.workouts.outline,
-  fuel: TAB_ICONS.fuel.outline,
   log: TAB_ICONS.log.outline,
   check: 'checkmark',
   close: 'xmark',

@@ -7,7 +7,7 @@ const SPORTS: Sport[] = ['boxing', 'mma', 'bjj', 'muay_thai', 'wrestling', 'kick
 it('the fixed lines', () => {
   expect(EMPTY.noSessions).toEqual({ line: 'Your first session shows up here.', action: 'Go to Today' });
   expect(EMPTY.chart.line).toBe('Two sessions in and your chart starts.');
-  expect(EMPTY.freeWeekDone).toEqual({ line: 'Your free week’s done. Pro keeps the plan moving.', action: 'See Pro' });
+  expect(EMPTY.freeWeekDone).toEqual({ line: 'Weeks ahead are planned with Pro. This week stays free.', action: 'See Pro' });
   expect(EMPTY.syncError).toEqual({ line: 'Couldn’t back up — your data is safe on this phone.', action: 'Try again' });
 });
 

@@ -73,17 +73,14 @@ describe('adjustToday', () => {
     expect(out.exercises).toEqual(strength.exercises);
   });
 
-  it('sharp knee pain → mobility-only recovery + stop message, nothing loads the knee', () => {
+  it('sharp knee pain → rest + qualified assessment; no exercise offered as treatment (Camp 2.0 §6)', () => {
     const out = adjustToday(strength, check({ pain: { region: 'knee', severity: 'sharp' } }), ctx);
     expect(out.kind).toBe('recovery');
-    expect(out.why).toBe('Sharp pain is a reason to stop and get it checked. Today is mobility only.');
+    expect(out.why).toBe('Sharp pain: rest from lifting today and get it assessed by a qualified professional, like a physio or doctor.');
     expect(out.adjustedBy).toContain('sharp_pain');
-    expect(out.exercises.length).toBeGreaterThan(0);
-    out.exercises.forEach((e) => {
-      const ex = getExercise(e.exerciseId);
-      expect(ex.regions).not.toContain('knee');
-      expect(ex.pattern).toBe('mobility');
-    });
+    expect(out.exercises).toHaveLength(0);
+    expect(out.minutes).toBe(0);
+    expect(out.why).not.toMatch(/mobility|stretch|diagnos/i);
   });
 
   it('mild shoulder pain → no exercise loads the shoulder, session not empty', () => {

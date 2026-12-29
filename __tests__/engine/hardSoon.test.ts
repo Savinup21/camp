@@ -36,7 +36,7 @@ describe('hard training later today (B1)', () => {
     expect(heavyLegs(out)).toHaveLength(0);
   });
 
-  it('sharp pain + hard later today → sharp pain wins (recovery / mobility only)', () => {
+  it('sharp pain + hard later today → sharp pain wins (rest)', () => {
     const out = adjustToday(legDay, check({ hardSoon: true, pain: { region: 'knee', severity: 'sharp' } }), ctx);
     expect(out.kind).toBe('recovery');
     expect(out.reasons.map((r) => r.code)).toContain('sharp_pain');

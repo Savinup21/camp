@@ -67,13 +67,16 @@ describe('registry', () => {
     expect(COMBAT.test(Object.values(vocabFor(null)).join(' '))).toBe(false);
   });
 
-  it('production lists only PRODUCTION_SPORTS; TestFlight lists every config', () => {
+  it('production lists only PRODUCTION_SPORTS; TestFlight lists combat + Other (Camp 2.0 §12); deferred lists all', () => {
     expect(listSports({ production: true }).map((c) => c.id)).toEqual(SPORT_IDS.filter((id) => PRODUCTION_SPORTS.includes(id)));
-    expect(listSports({ production: false }).map((c) => c.id)).toEqual([...SPORT_IDS]);
+    const tf = listSports({ production: false });
+    expect(tf.every((c) => c.family === 'combat' || c.id === FALLBACK_SPORT)).toBe(true);
+    expect(tf.some((c) => c.periodization === 'season')).toBe(false);
+    expect(listSports({ production: false, deferred: true }).map((c) => c.id)).toEqual([...SPORT_IDS]);
   });
 
   it('picker groups by family with Other sport last', () => {
-    const g = groupedSports({ production: false });
+    const g = groupedSports({ production: false, deferred: true });
     expect(g[g.length - 1]).toMatchObject({ family: 'other', sports: [expect.objectContaining({ id: 'other' })] });
     expect(g.every((x) => x.sports.length > 0)).toBe(true);
     expect(g.flatMap((x) => x.sports).length).toBe(SPORT_CONFIGS.length);
@@ -176,7 +179,7 @@ describe('Part 4 sports', () => {
     for (const c of SPORT_CONFIGS) expect(c.vocab.block).toBe(c.periodization === 'season' ? 'Season' : 'Camp');
   });
   it('search matches names and ids, case- and accent-insensitive; no match → empty', () => {
-    const all = grouped({ production: false });
+    const all = grouped({ production: false, deferred: true });
     const ids = (q: string) => searchSports(all, q).flatMap((g) => g.sports.map((s) => s.id));
     expect(ids('hock')).toEqual(['ice_hockey', 'field_hockey']);
     expect(ids('JIU')).toEqual(['bjj']);

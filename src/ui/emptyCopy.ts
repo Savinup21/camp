@@ -9,7 +9,7 @@ export const eventWord = (sport: Sport | null | undefined): string => (sport ? g
 export const EMPTY = {
   noSessions: { line: 'Your first session shows up here.', action: 'Go to Today' },
   chart: { line: 'Two sessions in and your chart starts.' },
-  freeWeekDone: { line: 'Your free week’s done. Pro keeps the plan moving.', action: 'See Pro' },
+  freeWeekDone: { line: 'Weeks ahead are planned with Pro. This week stays free.', action: 'See Pro' },
   syncError: { line: 'Couldn’t back up — your data is safe on this phone.', action: 'Try again' },
 } as const;
 

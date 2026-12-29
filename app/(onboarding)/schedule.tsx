@@ -1,4 +1,10 @@
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { router } from 'expo-router';
+import { addDays } from '../../src/engine';
+import { eventTypeOptions } from '../../src/sports';
+import { sportFill } from '../../src/sports/tokens';
+import { localToday } from '../../src/lib/ids';
+import { Segmented } from '../../src/ui/controls';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -17,14 +23,45 @@ export default function ScheduleStep() {
   return (
     <OnboardingFrame
       step="schedule"
-      title="Your training week"
-      subtitle="Tap a day to add a session, then say how hard it usually is. Not sure? Leave it on Varies — your daily check-in covers it."
+      title="Weekly sport schedule"
+      subtitle="Tap a day to add a session, then say how hard it usually is: light technical, moderate or hard / sparring. You can edit this any time."
       cta={draft.sportSessions.length === 0 ? 'Skip for now' : 'Continue'}
-      onNext={() => router.push('/insight')}
+      onNext={() => router.push('/experience')}
     >
       <VariesHelp hard={HARD_WORD[draft.sport ?? 'other']} />
       <ScheduleEditor sessions={draft.sportSessions} onChange={(s) => update({ sportSessions: s })} newId={newId} sport={draft.sport} />
+      <Competition />
     </OnboardingFrame>
+  );
+}
+
+const toIso = (d: Date) => localToday(d);
+const fromIso = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+
+/** Competition (optional, §3.2: never required). A date turns on fight preparation; it can be added later too. */
+function Competition() {
+  const { draft, update } = useDraft();
+  const t = (x: string) => sportFill(x, draft.sport);
+  const types = eventTypeOptions(draft.sport);
+  const eventType = types.some((o) => o.value === draft.eventType) ? draft.eventType : types[0].value;
+  const has = draft.eventDate !== null;
+  return (
+    <View style={styles.comp}>
+      <T variant="headline">{t('Competition coming up? (optional)')}</T>
+      <Segmented options={[{ value: 'no', label: 'Not now' }, { value: 'yes', label: 'Yes' }] as const} value={has ? 'yes' : 'no'}
+        onChange={(v) => update({ eventDate: v === 'yes' ? draft.eventDate ?? addDays(localToday(), 56) : null, eventType })} />
+      {has ? (
+        <>
+          <Segmented options={types} value={eventType} onChange={(v) => update({ eventType: v })} />
+          <View style={styles.compRow}>
+            <T variant="subhead" style={{ flex: 1 }}>Date</T>
+            <DateTimePicker value={fromIso(draft.eventDate as string)} mode="date" display="compact" themeVariant="dark" accentColor={color.accent}
+              minimumDate={fromIso(addDays(localToday(), 1))} accessibilityLabel="Competition date"
+              onValueChange={(_e, d) => update({ eventDate: toIso(d) })} />
+          </View>
+        </>
+      ) : null}
+    </View>
   );
 }
 
@@ -64,6 +101,8 @@ function VariesHelp({ hard }: { hard: string }) {
 }
 
 const styles = themed(() => ({
+  comp: { gap: space.sm, paddingTop: space.sm },
+  compRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   box: { borderRadius: radius.md, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md },
   steps: { paddingHorizontal: space.md, paddingBottom: space.md, gap: space.md },

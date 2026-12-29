@@ -5,6 +5,7 @@ import type { StoredProfile } from '../db/repos';
 import { localToday, newId } from '../lib/ids';
 import type { OnboardingResult } from './AppData';
 import type { Draft } from './onboarding';
+import { preferredLayout } from './onboardingDraft';
 
 /** Turn the onboarding draft into what gets saved. Missing answers get safe defaults. */
 export function draftToResult(d: Draft, today = localToday()): OnboardingResult {
@@ -21,6 +22,7 @@ export function draftToResult(d: Draft, today = localToday()): OnboardingResult 
     ...(d.planStyle === 'own' ? { planStyle: 'own' as const } : {}),
     ...(d.split !== 'recommended' ? { split: d.split } : {}),
     sessionMinutes: d.sessionMinutes,
+    ...(Object.keys(preferredLayout(d.preferredDays ?? [], d.liftingDaysPerWeek)).length ? { layout: preferredLayout(d.preferredDays ?? [], d.liftingDaysPerWeek) } : {}),
     planStartDate: d.startDate && d.startDate > today ? d.startDate : today,
   };
   // Season sports (Part 4): eventDate is the season's first game and seasonEnd its last; otherwise it's the event.

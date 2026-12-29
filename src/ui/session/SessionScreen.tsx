@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { customExercise, getExercise, type LoggedSet, type PlannedSession, type Profile } from '../../engine';
 import { swapIn } from '../../engine/safety';
 import { isLoaded } from '../../engine/select';
-import { track } from '../../analytics/track';
+import { track, trackOnce } from '../../analytics/track';
 import { getDb } from '../../db/client';
 import { nowIso } from '../../db/driver';
 import { kvDelete, kvGet, kvSet, type Workout } from '../../db/repos';
@@ -174,6 +174,7 @@ export function SessionScreen({ plan, profile, workout, onStart, starting }: Pro
     const w = await safely('finish the session', () => actions.finishWorkout(plan.id));
     if (!w) { setBusy(false); return; }
     track('session_completed', { kind: plan.kind, phase: plan.phase, durationMin: w.durationMin ?? null, setsLogged: w.setsLogged });
+    trackOnce('first_workout_completed', { kind: plan.kind, setsLogged: w.setsLogged });
     haptics.sessionDone();
     router.replace({ pathname: '/summary/[id]', params: { id: plan.id, fresh: '1' } });
   };

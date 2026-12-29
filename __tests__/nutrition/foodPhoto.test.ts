@@ -1,4 +1,3 @@
-import { rescale } from '../../src/nutrition/photoLogic';
 import {
   applyGrounding, base64Bytes, cleanHint, cleanImages, cleanPer100, dayWindow, estimateInput, groundPer100, isTester, MAX_ITEMS, parseEstimate, parsePhotoEstimate,
   photoPrompt, PHOTO_SCHEMA, publicItem, rcHasPro,
@@ -135,14 +134,6 @@ describe('server helpers', () => {
     expect(dayWindow(Date.parse('2026-11-09T23:59:00Z'))).toBe('2026-11-09T00:00:00.000Z');
     expect(base64Bytes('AAAA')).toBe(3);
     expect(PHOTO_SCHEMA.strict).toBe(true);
-  });
-});
-
-describe('rescale (athlete corrects the portion)', () => {
-  it('macros follow grams', () => {
-    const it0 = { name: 'Rice', grams: 200, kcal: 260, proteinG: 5, carbsG: 56, fatG: 1, confidence: 'high' as const };
-    expect(rescale(it0, 100)).toEqual({ ...it0, grams: 100, kcal: 130, proteinG: 2.5, carbsG: 28, fatG: 0.5 });
-    expect(rescale({ ...it0, grams: 0 }, 50).kcal).toBe(0);
   });
 });
 

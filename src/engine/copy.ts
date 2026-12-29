@@ -78,7 +78,7 @@ export const MSG = {
   conflict: 'No clean slot for heavy legs this week — swapped to lighter strength-endurance.',
   amber: 'Bit beat up today — one less set and a little more in the tank.',
   red: 'You’re running on empty — today is recovery. You can still do the original if you’re sure.',
-  sharpPain: 'Sharp pain is a reason to stop and get it checked. Today is mobility only.',
+  sharpPain: 'Sharp pain: rest from lifting today and get it assessed by a qualified professional, like a physio or doctor.',
   postEvent: '{Event}’s done — a week of easy recovery before we build again.',
   fightWeekPrimer: '{Event} week — a few crisp jumps and throws, then mobility. Nothing loaded.',
   fightWeekRest: 'Right before the {event} — rest, or 10 minutes of mobility. Both are fine.',

@@ -45,7 +45,7 @@ export const REASONS: Record<ReasonCode, Copy> = {
   // ---- check-in ----
   low_readiness: () => 'Bit beat up today — one less set and a little more in the tank.',
   very_low_readiness: () => 'You’re running on empty — today is recovery. You can still do the original if you’re sure.',
-  sharp_pain: () => 'Sharp pain is a reason to stop and get it checked. Today is mobility only.',
+  sharp_pain: () => 'Sharp pain: rest from lifting today and get it assessed by a qualified professional, like a physio or doctor.',
   pain_region: (p) => `Easy on the ${s(p, 'region')} — swapped out anything that loads it.`,
   hard_training_soon: (p) => `Hard training coming up — ${s(p, 'what') || 'heavy legs'} kept light so you’re fresh for it.`,
   lift_before_training: (p) => `Training after this — ${s(p, 'what') || 'heavy legs'} kept light so you’re fresh for it.`,
